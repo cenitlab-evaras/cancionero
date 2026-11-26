@@ -11,7 +11,7 @@ import { cuantoFalta, fechaLarga } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import TarjetaModo from '@/app/componentes/tarjeta-modo'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
-import { IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
+import { IconoLista, IconoRepertorio, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
 import Inscripcion from './misas/[id]/inscripcion'
 import BloqueLecturas from './misas/[id]/lecturas/bloque'
 
@@ -121,6 +121,8 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
               </ol>
             )}
 
+            <EnlaceFavoritas />
+
             {prefs.mostrarLecturas &&
               (lecturas.length > 0 ? (
                 <BloqueLecturas
@@ -147,9 +149,30 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
             <p className="mt-2 max-w-prose text-texto-tenue prosa-equilibrada">
               Cuando el director agende la próxima, aparece acá.
             </p>
+            <EnlaceFavoritas />
           </section>
         )}
       </main>
     </>
+  )
+}
+
+/**
+ * «Tus favoritas» se ofrece con misa y sin misa: las favoritas no dependen de
+ * la próxima celebración, y esconder la puerta en el estado vacío dejaba la
+ * función sin acceso desde la portada (2026-11-26).
+ */
+function EnlaceFavoritas() {
+  return (
+    <Link
+      href="/favoritas"
+      className="tactil -mx-2 mt-4 flex min-h-14 items-center gap-3 rounded-lg border-t border-borde px-2 py-2 hover:bg-superficie"
+    >
+      <span className="text-texto-tenue">
+        <IconoRepertorio />
+      </span>
+      <span className="min-w-0 flex-1 text-base">Tus favoritas</span>
+      <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
+    </Link>
   )
 }
