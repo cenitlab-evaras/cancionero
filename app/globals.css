@@ -2,6 +2,8 @@
 
 /* El tema claro (2026-10-17): `claro:` aplica cuando <html data-tema="claro">. */
 @custom-variant claro (&:where([data-tema="claro"], [data-tema="claro"] *));
+/* El tema de alto contraste (2026-11-25). */
+@custom-variant alto (&:where([data-tema="alto"], [data-tema="alto"] *));
 
 /*
  * Sistema visual de Cantoral — ver docs/DESIGN.md.
@@ -93,6 +95,34 @@
   --color-contralto: #b3202f; /* 6,2:1 */
   --color-tenor: #2f86c4; /* 3,7:1 */
   --color-bajo: #1e4c9c; /* 7,6:1 */
+}
+
+/*
+ * EL TEMA DE ALTO CONTRASTE — 2026-11-25, para leer con poca luz o poca vista.
+ * Fondo negro puro y texto blanco: el máximo de contraste sin invertir la
+ * escena. Los mismos roles del sistema, con el ámbar de los acordes intacto.
+ * Ratios medidos contra fondo / superficie / superficie alta: 21,0 · 19,8 ·
+ * 17,4 para el texto; todas las cuerdas siguen por encima de 7:1.
+ */
+:root[data-tema="alto"] {
+  color-scheme: dark;
+  --color-fondo: #000000;
+  --color-superficie: #0a0a0a;
+  --color-superficie-alta: #1a1a1a;
+  --color-borde: #6b6b6b; /* 3,9 / 3,7 / 3,3 : 1 */
+  --color-borde-fuerte: #9a9a9a; /* 7,5 / 7,0 / 6,2 : 1 */
+  --color-texto: #ffffff; /* 21,0 / 19,8 / 17,4 : 1 */
+  --color-texto-tenue: #e0e0e0; /* 15,9 / 15,0 / 13,2 : 1 */
+  --color-acorde: #ffb74d; /* 12,1 / 11,4 / 10,1 : 1 */
+  --color-acento: #ffd166; /* 14,6 / 13,7 / 12,1 : 1 */
+  --color-sobre-acento: #000000; /* 14,6 : 1 sobre el acento */
+  --color-peligro: #ff8a75; /* 9,1 / 8,6 / 7,6 : 1 */
+  --color-sobre-peligro: #000000; /* 9,1 : 1 sobre el peligro */
+  --color-exito: #8bf09a; /* 15,0 / 14,2 / 12,5 : 1 */
+  --color-soprano: #ffb3d1; /* 12,6:1 */
+  --color-contralto: #ff7a8a; /* 8,4:1 */
+  --color-tenor: #9fd8ff; /* 13,7:1 */
+  --color-bajo: #7aa8ff; /* 8,9:1 */
 }
 
 body {

@@ -257,6 +257,14 @@ export const IconoLuna = (p: Props) => (
   </Trazo>
 )
 
+/** Alto contraste (2026-11-25): un círculo medio lleno, como el ajuste de un televisor. */
+export const IconoContraste = (p: Props) => (
+  <Trazo {...p}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none" />
+  </Trazo>
+)
+
 /** Desplegar: apunta abajo cerrado; se gira 180° abierto (2026-10-17). */
 export const IconoDesplegar = (p: Props) => (
   <Trazo {...p}>

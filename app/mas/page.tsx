@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
@@ -6,6 +7,8 @@ import BotonSalir from '@/app/componentes/boton-salir'
 import Opciones, { type Fila } from './opciones'
 import BotonModo from './boton-modo'
 import InterruptorLecturas from './interruptor-lecturas'
+import SelectorTema from '@/app/componentes/selector-tema'
+import { COOKIE_TEMA, esTema } from '@/app/componentes/tema'
 import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import {
   IconoArchivo,
@@ -46,6 +49,10 @@ export default async function MasPage() {
     }
 
     const prefs = await preferenciasDelPerfil()
+    // El tema vive en la cookie y lo pinta el layout; acá solo se lee para que
+    // el selector arranque en el que está puesto de verdad.
+    const temaCrudo = (await cookies()).get(COOKIE_TEMA)?.value
+    const tema = esTema(temaCrudo) ? temaCrudo : 'oscuro'
 
     return (
       <>
@@ -58,6 +65,7 @@ export default async function MasPage() {
             arriba={<p className="mt-1 text-sm text-texto-tenue">{sesion.email}</p>}
             acciones={
               <>
+                <SelectorTema actual={tema} />
                 <InterruptorLecturas prendido={prefs.mostrarLecturas} />
                 <BotonModo modo="normal" texto="Volver a Normal" />
               </>

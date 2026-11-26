@@ -1,8 +1,8 @@
 'use client'
 
 import { clasesBotonIcono } from './boton-icono'
-import { IconoLuna, IconoSol } from './iconos'
-import { COLOR_BARRA, COOKIE_TEMA, type Tema } from './tema'
+import { IconoContraste, IconoLuna, IconoSol } from './iconos'
+import { COLOR_BARRA, COOKIE_TEMA, esTema, siguienteTema, type Tema } from './tema'
 
 /**
  * El sol y la luna: cambia entre el tema oscuro y el claro.
@@ -15,7 +15,8 @@ import { COLOR_BARRA, COOKIE_TEMA, type Tema } from './tema'
 export default function ConmutadorTema({ className = '' }: { className?: string }) {
   function cambiar() {
     const html = document.documentElement
-    const nuevo: Tema = html.dataset.tema === 'claro' ? 'oscuro' : 'claro'
+    const actual: Tema = esTema(html.dataset.tema) ? html.dataset.tema : 'oscuro'
+    const nuevo = siguienteTema(actual)
     html.dataset.tema = nuevo
     document.cookie = `${COOKIE_TEMA}=${nuevo}; path=/; max-age=31536000; samesite=lax`
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COLOR_BARRA[nuevo])
@@ -23,14 +24,18 @@ export default function ConmutadorTema({ className = '' }: { className?: string 
 
   return (
     <button type="button" onClick={cambiar} className={clasesBotonIcono('plano', className)}>
-      <span className="contents claro:hidden">
+      {/* El ícono dice en qué tema se está, no a cuál va: sol en Noche, luna en
+          Papel y el círculo medio lleno en Alto (2026-11-25). */}
+      <span className="contents claro:hidden alto:hidden">
         <IconoSol />
-        <span className="sr-only">Cambiar al tema claro</span>
       </span>
-      <span className="hidden claro:contents">
+      <span className="hidden claro:contents alto:hidden">
         <IconoLuna />
-        <span className="sr-only">Cambiar al tema oscuro</span>
       </span>
+      <span className="hidden alto:contents">
+        <IconoContraste />
+      </span>
+      <span className="sr-only">Cambiar el tema</span>
     </button>
   )
 }
