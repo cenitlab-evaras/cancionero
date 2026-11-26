@@ -5,6 +5,7 @@ import type { CancionDeCatalogo } from '@/lib/motores/catalogo'
 import { ordenarMomento } from '@/lib/motores/orden-en-el-momento'
 import { normalizarHerramientas, type Herramienta } from '@/lib/motores/herramientas'
 import { PIXELES, TAMANO_POR_DEFECTO, presetDePixeles } from '@/lib/motores/tamano-letra'
+import type { Modo, ModoGuardado } from '@/lib/motores/modo'
 
 /**
  * Consultas del repertorio.
@@ -142,8 +143,14 @@ export async function repertorioPorMomento(
 export type PreferenciasDelPerfil = {
   mostrarAcordes: boolean
   tamanoLetra: number
+  /** Si tocó «Aa» alguna vez (2026-11-25): el modo simple respeta su elección. */
+  tamanoElegido: boolean
   /** Las herramientas que prendió (2026-10-17). */
   herramientas: Herramienta[]
+  /** La elección explícita de modo; `null` = todavía no eligió. */
+  modoGuardado: ModoGuardado
+  /** En simple, si quiere ver las lecturas que ya guardó el director. */
+  mostrarLecturas: boolean
 }
 
 export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
@@ -151,7 +158,7 @@ export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
 
   const { data } = await supabase
     .from('preferencias_perfil')
-    .select('mostrar_acordes, tamano_letra, herramientas')
+    .select('mostrar_acordes, tamano_letra, tamano_letra_elegido, herramientas, modo, mostrar_lecturas')
     .maybeSingle()
 
   // El píxel guardado —incluidos los 14–32 de la grilla vieja— se normaliza al
@@ -161,10 +168,16 @@ export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
       ? presetDePixeles(data.tamano_letra)
       : TAMANO_POR_DEFECTO
 
+  const modo: Modo | null =
+    data?.modo === 'simple' || data?.modo === 'normal' ? data.modo : null
+
   return {
     mostrarAcordes: data?.mostrar_acordes ?? true,
     tamanoLetra: PIXELES[preset],
+    tamanoElegido: data?.tamano_letra_elegido ?? false,
     herramientas: normalizarHerramientas(data?.herramientas),
+    modoGuardado: modo,
+    mostrarLecturas: data?.mostrar_lecturas ?? false,
   }
 }
 
