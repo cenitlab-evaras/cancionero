@@ -17,6 +17,7 @@ import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
+import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import Cabecera from '@/app/componentes/cabecera'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
@@ -128,7 +129,12 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
 
   // El cifrado guardado no cambia nunca: la transposición se aplica ACÁ, al
   // leer, sobre los semitonos de la preferencia (PRD decisión 10).
-  const { mostrarAcordes, tamanoLetra } = perfil
+  //
+  // En simple los acordes se apagan en el MOTOR, no con CSS: no salen en el
+  // HTML. Y el tamaño, si la persona nunca tocó «Aa», arranca en Grande.
+  const simple = sesion.modo === 'simple'
+  const mostrarAcordes = simple ? false : perfil.mostrarAcordes
+  const tamanoLetra = tamanoDeLectura(sesion.modo, perfil.tamanoLetra, perfil.tamanoElegido)
   const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
   const tonalidadActual = canto.tonalidadOriginal
     ? transponerAcorde(canto.tonalidadOriginal, transposicion)
@@ -151,7 +157,21 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
   // Las «Herramientas» que prendió esta persona (2026-10-17). En Do-Re-Mi solo
   // cambia lo que se LEE: los diagramas y la transposición siguen en americano.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
-  const nombrar = (acorde: string) => (herramientas.latina ? americanaALatina(acorde) : acorde)
+  // En simple la lectura no lleva herramientas: ni notación latina, ni resaltar
+  // la cuerda, ni marcas de quién canta. Es letra sola (2026-11-25).
+  const herramientasLectura = simple
+    ? {
+        ...herramientas,
+        latina: false,
+        quienCanta: false,
+        resaltarMiCuerda: false,
+        miCuerda: null,
+        marcar: null,
+        darTono: false,
+      }
+    : herramientas
+  const nombrar = (acorde: string) =>
+    herramientasLectura.latina ? americanaALatina(acorde) : acorde
   // Sin tonalidad declarada, el primer acorde: casi siempre es el tono.
   const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null
   // Si el canto ya tiene marcado quién canta alguna estrofa. Se consulta acá
@@ -160,7 +180,7 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
   const marcado = renderizarCifrado(cifradoEnPantalla, {
     ancho: 42,
     mostrarAcordes,
-    latina: herramientas.latina,
+    latina: herramientasLectura.latina,
   }).quienCanta.some(Boolean)
 
   // La fila plegada (2026-11-19) resume, sin abrirse, lo que hay adentro: las
@@ -222,12 +242,12 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
           ]
             .filter(Boolean)
             .join(' · ')}
-          {herramientas.darTono && tonoParaDar && (
+          {!simple && herramientas.darTono && tonoParaDar && (
             <DarTono tonalidad={tonoParaDar} etiqueta={nombrar(tonoParaDar)} />
           )}
         </p>
 
-        {partitura && <PestanasCanto cantoId={canto.id} activa="cifrado" />}
+        {partitura && !simple && <PestanasCanto cantoId={canto.id} activa="cifrado" />}
 
         {/* A sangre: el fondo es el papel, sin marco. Pero con su margen: antes
             iba pegado al borde mientras el título tenía 16 px, y los dos bordes
@@ -246,7 +266,7 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
               cifrado={cifradoEnPantalla}
               tamano={tamanoLetra}
               mostrarAcordes={mostrarAcordes}
-              herramientas={herramientas}
+              herramientas={herramientasLectura}
             />
           </ZonaAcordes>
         </div>
@@ -261,6 +281,7 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
             termina en el canto. Historial, fuente, tesitura, quién canta,
             correcciones y proponer quedan a un toque. Es un `<details>` nativo:
             abre sin JavaScript, con teclado y con lector de pantalla. */}
+        {!simple && (
         <details className="group mt-8 border-t border-borde px-4 pt-6">
           <summary className="tactil flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
             <h2
@@ -345,6 +366,7 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
             )}
           </div>
         </details>
+        )}
       </main>
 
       {/* La pila inferior: la hoja de diagramas se apila ENCIMA de los
@@ -378,16 +400,16 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
         <PanelLectura
           tono={tonalidadActual ? nombrar(tonalidadActual) : null}
           tamano={tamanoLetra}
-          mostrarTono={mostrarAcordes}
+          mostrarTono={!simple}
         >
           {/* Las herramientas que no son de tocar, pedidas junto con la barra
               (maqueta «Teleprompter»): el interruptor de acordes lo usa todo el
               mundo; «Editar», solo el director. */}
           <div className="flex items-center gap-1 px-2 pt-1">
-            <SoloLetra mostrarAcordes={mostrarAcordes} />
-            <Notacion latina={herramientas.latina} />
+            {!simple && <SoloLetra mostrarAcordes={mostrarAcordes} />}
+            {!simple && <Notacion latina={herramientas.latina} />}
             <ConmutadorTema />
-            {puede(sesion.sujeto, 'editar_canto') && (
+            {!simple && puede(sesion.sujeto, 'editar_canto') && (
               <HerramientaDelPanel href={`/repertorio/${canto.id}/editar`} etiqueta="Editar el canto">
                 <IconoEditar />
               </HerramientaDelPanel>
@@ -400,6 +422,7 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
             tamanoLetra={tamanoLetra}
             tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
             mostrarAcordes={mostrarAcordes}
+            simple={simple}
           />
         </PanelLectura>
       </div>

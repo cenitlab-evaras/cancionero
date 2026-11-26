@@ -46,6 +46,7 @@ export default function Controles({
   tamanoLetra,
   tonalidadActual,
   mostrarAcordes = true,
+  simple = false,
   misa,
   sinAutoScroll = false,
   sinTamano = false,
@@ -60,6 +61,12 @@ export default function Controles({
    * pantalla: el bloque entero se retira. La preferencia guardada NO se toca.
    */
   mostrarAcordes?: boolean
+  /**
+   * Modo simple (2026-11-25): sin transposición. El miembro que solo lee no
+   * necesita cambiar el tono, y ofrecerlo sin acordes a la vista no haría nada.
+   * El auto-scroll y el Aa siguen: son de leer, no de tocar.
+   */
+  simple?: boolean
   /**
    * H27 · Dentro de una misa. Con el tono de la misa fijado, ese es el que se
    * ve, y solo el director lo cambia: sus botones escriben la fila de la misa,
@@ -108,6 +115,7 @@ export default function Controles({
   // «cada uno con el suyo»), igual que tocarla fuera de la misa vuelve al original.
   const quitaElDeLaMisa = !!misa?.fijado && misa.puedeFijar
 
+  const verTransposicion = mostrarAcordes && !simple
   const enOriginal = optimista.transposicion === 0
   const signo =
     optimista.transposicion > 0 ? `+${optimista.transposicion}` : `${optimista.transposicion}`
@@ -137,7 +145,7 @@ export default function Controles({
 
         {scroll.andando ? (
           <Velocidad velocidad={scroll.velocidad} setVelocidad={scroll.setVelocidad} />
-        ) : mostrarAcordes ? (
+        ) : verTransposicion ? (
           // Transponer: la tonalidad al centro, que es el dato que se mira de
           // reojo. Tocarla vuelve al original.
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
