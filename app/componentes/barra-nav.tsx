@@ -18,6 +18,27 @@ import DestinosNav, { type DestinoNav } from './destinos-nav'
 export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
   const destinos: DestinoNav[] = []
 
+  // El miembro en modo simple tiene dos tareas —saber a qué misa va y leer— y
+  // tres destinos: Mi misa, Misas y Más. El catálogo completo no se promociona
+  // (2026-11-25); una URL vieja sigue funcionando igual.
+  if (sesion.modo === 'simple') {
+    return (
+      <DestinosNav
+        destinos={[
+          { href: '/', texto: 'Mi misa', icono: <IconoInicio />, exacto: true },
+          { href: '/misas', texto: 'Misas', icono: <IconoMisas /> },
+          {
+            href: '/mas',
+            texto: 'Más',
+            icono: <IconoMas />,
+            // Todo lo que se alcanza desde Más deja a Más activo, como en normal.
+            tambien: ['/favoritas', '/mi-perfil', '/coros'],
+          },
+        ]}
+      />
+    )
+  }
+
   if (sesion.coroActivo && puede(sesion.sujeto, 'ver_repertorio')) {
     destinos.push({ href: '/', texto: 'Inicio', icono: <IconoInicio />, exacto: true })
     destinos.push({ href: '/repertorio', texto: 'Canciones', icono: <IconoRepertorio /> })

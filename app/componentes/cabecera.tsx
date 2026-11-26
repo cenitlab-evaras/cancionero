@@ -91,7 +91,7 @@ export default function Cabecera({
         </div>
       </header>
 
-      {buscador && sesion.coroActivo && <BuscadorGlobal />}
+      {buscador && sesion.coroActivo && sesion.modo === 'normal' && <BuscadorGlobal />}
 
       <BarraNav sesion={sesion} />
     </>
