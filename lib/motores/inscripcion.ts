@@ -11,14 +11,15 @@ import { etiquetaTesitura, TESITURAS } from './ficha'
  * primera política del producto donde un miembro escribe en dato que el coro
  * entero lee (§19.5).
  *
- * SOBRE EL VOCABULARIO: el aporte es `vocal` o `instrumental`, y no «voz» ni
- * «canto». §19.4 prohíbe «voz» como nombre de nada —en el habla del coro
- * significa a la vez la tesitura y la pista grabada— y «canto» ya es la otra
- * tabla del producto.
+ * SOBRE EL VOCABULARIO: el aporte es `vocal`, `instrumental` o `asistencia`, y
+ * no «voz» ni «canto». §19.4 prohíbe «voz» como nombre de nada —en el habla del
+ * coro significa a la vez la tesitura y la pista grabada— y «canto» ya es la
+ * otra tabla del producto. `asistencia` (2026-11-25) es el «Voy» del modo
+ * simple: la persona va, pero no declara si canta o toca.
  */
 
 /** Con qué va alguien a la misa. El segundo pide decir CUÁL (§19.2-B2). */
-export const APORTES = ['vocal', 'instrumental'] as const
+export const APORTES = ['vocal', 'instrumental', 'asistencia'] as const
 export type Aporte = (typeof APORTES)[number]
 
 /**
@@ -83,7 +84,9 @@ export function nombreInstrumento(valor: string | null): string {
 }
 
 export function etiquetaAporte(aporte: Aporte): string {
-  return aporte === 'vocal' ? 'Canta' : 'Toca'
+  if (aporte === 'vocal') return 'Canta'
+  if (aporte === 'instrumental') return 'Toca'
+  return 'Va'
 }
 
 export type ResultadoInscripcion =
@@ -110,8 +113,9 @@ export function validarInscripcion(entrada: {
     return { ok: false, error: 'Elige si vas a cantar o a tocar.' }
   }
 
-  if (entrada.aporte === 'vocal') {
-    return { ok: true, limpio: { aporte: 'vocal', instrumento: null } }
+  if (entrada.aporte === 'vocal' || entrada.aporte === 'asistencia') {
+    // Las dos limpian el instrumento: «voy» no dice cómo, y «canto» ya lo dice.
+    return { ok: true, limpio: { aporte: entrada.aporte, instrumento: null } }
   }
 
   if (entrada.instrumento === null || entrada.instrumento === undefined || entrada.instrumento === '') {
@@ -134,6 +138,8 @@ export type ResumenDelCoro = {
   total: number
   voces: { tesitura: string | null; cuantos: number }[]
   instrumentos: { instrumento: string | null; cuantos: number }[]
+  /** Los «Voy» sin decir si cantan o tocan (2026-11-25). */
+  asisten: number
 }
 
 /**
@@ -152,13 +158,18 @@ export function resumirCoro(inscritos: Inscrito[], perfiles: DatoDePerfil[]): Re
 
   const voces = new Map<string | null, number>()
   const instrumentos = new Map<string | null, number>()
+  let asisten = 0
 
   for (const i of inscritos) {
     if (i.aporte === 'vocal') {
       const t = tesituraDe.get(i.perfilId) ?? null
       voces.set(t, (voces.get(t) ?? 0) + 1)
-    } else {
+    } else if (i.aporte === 'instrumental') {
       instrumentos.set(i.instrumento, (instrumentos.get(i.instrumento) ?? 0) + 1)
+    } else {
+      // «Va» no suma a ninguna de las dos: contarlo como voz o instrumento
+      // falsearía el resumen con el que el director arma el domingo.
+      asisten += 1
     }
   }
 
@@ -177,6 +188,7 @@ export function resumirCoro(inscritos: Inscrito[], perfiles: DatoDePerfil[]): Re
     instrumentos: [...instrumentos.entries()]
       .map(([instrumento, cuantos]) => ({ instrumento, cuantos }))
       .sort((a, b) => b.cuantos - a.cuantos),
+    asisten,
   }
 }
 

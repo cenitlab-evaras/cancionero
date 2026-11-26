@@ -1455,6 +1455,44 @@ async function main() {
       errSinInstrumento ? 'el check condicional lo rechazó' : 'SE ESCRIBIÓ: falta el check'
     )
 
+    // 2026-11-25 · el «Voy» del modo simple: asistencia no lleva instrumento…
+    const { data: asistio, error: errAsistio } = await musico
+      .from('misa_participante')
+      .upsert(
+        {
+          misa_id: misaPropia!.id,
+          perfil_id: idMusico,
+          coro_id: coroSanJose,
+          aporte: 'asistencia',
+          instrumento: null,
+        },
+        { onConflict: 'misa_id,perfil_id' }
+      )
+      .select('aporte')
+      .maybeSingle()
+    comprobar(
+      'musico@ puede decir «Voy» sin voz ni instrumento',
+      !errAsistio && asistio?.aporte === 'asistencia',
+      errAsistio?.message ?? (asistio?.aporte ?? 'no se pudo')
+    )
+
+    // …y con instrumento no entra: la base lo rechaza, no solo la pantalla.
+    const { error: errAsistioConInstrumento } = await musico.from('misa_participante').upsert(
+      {
+        misa_id: misaPropia!.id,
+        perfil_id: idMusico,
+        coro_id: coroSanJose,
+        aporte: 'asistencia',
+        instrumento: 'guitarra',
+      },
+      { onConflict: 'misa_id,perfil_id' }
+    )
+    comprobar(
+      '«Voy» con instrumento lo rechaza la base',
+      !!errAsistioConInstrumento,
+      errAsistioConInstrumento ? 'el check condicional lo rechazó' : 'SE ESCRIBIÓ: falta el check'
+    )
+
     const { data: veAjeno } = await ajeno
       .from('misa_participante')
       .select('perfil_id')

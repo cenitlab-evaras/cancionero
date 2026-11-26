@@ -346,6 +346,14 @@ export default async function MisaPage({
                       {contarInstrumento(i.instrumento, i.cuantos)}
                     </li>
                   ))}
+                  {/* Los «Voy» del modo simple: van, pero no declararon cómo. */}
+                  {resumen.asisten > 0 && (
+                    <li>
+                      {resumen.asisten === 1
+                        ? '1 va sin especificar'
+                        : `${resumen.asisten} van sin especificar`}
+                    </li>
+                  )}
                 </ul>
 
                 <ul className="mt-2 divide-y divide-borde border-t border-borde">
@@ -353,9 +361,9 @@ export default async function MisaPage({
                     <li key={i.perfilId} className="flex min-h-12 items-center gap-3 py-1.5">
                       <span className="min-w-0 flex-1 truncate">{i.nombre}</span>
                       <span className="shrink-0 text-sm text-texto-tenue">
-                        {i.aporte === 'vocal'
-                          ? etiquetaAporte(i.aporte)
-                          : nombreInstrumento(i.instrumento)}
+                        {i.aporte === 'instrumental'
+                          ? nombreInstrumento(i.instrumento)
+                          : etiquetaAporte(i.aporte)}
                       </span>
                     </li>
                   ))}

@@ -3,6 +3,7 @@ import {
   APORTES,
   contarInstrumento,
   contarVoces,
+  etiquetaAporte,
   INSTRUMENTOS_DEL_CORO,
   quienFalta,
   resumirCoro,
@@ -25,7 +26,7 @@ import {
  *     compiten nunca, porque nunca hablan de la misma persona a la vez.
  */
 
-const anotado = (perfilId: string, aporte: 'vocal' | 'instrumental', instrumento: string | null = null) => ({
+const anotado = (perfilId: string, aporte: 'vocal' | 'instrumental' | 'asistencia', instrumento: string | null = null) => ({
   perfilId,
   nombre: perfilId,
   aporte,
@@ -62,6 +63,20 @@ describe('validarInscripcion', () => {
   test('un aporte inventado se rechaza: la entrada llega por POST', () => {
     const r = validarInscripcion({ aporte: 'director', instrumento: null })
     expect(r.ok).toBe(false)
+  })
+
+  test('«asistencia» va sin instrumento, y con uno se limpia como al cantar', () => {
+    expect(validarInscripcion({ aporte: 'asistencia', instrumento: null })).toEqual({
+      ok: true,
+      limpio: { aporte: 'asistencia', instrumento: null },
+    })
+    const conInstrumento = validarInscripcion({ aporte: 'asistencia', instrumento: 'guitarra' })
+    expect(conInstrumento.ok).toBe(true)
+    if (conInstrumento.ok) expect(conInstrumento.limpio.instrumento).toBe(null)
+  })
+
+  test('la etiqueta de asistencia dice «Va», no «Toca»', () => {
+    expect(etiquetaAporte('asistencia')).toBe('Va')
   })
 
   test('los dos aportes y los instrumentos que el coro ofrece pasan', () => {
@@ -144,9 +159,24 @@ describe('resumirCoro', () => {
     expect(r.instrumentos).toEqual([{ instrumento: 'guitarra', cuantos: 1 }])
   })
 
+  test('quien va sin especificar no se cuenta como voz ni como instrumento', () => {
+    const r = resumirCoro(
+      [
+        anotado('ana', 'vocal'),
+        anotado('juan', 'asistencia'),
+        anotado('maria', 'instrumental', 'guitarra'),
+      ],
+      fichas
+    )
+    expect(r.total).toBe(3)
+    expect(r.asisten).toBe(1)
+    expect(r.voces).toEqual([{ tesitura: 'contralto', cuantos: 1 }])
+    expect(r.instrumentos).toEqual([{ instrumento: 'guitarra', cuantos: 1 }])
+  })
+
   test('sin nadie anotado devuelve ceros y listas vacías, no null', () => {
     const r = resumirCoro([], fichas)
-    expect(r).toEqual({ total: 0, voces: [], instrumentos: [] })
+    expect(r).toEqual({ total: 0, voces: [], instrumentos: [], asisten: 0 })
   })
 })
 
