@@ -414,7 +414,9 @@ async function main() {
     .in('titulo', CANTOS.map((c) => c.titulo))
   if (errSembrados) throw errSembrados
 
-  afirmar(nMomentos === 11, `Se esperaban 11 momentos litúrgicos y hay ${nMomentos}.`)
+  // 12 desde la migración `20261118000000_momento_salida.sql`: la semilla no se
+  // actualizó con ella y fallaba en toda base recién reseteada (2026-11-26).
+  afirmar(nMomentos === 12, `Se esperaban 12 momentos litúrgicos y hay ${nMomentos}.`)
   afirmar(
     sembrados === CANTOS.length,
     `Se esperaban los ${CANTOS.length} cantos de la semilla en ${CORO_PRINCIPAL} y hay ${sembrados}.`
