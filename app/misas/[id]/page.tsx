@@ -79,6 +79,7 @@ export default async function MisaPage({
     )
   }
 
+  const simple = sesion.modo === 'simple'
   const puedeEditar = puede(sesion.sujeto, 'editar_misa')
   const puedeQuitar = puede(sesion.sujeto, 'quitar_canto_misa')
   const puedeVerQuienVa = puede(sesion.sujeto, 'ver_inscripciones')
@@ -93,7 +94,7 @@ export default async function MisaPage({
       puede(sesion.sujeto, 'ver_ficha_del_coro') ? fichasDelCoro(misa.coroId) : Promise.resolve([]),
       // H17 · lo que el coro pidió PARA ESTA misa. Lo general vive en
       // /sugerencias: son dos preguntas distintas y no se suman.
-      puede(sesion.sujeto, 'ver_sugerencias')
+      puede(sesion.sujeto, 'ver_sugerencias') && !simple
         ? sugerenciasDeMisa(misa.id)
         : Promise.resolve([]),
       // H30 · las lecturas y el tamaño de letra de la persona, para la puerta.
@@ -201,15 +202,19 @@ export default async function MisaPage({
               icono={<IconoEditar tamano={22} />}
             />
           )}
-          <ContextoMisa
-            misaId={misa.id}
-            coro={coroNombre}
-            nivel={contextoNivel}
-            celebracion={misa.celebracion}
-            lugar={misa.lugar}
-            puedeEditar={puedeEditar}
-            onGuardarContexto={guardarContextoDeMisa}
-          />
+          {/* En simple no hay complejidad, celebración, lugar ni lápiz: la
+              persona vino a ver a qué misa va y qué se canta (2026-11-25). */}
+          {!simple && (
+            <ContextoMisa
+              misaId={misa.id}
+              coro={coroNombre}
+              nivel={contextoNivel}
+              celebracion={misa.celebracion}
+              lugar={misa.lugar}
+              puedeEditar={puedeEditar}
+              onGuardarContexto={guardarContextoDeMisa}
+            />
+          )}
         </div>
 
         {/* H30 · Las lecturas, antes de los cantos: van primero en la liturgia.
@@ -259,7 +264,7 @@ export default async function MisaPage({
             porque habla de la misa; quién va habla de las personas. Y solo
             aparece si alguien pidió algo: un bloque vacío en cada misa sería
             ruido en la pantalla que se abre para tocar. */}
-        {pedidosRankeados.length > 0 && (
+        {!simple && pedidosRankeados.length > 0 && (
           <section className="mt-10 border-t border-borde pt-6">
             <TituloSeccion>Pedidos para esta misa</TituloSeccion>
             <ul className="mt-2 divide-y divide-borde border-t border-borde">
@@ -316,7 +321,7 @@ export default async function MisaPage({
               Quién va
             </TituloSeccion>
 
-            <Inscripcion misaId={misa.id} mia={miInscripcion} editable={abierta} />
+            <Inscripcion misaId={misa.id} mia={miInscripcion} editable={abierta} simple={simple} />
 
             {!verQuienesVan ? (
               // Sin anotarse no se revela la lista, pero se dice por qué: un

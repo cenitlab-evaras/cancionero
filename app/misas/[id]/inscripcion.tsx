@@ -30,11 +30,14 @@ export default function Inscripcion({
   misaId,
   mia,
   editable,
+  simple = false,
 }: {
   misaId: string
   mia: Mia
   /** Falso en una misa que ya ocurrió: se lee, no se cambia. */
   editable: boolean
+  /** En el modo simple solo se dice Voy o No voy (2026-11-25). */
+  simple?: boolean
 }) {
   const router = useRouter()
   const [actual, ponerActual] = useOptimistic<Mia, Mia>(mia, (_, nueva) => nueva)
@@ -59,10 +62,62 @@ export default function Inscripcion({
   if (!editable) {
     return (
       <p className="mt-2 text-sm text-texto-tenue">
-        {mia
-          ? `Fuiste a esta misa ${mia.aporte === 'vocal' ? 'a cantar' : `con ${nombreInstrumento(mia.instrumento).toLowerCase()}`}.`
-          : 'Esta misa ya pasó.'}
+        {!mia
+          ? 'Esta misa ya pasó.'
+          : mia.aporte === 'asistencia'
+            ? 'Fuiste a esta misa.'
+            : `Fuiste a esta misa ${mia.aporte === 'vocal' ? 'a cantar' : `con ${nombreInstrumento(mia.instrumento).toLowerCase()}`}.`}
       </p>
+    )
+  }
+
+  // En simple no se pregunta cómo aporta: va o no va. El aporte neutro evita
+  // falsear el resumen del director, y «No voy» retira la inscripción.
+  if (simple) {
+    const va = actual !== null
+    return (
+      <div className="mt-3" aria-busy={pendiente}>
+        <div
+          role="group"
+          aria-label="Vas a esta misa"
+          className="grid grid-cols-2 gap-1 rounded-full border border-borde bg-superficie p-1"
+        >
+          <button
+            type="button"
+            aria-pressed={va}
+            onClick={() => {
+              if (!va) guardar({ aporte: 'asistencia', instrumento: null })
+            }}
+            className={`tactil inline-flex items-center justify-center gap-1.5 rounded-full px-4 text-[0.9375rem] ${
+              va
+                ? 'bg-acento font-semibold text-sobre-acento'
+                : 'text-texto hover:bg-superficie-alta active:bg-borde'
+            }`}
+          >
+            {va && <IconoListo tamano={18} />}
+            Voy
+          </button>
+          <button
+            type="button"
+            aria-pressed={false}
+            disabled={!va || pendiente}
+            onClick={() => guardar(null)}
+            className="tactil inline-flex items-center justify-center rounded-full px-4 text-[0.9375rem] text-texto hover:bg-superficie-alta active:bg-borde disabled:opacity-40"
+          >
+            No voy
+          </button>
+        </div>
+
+        <p className="mt-2 text-sm text-texto-tenue">
+          {va ? 'Vas a esta misa.' : 'No vas.'}
+        </p>
+
+        {error && (
+          <p role="alert" className="text-sm text-peligro">
+            {error}
+          </p>
+        )}
+      </div>
     )
   }
 
@@ -141,7 +196,9 @@ export default function Inscripcion({
           <span>
             {actual.aporte === 'vocal'
               ? 'Te anotaste a cantar.'
-              : `Te anotaste con ${nombreInstrumento(actual.instrumento).toLowerCase()}.`}
+              : actual.aporte === 'asistencia'
+                ? 'Vas sin especificar.'
+                : `Te anotaste con ${nombreInstrumento(actual.instrumento).toLowerCase()}.`}
           </span>
           <button
             type="button"
