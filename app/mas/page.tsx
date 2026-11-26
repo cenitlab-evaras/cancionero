@@ -4,6 +4,7 @@ import { puede } from '@/lib/permisos'
 import Cabecera from '@/app/componentes/cabecera'
 import BotonSalir from '@/app/componentes/boton-salir'
 import Opciones, { type Fila } from './opciones'
+import BotonModo from './boton-modo'
 import {
   IconoArchivo,
   IconoCambiar,
@@ -30,6 +31,33 @@ export default async function MasPage() {
 
   const s = sesion.sujeto
   const hayCoro = !!sesion.coroActivo
+
+  // En simple, «Más» es la salida y la cuenta, nada más: las herramientas del
+  // director no se promocionan a quien solo lee e inscribe (2026-11-25).
+  if (sesion.modo === 'simple') {
+    const filasSimples: Fila[] = []
+    if (hayCoro && puede(s, 'editar_ficha_propia')) {
+      filasSimples.push({ href: '/mi-perfil', texto: 'Mi perfil', icono: <IconoPerfil /> })
+    }
+    if (sesion.coros.length > 1) {
+      filasSimples.push({ href: '/coros', texto: 'Mis coros', icono: <IconoCambiar /> })
+    }
+
+    return (
+      <>
+        <Cabecera sesion={sesion} buscador={false} />
+
+        <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
+          <Opciones
+            filas={filasSimples}
+            salir={<BotonSalir />}
+            arriba={<p className="mt-1 text-sm text-texto-tenue">{sesion.email}</p>}
+            acciones={<BotonModo modo="normal" texto="Volver a Normal" />}
+          />
+        </main>
+      </>
+    )
+  }
 
   const filas: Fila[] = []
 
@@ -61,10 +89,17 @@ export default async function MasPage() {
       <Cabecera sesion={sesion} buscador={false} />
 
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
+        {/* La vuelta a simple es para el miembro que la apagó: reversible en
+            las dos direcciones (2026-11-25). */}
         <Opciones
           filas={filas}
           salir={<BotonSalir />}
           arriba={<p className="mt-1 text-sm text-texto-tenue">{sesion.email}</p>}
+          acciones={
+            s.rol !== 'admin' && s.rolLocal === 'miembro' ? (
+              <BotonModo modo="simple" texto="Modo simple" />
+            ) : undefined
+          }
         />
       </main>
     </>

@@ -17,11 +17,17 @@ export default function Opciones({
   filas,
   salir,
   arriba,
+  acciones,
 }: {
   filas: Fila[]
   salir: ReactNode
   /** Lo que va bajo el título (el correo de la cuenta). */
   arriba?: ReactNode
+  /**
+   * Una fila que no navega sino que actúa (2026-11-25): el cambio de modo.
+   * Va antes de «Salir», con el mismo peso visual que las demás.
+   */
+  acciones?: ReactNode
 }) {
   return (
     <>
@@ -41,6 +47,7 @@ export default function Opciones({
             </Link>
           </li>
         ))}
+        {acciones && <li className="border-b border-borde/70">{acciones}</li>}
         <li className="pt-4">{salir}</li>
       </ul>
     </>
