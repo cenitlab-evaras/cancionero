@@ -397,10 +397,13 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
           </HojaDiagramas>
         )}
 
+        {/* En simple no hay tono; en normal, con «solo letra» tampoco: H11 ya
+            había decidido retirar el bloque entero, y el chip de la manija es
+            parte de él (hallazgo de la revisión, 2026-11-26). */}
         <PanelLectura
           tono={tonalidadActual ? nombrar(tonalidadActual) : null}
           tamano={tamanoLetra}
-          mostrarTono={!simple}
+          mostrarTono={!simple && mostrarAcordes}
         >
           {/* Las herramientas que no son de tocar, pedidas junto con la barra
               (maqueta «Teleprompter»): el interruptor de acordes lo usa todo el

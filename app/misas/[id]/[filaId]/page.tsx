@@ -251,10 +251,11 @@ export default async function EjecucionPage({
               fueron a la barra fija (`BarraLector`), así que `Controles` los
               calla y la manija no repite el tamaño; el botón de la esquina
               chocaría con la barra de íconos de arriba. */}
+          {/* En simple no hay tono; en normal, con «solo letra» tampoco (H11). */}
           <PanelLectura
             tono={tonalidadActual ? nombrar(tonalidadActual) : null}
             tamano={tamanoLetra}
-            mostrarTono={!simple}
+            mostrarTono={!simple && mostrarAcordes}
             mostrarTamano={false}
             sinBotonSuperior
           >
