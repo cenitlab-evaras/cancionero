@@ -19,6 +19,31 @@ import { esAporteValido, type Inscrito } from '@/lib/motores/inscripcion'
  *   · QUIÉN FALTA tampoco: pide listar `coro_acceso`, que también es del
  *     director (`coro_acceso_select`).
  */
+export type MisaDondeVoy = { id: string; nombre: string; fecha: string | null }
+
+/**
+ * Las misas a las que esta persona se inscribió en un coro (modo simple,
+ * 2026-11-25). La RLS ya limita las filas a las suyas; el filtro por `perfil_id`
+ * y `coro_id` lo pide la consulta para no traer las de otros coros y tener que
+ * descartarlas después.
+ */
+export async function misasDondeVoy(usuarioId: string, coroId: string): Promise<MisaDondeVoy[]> {
+  const supabase = await createClient()
+
+  const { data, error } = await supabase
+    .from('misa_participante')
+    .select('misa_id, misas!participante_misa_del_mismo_coro(id, nombre, fecha)')
+    .eq('perfil_id', usuarioId)
+    .eq('coro_id', coroId)
+
+  if (error) throw error
+
+  return (data ?? []).flatMap((fila) => {
+    const misa = fila.misas as unknown as { id: string; nombre: string; fecha: string | null } | null
+    return misa ? [{ id: misa.id, nombre: misa.nombre, fecha: misa.fecha }] : []
+  })
+}
+
 export async function inscritosDeMisa(misaId: string): Promise<Inscrito[]> {
   const supabase = await createClient()
 

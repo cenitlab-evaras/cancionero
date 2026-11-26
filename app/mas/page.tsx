@@ -5,6 +5,8 @@ import Cabecera from '@/app/componentes/cabecera'
 import BotonSalir from '@/app/componentes/boton-salir'
 import Opciones, { type Fila } from './opciones'
 import BotonModo from './boton-modo'
+import InterruptorLecturas from './interruptor-lecturas'
+import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import {
   IconoArchivo,
   IconoCambiar,
@@ -43,6 +45,8 @@ export default async function MasPage() {
       filasSimples.push({ href: '/coros', texto: 'Mis coros', icono: <IconoCambiar /> })
     }
 
+    const prefs = await preferenciasDelPerfil()
+
     return (
       <>
         <Cabecera sesion={sesion} buscador={false} />
@@ -52,7 +56,12 @@ export default async function MasPage() {
             filas={filasSimples}
             salir={<BotonSalir />}
             arriba={<p className="mt-1 text-sm text-texto-tenue">{sesion.email}</p>}
-            acciones={<BotonModo modo="normal" texto="Volver a Normal" />}
+            acciones={
+              <>
+                <InterruptorLecturas prendido={prefs.mostrarLecturas} />
+                <BotonModo modo="normal" texto="Volver a Normal" />
+              </>
+            }
           />
         </main>
       </>

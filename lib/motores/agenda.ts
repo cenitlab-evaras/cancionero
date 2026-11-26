@@ -62,3 +62,24 @@ export function misaDeInicio<T extends ConFecha>(lista: T[], hoy: string): T | n
   if (deHoy) return deHoy
   return agruparMisas(lista, hoy).proximas[0] ?? null
 }
+
+/**
+ * La misa de «Mi misa» en el modo simple (2026-11-25).
+ *
+ * El dueño decidió que no sea siempre la próxima del coro sino **la misa a la
+ * que va**: la próxima inscrita con fecha de hoy en adelante, la más cercana si
+ * hay varias. Si no se inscribió a ninguna —o la suya ya pasó—, cae en la
+ * próxima del coro, que es el mismo criterio de `misaDeInicio`. Se calcula al
+ * leer: una inscripción vieja nunca deja la pantalla clavada en el pasado.
+ */
+export function elegirMisaDeMiembro<T extends { id: string; fecha: string | null }>(
+  todas: T[],
+  inscritas: string[],
+  hoy: string
+): T | null {
+  const voy = new Set(inscritas)
+  const proximaInscrita = todas
+    .filter((m) => m.fecha !== null && m.fecha >= hoy && voy.has(m.id))
+    .sort((a, b) => (a.fecha! < b.fecha! ? -1 : 1))[0]
+  return proximaInscrita ?? misaDeInicio(todas, hoy)
+}

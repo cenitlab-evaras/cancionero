@@ -7,6 +7,7 @@ import { hoyISO } from '@/lib/datos/historial'
 import { agruparMisas, misaDeInicio } from '@/lib/motores/agenda'
 import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
+import MiMisa from './mi-misa'
 import Ayuda from '@/app/componentes/ayuda'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 import {
@@ -40,6 +41,10 @@ export default async function Hoy() {
   const destino = rutaInicial(sesion.sujeto)
   if (destino !== '/repertorio') redirect(destino)
   if (!sesion.coroActivo) redirect('/coros')
+
+  // La misma ruta, otra variante: el miembro en simple ve su misa, no la
+  // bandeja de entrada del director (2026-11-25).
+  if (sesion.modo === 'simple') return <MiMisa sesion={sesion} />
 
   const coro = sesion.coroActivo
   const hoy = hoyISO()

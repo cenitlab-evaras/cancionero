@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { agruparMisas, misaDeInicio } from './agenda'
+import { agruparMisas, elegirMisaDeMiembro, misaDeInicio } from './agenda'
 
 /**
  * Agrupar las misas por lo que el director pregunta el domingo.
@@ -111,5 +111,32 @@ describe('misaDeInicio', () => {
   test('con dos misas hoy, la primera de la lista (el orden lo decide quien llama)', () => {
     const r = misaDeInicio([misa('a', '2026-10-18'), misa('b', '2026-10-18')], '2026-10-18')
     expect(r?.nombre).toBe('a')
+  })
+})
+
+/**
+ * La misa de «Mi misa» (modo simple, 2026-11-25): la decisión del dueño es
+ * mostrar la misa A LA QUE VA, no siempre la próxima del coro.
+ */
+describe('elegirMisaDeMiembro', () => {
+  const misas = [
+    { id: 'a', fecha: '2026-11-29' },
+    { id: 'b', fecha: '2026-12-06' },
+  ]
+
+  test('prefiere la próxima misa en la que estoy inscrito', () => {
+    expect(elegirMisaDeMiembro(misas, ['b'], '2026-11-25')?.id).toBe('b')
+  })
+
+  test('sin inscripción, la próxima del coro', () => {
+    expect(elegirMisaDeMiembro(misas, [], '2026-11-25')?.id).toBe('a')
+  })
+
+  test('si la inscrita es la más próxima, es la misma', () => {
+    expect(elegirMisaDeMiembro(misas, ['a'], '2026-11-25')?.id).toBe('a')
+  })
+
+  test('una inscripción a una misa que ya pasó no gana a la próxima', () => {
+    expect(elegirMisaDeMiembro(misas, ['a'], '2026-12-01')?.id).toBe('b')
   })
 })

@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 import { IconoSeguir } from '@/app/componentes/iconos'
 
 export type Fila = {
@@ -47,7 +47,12 @@ export default function Opciones({
             </Link>
           </li>
         ))}
-        {acciones && <li className="border-b border-borde/70">{acciones}</li>}
+        {acciones &&
+          Children.toArray(acciones).map((accion, i) => (
+            <li key={i} className="border-b border-borde/70">
+              {accion}
+            </li>
+          ))}
         <li className="pt-4">{salir}</li>
       </ul>
     </>
