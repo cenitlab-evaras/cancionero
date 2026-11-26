@@ -88,6 +88,9 @@ export async function guardarTamanoLetra(valor: unknown): Promise<ResultadoPrefe
     {
       perfil_id: sesion.usuarioId,
       tamano_letra: valor,
+      // Tocar «Aa» es elegir: desde acá el modo simple respeta este tamaño en
+      // vez de imponer Grande (2026-11-25).
+      tamano_letra_elegido: true,
       updated_at: new Date().toISOString(),
     },
     { onConflict: 'perfil_id' }
