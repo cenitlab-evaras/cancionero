@@ -2067,6 +2067,67 @@ async function main() {
     await director.from('canto_momentos').update({ momento_id: vinculo!.momento_id }).eq('id', vinculo!.id)
   }
 
+  // --- Acto 20: favoritas personales (2026-11-25) -----------------------------
+  // Cada uno ve y escribe solo las suyas, y solo de un canto que la RLS de
+  // `cantos` ya le deja ver. Anclar un canto de otro coro tiene que fallar en
+  // la base, no solo esconderse en la pantalla.
+  {
+    const { data: cantoVisible } = await musico
+      .from('cantos')
+      .select('id')
+      .eq('coro_id', coroSanJose)
+      .neq('estado', 'archivado')
+      .limit(1)
+      .single()
+    const idPerfilAjeno = (await ajeno.auth.getUser()).data.user!.id
+
+    const { error: errAnclar } = await musico.from('canto_favorito').insert({
+      perfil_id: idMusico,
+      canto_id: cantoVisible!.id,
+    })
+    comprobar(
+      'musico@ ancla una favorita de un canto visible',
+      !errAnclar,
+      errAnclar?.message ?? 'anclada'
+    )
+
+    const { data: suyas } = await musico.from('canto_favorito').select('canto_id')
+    comprobar('musico@ ve su favorita', (suyas?.length ?? 0) === 1, `${suyas?.length ?? 0} filas`)
+
+    const { data: delAjeno } = await ajeno.from('canto_favorito').select('canto_id')
+    comprobar(
+      'ajeno@ no ve las favoritas de otro',
+      (delAjeno?.length ?? 0) === 0,
+      `${delAjeno?.length ?? 0} filas`
+    )
+
+    const { error: errCantoInvisible } = await ajeno.from('canto_favorito').insert({
+      perfil_id: idPerfilAjeno,
+      canto_id: cantoVisible!.id,
+    })
+    comprobar(
+      'ajeno@ no puede anclar un canto que no ve',
+      !!errCantoInvisible,
+      errCantoInvisible ? 'la RLS lo rechazó' : 'SE ESCRIBIÓ: la política está mal'
+    )
+
+    // ON CONFLICT DO NOTHING, no DO UPDATE: la tabla no tiene política de
+    // `update` a propósito, y el upsert normal la exigiría y la RLS lo
+    // rechazaría. Anclar dos veces tiene que ser idempotente, no editable.
+    const { error: errDoble } = await musico.from('canto_favorito').upsert(
+      { perfil_id: idMusico, canto_id: cantoVisible!.id },
+      { onConflict: 'perfil_id,canto_id', ignoreDuplicates: true }
+    )
+    comprobar('anclar dos veces no duplica', !errDoble, errDoble?.message ?? 'sigue habiendo una')
+
+    const { data: borrada } = await musico
+      .from('canto_favorito')
+      .delete()
+      .eq('canto_id', cantoVisible!.id)
+      .select('canto_id')
+    comprobar('musico@ suelta su favorita', (borrada?.length ?? 0) === 1, `${borrada?.length ?? 0} filas`)
+  }
+
   const fallidos = resultados.filter((r) => !r.ok)
   console.log(`\n${resultados.length - fallidos.length}/${resultados.length} comprobaciones en verde`)
   if (fallidos.length > 0) process.exit(1)
