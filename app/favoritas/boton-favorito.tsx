@@ -6,7 +6,7 @@ import { IconoAgregar, IconoQuitar } from '@/app/componentes/iconos'
 import { anclarFavorito } from './acciones'
 
 /**
- * Anclar / Soltar (2026-11-25).
+ * Guardar / Quitar (2026-11-25; copy 2026-12-02).
  *
  * El cambio se pinta al instante con `useOptimistic`; si la base lo rechaza
  * —un canto que ya no es visible, por ejemplo— vuelve atrás y dice por qué.
@@ -43,7 +43,7 @@ export default function BotonFavorito({
         type="button"
         onClick={alternar}
         aria-pressed={optimista}
-        aria-label={optimista ? 'Soltar de tus favoritas' : 'Anclar a tus favoritas'}
+        aria-label={optimista ? 'Quitar de tus favoritas' : 'Guardar en tus favoritas'}
         className={`tactil inline-flex min-h-11 items-center gap-1 rounded-full border px-3 text-sm transition-colors ${
           optimista
             ? 'border-acento text-acento'
@@ -51,7 +51,7 @@ export default function BotonFavorito({
         }`}
       >
         {optimista ? <IconoQuitar tamano={16} /> : <IconoAgregar tamano={16} />}
-        {optimista ? 'Soltar' : 'Anclar'}
+        {optimista ? 'Quitar' : 'Guardar'}
       </button>
       {error && (
         <p role="alert" className="max-w-[11rem] text-right text-sm text-peligro">

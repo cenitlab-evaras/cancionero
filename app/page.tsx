@@ -38,7 +38,7 @@ export default async function Hoy() {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
 
-  const destino = rutaInicial(sesion.sujeto)
+  const destino = rutaInicial(sesion.sujeto, !!sesion.coroActivo)
   if (destino !== '/repertorio') redirect(destino)
   if (!sesion.coroActivo) redirect('/coros')
 

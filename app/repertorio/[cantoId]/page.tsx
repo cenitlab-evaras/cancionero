@@ -18,6 +18,7 @@ import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
+import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
@@ -57,12 +58,21 @@ export const metadata = { title: 'Canto · Cantoral' }
  * error, da CERO FILAS, y una pantalla vacía haría creer que el canto no existe
  * (PRD §14).
  */
-export default async function CantoPage({ params }: { params: Promise<{ cantoId: string }> }) {
+export default async function CantoPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ cantoId: string }>
+  searchParams: Promise<{ desde?: string }>
+}) {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
   const { cantoId } = await params
+  // El ← devuelve al lugar del que se llegó (Favoritas, Misas…); sin origen,
+  // al catálogo. La lista cerrada vive en el motor, con su test.
+  const volver = volverDeLectura((await searchParams).desde)
   // H17 · sólo se consulta si hay a quién ofrecerle proponer.
   const puedeSugerir = puede(sesion.sujeto, 'sugerir_canto')
   // H19-A · sólo se cuenta si esta persona puede abrir el historial.
@@ -130,10 +140,13 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
   // El cifrado guardado no cambia nunca: la transposición se aplica ACÁ, al
   // leer, sobre los semitonos de la preferencia (PRD decisión 10).
   //
-  // En simple los acordes se apagan en el MOTOR, no con CSS: no salen en el
-  // HTML. Y el tamaño, si la persona nunca tocó «Aa», arranca en Grande.
+  // El cifrado no depende de que la superficie sea simple: depende de la
+  // preferencia de la persona (2026-12-02). Quien eligió Tocar ve acordes y
+  // tono también en simple; quien eligió Leer no los ve en ninguna. Siguen
+  // apagándose en el MOTOR, no con CSS: sin acordes, no salen en el HTML.
+  // El tamaño, si la persona nunca tocó «Aa», arranca en Grande.
   const simple = sesion.modo === 'simple'
-  const mostrarAcordes = simple ? false : perfil.mostrarAcordes
+  const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.modo, perfil.tamanoLetra, perfil.tamanoElegido)
   const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
   const tonalidadActual = canto.tonalidadOriginal
@@ -217,7 +230,7 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
             nada más. Los controles no viven acá: se piden tocando un borde o el
             botón de arriba a la derecha (PanelLectura). */}
         <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-14 pl-1">
-          <EnlaceIcono href="/repertorio" etiqueta="Volver a las canciones">
+          <EnlaceIcono href={volver.href} etiqueta={volver.etiqueta}>
             <IconoVolver />
           </EnlaceIcono>
           <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-texto-tenue">
@@ -397,13 +410,13 @@ export default async function CantoPage({ params }: { params: Promise<{ cantoId:
           </HojaDiagramas>
         )}
 
-        {/* En simple no hay tono; en normal, con «solo letra» tampoco: H11 ya
-            había decidido retirar el bloque entero, y el chip de la manija es
-            parte de él (hallazgo de la revisión, 2026-11-26). */}
+        {/* El tono acompaña a los acordes, sea cual sea la superficie: si hay
+            cifrado, hay tono. Con «solo letra» no, porque H11 había decidido
+            retirar el bloque entero (hallazgo de la revisión, 2026-11-26). */}
         <PanelLectura
           tono={tonalidadActual ? nombrar(tonalidadActual) : null}
           tamano={tamanoLetra}
-          mostrarTono={!simple && mostrarAcordes}
+          mostrarTono={mostrarAcordes}
         >
           {/* Las herramientas que no son de tocar, pedidas junto con la barra
               (maqueta «Teleprompter»): el interruptor de acordes lo usa todo el

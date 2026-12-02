@@ -204,16 +204,24 @@ describe('invitaciones — el gobierno de coros (2026-11-25)', () => {
 
 describe('rutaInicial — una sola fuente de enrutamiento', () => {
   test('el no aprobado va al portón', () => {
-    expect(rutaInicial(pendiente)).toBe('/esperando-aprobacion')
+    expect(rutaInicial(pendiente, false)).toBe('/esperando-aprobacion')
   })
 
   test('el miembro aprobado va al repertorio', () => {
-    expect(rutaInicial(miembro)).toBe('/repertorio')
+    expect(rutaInicial(miembro, true)).toBe('/repertorio')
   })
 
   test('un externo aprobado no tiene a dónde ir todavía', () => {
     const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: null }
-    expect(rutaInicial(externo)).toBe('/esperando-aprobacion')
+    expect(rutaInicial(externo, false)).toBe('/esperando-aprobacion')
+  })
+
+  test('el admin sin coro tiene casa en Cuentas y coros', () => {
+    expect(rutaInicial(admin, false)).toBe('/admin/perfiles')
+  })
+
+  test('el admin con coro sigue eligiendo coro', () => {
+    expect(rutaInicial(admin, true)).toBe('/coros')
   })
 })
 

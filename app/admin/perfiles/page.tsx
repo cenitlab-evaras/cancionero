@@ -7,7 +7,7 @@ import { invitacionesPendientes } from '@/lib/datos/invitaciones'
 import Cabecera from '@/app/componentes/cabecera'
 import PanelAdmin from './panel'
 
-export const metadata = { title: 'Usuarios · Cantoral' }
+export const metadata = { title: 'Cuentas y coros · Cantoral' }
 
 /**
  * El portón, del lado de adentro (H7 · §8.4).
@@ -57,9 +57,10 @@ export default async function AdminPerfilesPage() {
     <>
       <Cabecera sesion={sesion} />
 
-      {/* Destino de primer nivel (se llega desde «Más»): sin flecha de volver. */}
+      {/* Es la casa del admin sin coro (2026-12-02): destino de primer nivel,
+          sin flecha de volver. */}
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-10">
-        <h1 className="titulo-pantalla leading-tight">Usuarios</h1>
+        <h1 className="titulo-pantalla leading-tight">Cuentas y coros</h1>
         <p className="mt-2 max-w-prose text-sm text-texto-tenue">
           Quién entra, con qué rol y a qué coro pertenece.
         </p>

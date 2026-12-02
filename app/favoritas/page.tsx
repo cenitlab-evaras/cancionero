@@ -11,9 +11,9 @@ import BotonFavorito from './boton-favorito'
 export const metadata = { title: 'Tus favoritas · Cantoral' }
 
 /**
- * «Tus favoritas» (2026-11-25): buscar en el repertorio del coro, anclar y
- * abrir la lectura. Es una isla del modo simple, fuera de la barra: se llega
- * desde Mi misa.
+ * «Tus favoritas» (2026-11-25): buscar en el repertorio del coro, guardar y
+ * abrir la lectura. Se llega desde Mi misa y, desde 2026-12-02, también desde
+ * «Más» en los dos modos.
  *
  * La búsqueda reutiliza `buscarCantos` (el mismo motor sin tildes ni
  * mayúsculas del repertorio) y vive en la URL (`?q=`), así que recargar o
@@ -108,7 +108,7 @@ export default async function FavoritasPage({
                     key={c.id}
                     className="flex min-h-14 items-center gap-3 border-b border-borde/70 py-1.5"
                   >
-                    <Link href={`/repertorio/${c.id}`} className="min-w-0 flex-1">
+                    <Link href={`/repertorio/${c.id}?desde=favoritas`} className="min-w-0 flex-1">
                       <span className="block truncate text-base">{c.titulo}</span>
                       {c.autor && (
                         <span className="block truncate text-sm text-texto-tenue">{c.autor}</span>
@@ -123,10 +123,10 @@ export default async function FavoritasPage({
         )}
 
         <section className="mt-8">
-          <h2 className="text-[0.9375rem] font-bold text-texto">Tus ancladas</h2>
+          <h2 className="text-[0.9375rem] font-bold text-texto">Guardadas</h2>
           {ancladas.length === 0 ? (
             <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-              Todavía no anclaste ninguna. Busca un canto y toca «Anclar» para tenerlo a un
+              Todavía no guardaste ningún canto. Busca uno y toca «Guardar» para tenerlo a un
               toque.
             </p>
           ) : (
@@ -136,7 +136,7 @@ export default async function FavoritasPage({
                   key={c.id}
                   className="flex min-h-14 items-center gap-3 border-b border-borde/70 py-1.5"
                 >
-                  <Link href={`/repertorio/${c.id}`} className="min-w-0 flex-1">
+                  <Link href={`/repertorio/${c.id}?desde=favoritas`} className="min-w-0 flex-1">
                     <span className="block truncate text-base">{c.titulo}</span>
                     {c.autor && (
                       <span className="block truncate text-sm text-texto-tenue">{c.autor}</span>

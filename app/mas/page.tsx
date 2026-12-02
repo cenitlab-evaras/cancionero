@@ -4,7 +4,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import Cabecera from '@/app/componentes/cabecera'
 import BotonSalir from '@/app/componentes/boton-salir'
-import Opciones, { type Fila } from './opciones'
+import Opciones, { type Fila, type Seccion } from './opciones'
 import BotonModo from './boton-modo'
 import InterruptorLecturas from './interruptor-lecturas'
 import SelectorTema from '@/app/componentes/selector-tema'
@@ -13,6 +13,7 @@ import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import {
   IconoArchivo,
   IconoCambiar,
+  IconoFavorito,
   IconoHistorial,
   IconoMezcla,
   IconoMiembros,
@@ -25,8 +26,9 @@ export const metadata = { title: 'Más · Cantoral' }
 
 /**
  * Lo que no entra en los cuatro destinos de la barra (rediseño 2026-10-17).
- * Desde el 2026-11-20 es una sola lista: el dueño lo pidió «mucho más simple»
- * y se fueron los grupos, las descripciones y la lupa. Solo aparece lo que la
+ * En simple sigue siendo una lista corta; en normal vuelve a agruparse por
+ * tarea —El coro · Tu cuenta · Administración— porque la lista creció y una
+ * columna plana no decía qué era de quién (2026-12-02). Solo aparece lo que la
  * matriz deja usar a esta persona.
  */
 export default async function MasPage() {
@@ -41,11 +43,14 @@ export default async function MasPage() {
   // director no se promocionan a quien solo lee e inscribe (2026-11-25).
   if (sesion.modo === 'simple') {
     const filasSimples: Fila[] = []
+    if (hayCoro && puede(s, 'ver_repertorio')) {
+      filasSimples.push({ href: '/favoritas', texto: 'Tus favoritas', icono: <IconoFavorito /> })
+    }
     if (hayCoro && puede(s, 'editar_ficha_propia')) {
       filasSimples.push({ href: '/mi-perfil', texto: 'Mi perfil', icono: <IconoPerfil /> })
     }
     if (sesion.coros.length > 1) {
-      filasSimples.push({ href: '/coros', texto: 'Mis coros', icono: <IconoCambiar /> })
+      filasSimples.push({ href: '/coros', texto: 'Tus coros', icono: <IconoCambiar /> })
     }
 
     const prefs = await preferenciasDelPerfil()
@@ -76,30 +81,50 @@ export default async function MasPage() {
     )
   }
 
-  const filas: Fila[] = []
-
+  const elCoro: Fila[] = []
   if (hayCoro && puede(s, 'ver_ficha_del_coro')) {
-    filas.push({ href: '/coro/miembros', texto: 'Miembros', icono: <IconoMiembros /> })
+    elCoro.push({ href: '/coro/miembros', texto: 'Miembros', icono: <IconoMiembros /> })
   }
   if (hayCoro) {
-    filas.push({ href: '/historial', texto: 'Historial', icono: <IconoHistorial /> })
+    elCoro.push({ href: '/historial', texto: 'Historial', icono: <IconoHistorial /> })
     if (puede(s, 'ver_sugerencias')) {
-      filas.push({ href: '/sugerencias', texto: 'Sugerencias', icono: <IconoSugerencias /> })
+      elCoro.push({ href: '/sugerencias', texto: 'Sugerencias', icono: <IconoSugerencias /> })
+    }
+    if (puede(s, 'archivar_canto')) {
+      elCoro.push({
+        href: '/repertorio/archivados',
+        texto: 'Cantos archivados',
+        icono: <IconoArchivo />,
+      })
     }
   }
-  filas.push({ href: '/herramientas', texto: 'Herramientas', icono: <IconoMezcla /> })
-  if (hayCoro && puede(s, 'archivar_canto')) {
-    filas.push({ href: '/repertorio/archivados', texto: 'Cantos archivados', icono: <IconoArchivo /> })
+  if (sesion.coros.length > 1) {
+    elCoro.push({ href: '/coros', texto: 'Tus coros', icono: <IconoCambiar /> })
   }
-  if (puede(s, 'aprobar_perfil')) {
-    filas.push({ href: '/admin/perfiles', texto: 'Usuarios', icono: <IconoUsuarios /> })
+
+  const tuCuenta: Fila[] = []
+  if (hayCoro && puede(s, 'ver_repertorio')) {
+    tuCuenta.push({ href: '/favoritas', texto: 'Tus favoritas', icono: <IconoFavorito /> })
   }
   if (hayCoro && puede(s, 'editar_ficha_propia')) {
-    filas.push({ href: '/mi-perfil', texto: 'Mi perfil', icono: <IconoPerfil /> })
+    tuCuenta.push({ href: '/mi-perfil', texto: 'Mi perfil', icono: <IconoPerfil /> })
   }
-  if (sesion.coros.length > 1) {
-    filas.push({ href: '/coros', texto: 'Cambiar de coro', icono: <IconoCambiar /> })
+  tuCuenta.push({ href: '/herramientas', texto: 'Herramientas', icono: <IconoMezcla /> })
+
+  const administracion: Fila[] = []
+  if (puede(s, 'aprobar_perfil')) {
+    administracion.push({
+      href: '/admin/perfiles',
+      texto: 'Cuentas y coros',
+      icono: <IconoUsuarios />,
+    })
   }
+
+  const secciones: Seccion[] = [
+    { titulo: 'El coro', filas: elCoro },
+    { titulo: 'Tu cuenta', filas: tuCuenta },
+    { titulo: 'Administración', filas: administracion },
+  ]
 
   return (
     <>
@@ -109,7 +134,7 @@ export default async function MasPage() {
         {/* La vuelta a simple es para el miembro que la apagó: reversible en
             las dos direcciones (2026-11-25). */}
         <Opciones
-          filas={filas}
+          secciones={secciones}
           salir={<BotonSalir />}
           arriba={<p className="mt-1 text-sm text-texto-tenue">{sesion.email}</p>}
           acciones={

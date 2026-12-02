@@ -272,7 +272,7 @@ export default async function MisaPage({
                 <li key={`${f.cantoId}·${f.momentoId}`} className="flex items-start gap-3 py-2.5">
                   <span className="min-w-0 flex-1">
                     <Link
-                      href={`/repertorio/${f.cantoId}`}
+                      href={`/repertorio/${f.cantoId}?desde=misas`}
                       className="block truncate text-base hover:underline"
                     >
                       {f.titulo}

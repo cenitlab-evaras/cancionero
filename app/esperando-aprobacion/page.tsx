@@ -28,8 +28,11 @@ export default async function EsperandoAprobacionPage() {
   if (!sesion) redirect('/entrar')
 
   // Si ya lo aprobaron, que no se quede acá encerrado.
-  if (sesion.sujeto.aprobado && rutaInicial(sesion.sujeto) !== '/esperando-aprobacion') {
-    redirect(rutaInicial(sesion.sujeto))
+  if (
+    sesion.sujeto.aprobado &&
+    rutaInicial(sesion.sujeto, !!sesion.coroActivo) !== '/esperando-aprobacion'
+  ) {
+    redirect(rutaInicial(sesion.sujeto, !!sesion.coroActivo))
   }
 
   const motivo = porQueNoEntra({
