@@ -77,7 +77,7 @@ export default async function SugerenciasPage() {
               {ranking.map((f) => (
                 <li key={`${f.cantoId}·${f.momentoId}`}>
                   <Link
-                    href={`/repertorio/${f.cantoId}`}
+                    href={`/repertorio/${f.cantoId}?desde=sugerencias`}
                     className="-mx-2 flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-superficie"
                   >
                     <span className="min-w-0 flex-1">

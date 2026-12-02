@@ -76,7 +76,7 @@ export default async function HistorialPage() {
               {cantados.map((canto) => (
                 <li key={canto.id} className="border-b border-borde/70 last:border-b-0">
                   <Link
-                    href={`/repertorio/${canto.id}`}
+                    href={`/repertorio/${canto.id}?desde=historial`}
                     className="tactil -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-superficie"
                   >
                     {/* Sin el número del cancionero (2026-10-17: «debemos ser
@@ -135,7 +135,7 @@ export default async function HistorialPage() {
                 {nunca.map((canto) => (
                   <li key={canto.id} className="border-b border-borde/70 last:border-b-0">
                     <Link
-                      href={`/repertorio/${canto.id}`}
+                      href={`/repertorio/${canto.id}?desde=historial`}
                       className="tactil -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-superficie"
                     >
                       <span className="min-w-0 flex-1">

@@ -1,6 +1,6 @@
 import type { SesionCantoral } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
-import { IconoInicio, IconoMas, IconoMisas, IconoRepertorio } from './iconos'
+import { IconoAdmin, IconoInicio, IconoMas, IconoMisas, IconoRepertorio } from './iconos'
 import DestinosNav, { type DestinoNav } from './destinos-nav'
 
 /**
@@ -39,6 +39,20 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
     )
   }
 
+  // El admin sin vínculo no pertenece a ningún coro: no se le pinta el shell
+  // del coro con un solo «Más». Su casa es Cuentas y coros; «Más» conserva
+  // Mi perfil y Salir (2026-12-02).
+  if (sesion.sujeto.rol === 'admin' && !sesion.coroActivo) {
+    return (
+      <DestinosNav
+        destinos={[
+          { href: '/admin/perfiles', texto: 'Cuentas y coros', icono: <IconoAdmin /> },
+          { href: '/mas', texto: 'Más', icono: <IconoMas />, tambien: ['/mi-perfil', '/coros'] },
+        ]}
+      />
+    )
+  }
+
   if (sesion.coroActivo && puede(sesion.sujeto, 'ver_repertorio')) {
     destinos.push({ href: '/', texto: 'Inicio', icono: <IconoInicio />, exacto: true })
     destinos.push({ href: '/repertorio', texto: 'Canciones', icono: <IconoRepertorio /> })
@@ -50,7 +64,16 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
     icono: <IconoMas />,
     // «Más» queda activo en todo lo que se alcanza desde ahí: si no, en
     // /historial ninguna pestaña dice dónde estás (lo marcó la crítica).
-    tambien: ['/historial', '/sugerencias', '/coro', '/mi-perfil', '/admin', '/coros', '/herramientas'],
+    tambien: [
+      '/historial',
+      '/sugerencias',
+      '/coro',
+      '/mi-perfil',
+      '/admin',
+      '/coros',
+      '/herramientas',
+      '/favoritas',
+    ],
   })
 
   return <DestinosNav destinos={destinos} />

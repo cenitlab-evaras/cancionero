@@ -9,6 +9,7 @@ import { edadEn } from '@/lib/motores/ficha'
 import Cabecera from '@/app/componentes/cabecera'
 import FormularioFicha from './formulario'
 import TamanoLetra from './tamano-letra'
+import TareaLectura from './tarea-lectura'
 
 export const metadata = { title: 'Mi perfil · Cantoral' }
 
@@ -34,6 +35,13 @@ export default async function MiFichaPage() {
     />
   ) : null
 
+  // «Cantar» es de la PERSONA y solo aplica a miembros: el director y el
+  // admin siempre ven normal, así que el control no tendría efecto.
+  const tarea =
+    sesion.sujeto.rolLocal === 'miembro' && puede(sesion.sujeto, 'guardar_preferencia_propia') ? (
+      <TareaLectura mostrarAcordes={preferencias.mostrarAcordes} />
+    ) : null
+
   // Destino de primer nivel (se llega desde «Más»): sin flecha de volver.
   const titulo = <h1 className="titulo-pantalla leading-tight">Mi perfil</h1>
 
@@ -48,6 +56,7 @@ export default async function MiFichaPage() {
             coro, porque pueden ser distintas en cada uno.
           </p>
           {tamano}
+          {tarea}
         </main>
       </>
     )
@@ -70,6 +79,7 @@ export default async function MiFichaPage() {
             Ir al repertorio
           </Link>
           {tamano}
+          {tarea}
         </main>
       </>
     )
@@ -92,6 +102,7 @@ export default async function MiFichaPage() {
 
         <FormularioFicha ficha={ficha} />
         {tamano}
+        {tarea}
       </main>
     </>
   )

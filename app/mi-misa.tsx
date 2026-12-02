@@ -9,7 +9,7 @@ import { elegirMisaDeMiembro } from '@/lib/motores/agenda'
 import { sePuedeInscribir } from '@/lib/motores/inscripcion'
 import { cuantoFalta, fechaLarga } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
-import TarjetaModo from '@/app/componentes/tarjeta-modo'
+import TarjetaTarea from '@/app/componentes/tarjeta-tarea'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoLista, IconoRepertorio, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
 import Inscripcion from './misas/[id]/inscripcion'
@@ -139,7 +139,6 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
                 </p>
               ))}
 
-            {coro?.rolLocal === 'miembro' && <TarjetaModo guardado={prefs.modoGuardado} />}
           </>
         ) : (
           <section className="pt-6">
@@ -152,6 +151,10 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
             <EnlaceFavoritas />
           </section>
         )}
+
+        {/* La pregunta de la tarea se ofrece haya o no misa: el primer ingreso
+            sin celebración también tiene que poder elegir cómo lee. */}
+        {coro?.rolLocal === 'miembro' && <TarjetaTarea guardado={prefs.modoGuardado} />}
       </main>
     </>
   )

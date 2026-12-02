@@ -173,6 +173,13 @@ export const IconoPerfil = (p: Props) => (
   </Trazo>
 )
 
+/** Un canto guardado: corazón. */
+export const IconoFavorito = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M12 20.2 5.6 13.8a4.7 4.7 0 0 1 6.4-6.9 4.7 4.7 0 0 1 6.4 6.9Z" />
+  </Trazo>
+)
+
 export const IconoCambiar = (p: Props) => (
   <Trazo {...p}>
     <path d="M4 8h13l-3.5-3.5M20 16H7l3.5 3.5" />

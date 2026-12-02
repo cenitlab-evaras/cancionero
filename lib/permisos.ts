@@ -302,8 +302,11 @@ export function porQueNoEntra(estado: {
   return null
 }
 
-export function rutaInicial(sujeto: Sujeto): string {
+export function rutaInicial(sujeto: Sujeto, tieneCoro: boolean): string {
   if (!sujeto.aprobado) return '/esperando-aprobacion'
+  // El admin sin vínculo no pertenece a ningún coro: su casa es la pantalla de
+  // gobierno, no el selector de coros vacío (2026-12-02).
+  if (sujeto.rol === 'admin') return tieneCoro ? '/coros' : '/admin/perfiles'
   if (puede(sujeto, 'ver_repertorio')) return '/repertorio'
   if (puede(sujeto, 'crear_coro')) return '/coros'
   return '/esperando-aprobacion'

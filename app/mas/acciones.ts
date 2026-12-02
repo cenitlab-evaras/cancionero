@@ -38,6 +38,42 @@ export async function guardarModo(
   return { ok: true }
 }
 
+const EntradaTarea = z.object({ tarea: z.enum(['leer', 'tocar']) })
+
+/**
+ * Guarda la tarea de lectura del primer ingreso (2026-12-02).
+ *
+ * «Cantar» es letra sin acordes; «Cantar + instrumento», cifrado y tono. La tarea ES la
+ * preferencia de acordes, así que se guarda en la misma columna que el
+ * interruptor de la lectura: una sola fuente de verdad. La superficie queda en
+ * simple, porque la diferencia está en el cifrado, no en la densidad de la app.
+ */
+export async function guardarTarea(
+  raw: unknown
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { tarea } = EntradaTarea.parse(raw)
+  const sesion = await obtenerSesion()
+  if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
+  if (!puede(sesion.sujeto, 'guardar_preferencia_propia')) {
+    return { ok: false, error: 'Tu cuenta todavía no está habilitada.' }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('preferencias_perfil').upsert(
+    {
+      perfil_id: sesion.usuarioId,
+      modo: 'simple',
+      mostrar_acordes: tarea === 'tocar',
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'perfil_id' }
+  )
+  if (error) return { ok: false, error: 'No se guardó tu elección. Revisa tu conexión.' }
+
+  revalidatePath('/', 'layout')
+  return { ok: true }
+}
+
 /**
  * Prende o apaga las lecturas del domingo en «Mi misa» (2026-11-25).
  *

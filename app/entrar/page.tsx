@@ -22,7 +22,7 @@ const CORO_DE_LA_INSTALACION = {
  */
 export default async function EntrarPage() {
   const sesion = await obtenerSesion()
-  if (sesion) redirect(rutaInicial(sesion.sujeto))
+  if (sesion) redirect(rutaInicial(sesion.sujeto, !!sesion.coroActivo))
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 py-12">
