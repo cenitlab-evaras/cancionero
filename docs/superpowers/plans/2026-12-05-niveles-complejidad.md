@@ -519,7 +519,7 @@ git commit -m "feat: selector de nivel y preferencias en Mi perfil"
 - Modify: `app/repertorio/[cantoId]/page.tsx` (la llamada al retorno)
 
 **Interfaces:**
-- Produces: `volverDeLectura(desde: string | undefined, nivel: Nivel, rolLocal: 'miembro' | 'director'): { href: string; etiqueta: string }`.
+- Produces: `volverDeLectura(desde: string | undefined, nivel: Nivel, rolLocal: 'miembro' | 'director', q?: string): { href: string; etiqueta: string }`.
 - `BuscarPage({ searchParams }: { searchParams: Promise<{ q?: string }> })`.
 
 - [ ] **Step 1: Update the failing `volverDeLectura` tests**
@@ -552,6 +552,27 @@ test('vuelve a la búsqueda', () => {
     href: '/buscar',
     etiqueta: 'Volver a la búsqueda',
   })
+})
+
+test('la búsqueda vuelve con su término', () => {
+  expect(volverDeLectura('buscar', 'facil', 'miembro', 'jard')).toEqual({
+    href: '/buscar?q=jard',
+    etiqueta: 'Volver a la búsqueda',
+  })
+})
+
+test('favoritas vuelve con su término, codificado', () => {
+  expect(volverDeLectura('favoritas', 'alta', 'miembro', 'a b')).toEqual({
+    href: '/favoritas?q=a%20b',
+    etiqueta: 'Volver a tus favoritas',
+  })
+})
+
+test('sin término, la búsqueda y favoritas vuelven a su URL simple', () => {
+  expect(volverDeLectura('buscar', 'facil', 'miembro', undefined).href).toBe('/buscar')
+  expect(volverDeLectura('buscar', 'facil', 'miembro', '').href).toBe('/buscar')
+  expect(volverDeLectura('favoritas', 'facil', 'miembro', undefined).href).toBe('/favoritas')
+  expect(volverDeLectura('favoritas', 'facil', 'miembro', '').href).toBe('/favoritas')
 })
 ```
 

@@ -21,3 +21,6 @@ alter table public.preferencias_perfil
 
 comment on column public.preferencias_perfil.modo is
   'Nivel de profundidad elegido (2026-12-03): facil, media, alta. null = todavía no eligió; el nivel efectivo lo resuelve nivelEfectivo con su rol.';
+
+comment on column public.preferencias_perfil.mostrar_lecturas is
+  'En «Mi misa», si quiere ver las lecturas ya guardadas por el director. El nivel no cambia este interruptor.';

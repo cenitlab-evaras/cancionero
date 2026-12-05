@@ -64,20 +64,23 @@ export default async function CantoPage({
   searchParams,
 }: {
   params: Promise<{ cantoId: string }>
-  searchParams: Promise<{ desde?: string }>
+  searchParams: Promise<{ desde?: string; q?: string }>
 }) {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
   const { cantoId } = await params
-  // El ← devuelve al lugar del que se llegó (Favoritas, Misas…); sin origen,
+  const { desde, q } = await searchParams
+  // El ← devuelve al lugar del que se llegó (Favoritas, Buscar…); sin origen,
   // a la casa que toca según el nivel y el rol. La lista cerrada vive en el
-  // motor, con su test.
+  // motor, con su test. `q` conserva el término cuando el origen fue una
+  // búsqueda (spec §Interacción).
   const volver = volverDeLectura(
-    (await searchParams).desde,
+    desde,
     sesion.nivel,
-    sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+    sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro',
+    q
   )
   // H17 · sólo se consulta si hay a quién ofrecerle proponer.
   const puedeSugerir = puede(sesion.sujeto, 'sugerir_canto')

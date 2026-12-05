@@ -53,6 +53,35 @@ describe('volverDeLectura', () => {
     })
   })
 
+  test('la búsqueda vuelve con su término', () => {
+    expect(volverDeLectura('buscar', 'facil', 'miembro', 'jard')).toEqual({
+      href: '/buscar?q=jard',
+      etiqueta: 'Volver a la búsqueda',
+    })
+  })
+
+  test('favoritas vuelve con su término, codificado', () => {
+    expect(volverDeLectura('favoritas', 'alta', 'miembro', 'a b')).toEqual({
+      href: '/favoritas?q=a%20b',
+      etiqueta: 'Volver a tus favoritas',
+    })
+    expect(volverDeLectura('favoritas', 'facil', 'miembro', 'niño')).toEqual({
+      href: '/favoritas?q=ni%C3%B1o',
+      etiqueta: 'Volver a tus favoritas',
+    })
+  })
+
+  test('sin término, la búsqueda y favoritas vuelven a su URL simple', () => {
+    expect(volverDeLectura('buscar', 'facil', 'miembro', undefined).href).toBe('/buscar')
+    expect(volverDeLectura('buscar', 'facil', 'miembro', '').href).toBe('/buscar')
+    expect(volverDeLectura('favoritas', 'facil', 'miembro', undefined).href).toBe('/favoritas')
+    expect(volverDeLectura('favoritas', 'facil', 'miembro', '').href).toBe('/favoritas')
+  })
+
+  test('el término no cambia los demás orígenes', () => {
+    expect(volverDeLectura('misas', 'alta', 'miembro', 'jard').href).toBe('/misas')
+  })
+
   test('sin origen o con uno desconocido cae en las canciones en Media y Alta', () => {
     expect(volverDeLectura(undefined, 'alta', 'miembro')).toEqual({
       href: '/repertorio',

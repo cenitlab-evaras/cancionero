@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { esRolValido, type Rol, type RolLocal, type Sujeto } from '@/lib/permisos'
@@ -45,8 +46,11 @@ export type SesionCantoral = {
  *
  * Ojo con la diferencia que importa: un usuario SIN coros no es lo mismo que un
  * usuario sin acceso. El primero es un estado vacío legítimo (PRD §14).
+ *
+ * `cache()` la memoiza por request: `generateMetadata` y la página de `/` la
+ * piden cada uno, y así comparten una sola lectura de sesión.
  */
-export async function obtenerSesion(): Promise<SesionCantoral | null> {
+export const obtenerSesion = cache(async (): Promise<SesionCantoral | null> => {
   const supabase = await createClient()
 
   // getSession LEE las cookies y solo va a la red si el token venció. Antes
@@ -126,4 +130,4 @@ export async function obtenerSesion(): Promise<SesionCantoral | null> {
     coroActivo,
     nivel: nivelEfectivo({ rol, rolLocal: coroActivo?.rolLocal ?? null, guardado: nivelGuardado }),
   }
-}
+})

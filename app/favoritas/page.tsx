@@ -110,7 +110,10 @@ export default async function FavoritasPage({
                     key={c.id}
                     className="flex min-h-14 items-center gap-3 border-b border-borde/70 py-1.5"
                   >
-                    <Link href={`/repertorio/${c.id}?desde=favoritas`} className="min-w-0 flex-1">
+                    <Link
+                      href={`/repertorio/${c.id}?desde=favoritas&q=${encodeURIComponent(q)}`}
+                      className="min-w-0 flex-1"
+                    >
                       <span className="block truncate text-base">{c.titulo}</span>
                       {c.autor && (
                         <span className="block truncate text-sm text-texto-tenue">{c.autor}</span>
