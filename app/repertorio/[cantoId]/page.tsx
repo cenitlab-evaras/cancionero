@@ -151,6 +151,7 @@ export default async function CantoPage({
   // apagándose en el MOTOR, no con CSS: sin acordes, no salen en el HTML.
   // El tamaño, si la persona nunca tocó «Aa», arranca en Grande.
   const facil = sesion.nivel === 'facil'
+  const alta = sesion.nivel === 'alta'
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
@@ -176,7 +177,9 @@ export default async function CantoPage({
   // cambia lo que se LEE: los diagramas y la transposición siguen en americano.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
   // En Fácil la lectura no lleva herramientas: ni notación latina, ni resaltar
-  // la cuerda, ni marcas de quién canta. Es letra sola (2026-11-25).
+  // la cuerda, ni marcas de quién canta. Es letra sola (2026-11-25). En Media
+  // se suman las herramientas de lectura menos las de edición; marcar quién
+  // canta es escribir el canto y eso es de Alta (2026-12-05).
   const herramientasLectura = facil
     ? {
         ...herramientas,
@@ -187,7 +190,7 @@ export default async function CantoPage({
         marcar: null,
         darTono: false,
       }
-    : herramientas
+    : { ...herramientas, marcar: alta ? herramientas.marcar : null }
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   // Sin tonalidad declarada, el primer acorde: casi siempre es el tono.
@@ -272,10 +275,11 @@ export default async function CantoPage({
             izquierdos no coincidían. */}
         <div className="mt-5 px-4">
           <ZonaAcordes
-            // Solo el director: arrastrar un acorde a su columna (2026-11-17).
-            // El miembro ve los diagramas y nada más; la action lo re-comprueba.
+            // Solo el director en Alta: arrastrar un acorde a su columna
+            // (2026-11-17). Media y Fácil no arrastran; la action lo
+            // re-comprueba.
             arrastre={
-              puede(sesion.sujeto, 'editar_canto')
+              alta && puede(sesion.sujeto, 'editar_canto')
                 ? { cantoId: canto.id, vista: cifradoEnPantalla, transposicion }
                 : undefined
             }
@@ -307,12 +311,18 @@ export default async function CantoPage({
               className="flex min-w-0 flex-1 flex-col text-[0.9375rem] font-bold text-texto"
             >
               Sobre este canto
-              {/* El resumen visible no se anuncia: sin esto se oía «Sobre este
-                  canto1 corrección». El sr-only lleva su espacio delante. */}
-              <span aria-hidden className="text-sm font-normal text-texto-tenue">
-                {resumenSobreElCanto}
-              </span>
-              <span className="sr-only">{` ${resumenSobreElCanto}`}</span>
+              {/* El resumen es de Alta: en Media el summary dice solo «Sobre
+                  este canto». El visible no se anuncia; el sr-only lleva su
+                  espacio delante (sin esto se oía «Sobre este canto1
+                  corrección»). */}
+              {alta && (
+                <>
+                  <span aria-hidden className="text-sm font-normal text-texto-tenue">
+                    {resumenSobreElCanto}
+                  </span>
+                  <span className="sr-only">{` ${resumenSobreElCanto}`}</span>
+                </>
+              )}
             </h2>
             <IconoDesplegar className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
@@ -336,8 +346,9 @@ export default async function CantoPage({
               </p>
             )}
 
-            {/* H13 · cuánto hace que se cantó y cada cuánto vuelve. */}
-            <HistorialDelCanto historial={historial} anioActual={hoyISO().slice(0, 4)} />
+            {/* H13 · cuánto hace que se cantó y cada cuánto vuelve. Las veces
+                que sonó son historial: solo Alta. */}
+            {alta && <HistorialDelCanto historial={historial} anioActual={hoyISO().slice(0, 4)} />}
 
             {/* Las herramientas que tocan el cifrado dicen acá lo que falta
                 (2026-11-17): la crítica los sacó de antes del primer acorde y
@@ -352,7 +363,7 @@ export default async function CantoPage({
                 .
               </p>
             )}
-            {herramientas.marcar ? (
+            {alta && herramientas.marcar ? (
               <MarcarQuienCanta cantoId={canto.id} cifrado={cifradoEnPantalla} />
             ) : (herramientas.quienCanta || herramientas.resaltarMiCuerda) && !marcado ? (
               <p className="text-sm text-texto-tenue">
@@ -362,7 +373,7 @@ export default async function CantoPage({
 
             {/* H19-A · solo si hubo correcciones. Lo ve todo el coro: el que
                 toca es el que oye que el acorde cambió. */}
-            {versiones > 0 && (
+            {alta && versiones > 0 && (
               <Link
                 href={`/repertorio/${canto.id}/versiones`}
                 className="tactil flex items-center text-sm text-texto-tenue underline underline-offset-2 hover:text-texto"
@@ -372,8 +383,8 @@ export default async function CantoPage({
               </Link>
             )}
 
-            {/* H17 · Proponerlo para un momento o una misa. */}
-            {puedeSugerir && (
+            {/* H17 · Proponerlo para un momento o una misa. Solo Alta. */}
+            {alta && puedeSugerir && (
               <Sugerir
                 cantoId={canto.id}
                 momentos={canto.momentos}
@@ -391,13 +402,16 @@ export default async function CantoPage({
           controles, que siguen accesibles — hay que poder transponer con la
           hoja abierta. El `sticky` vive acá, no dentro de <Controles>. */}
       <div className="relative sticky bottom-0 z-(--z-cabecera)">
-        {acordes.length > 0 && (
+        {/* Las láminas de diagramas son de Media y Alta: en Fácil la lectura es
+            letra sola, aunque la tarea muestre el cifrado. */}
+        {!facil && acordes.length > 0 && (
           <HojaDiagramas
             pie={
-              // H19-B · Solo para quien puede editar el canto: el miembro sigue
-              // viendo los diagramas y nada más. La action y la RLS lo vuelven
-              // a decidir; esto solo evita ofrecer lo que se va a rechazar.
-              puede(sesion.sujeto, 'editar_canto') ? (
+              // H19-B · Corregir es escribir el canto: solo Alta y solo para
+              // quien puede editarlo. Media ve los diagramas y nada más. La
+              // action y la RLS lo vuelven a decidir; esto solo evita ofrecer
+              // lo que se va a rechazar.
+              alta && puede(sesion.sujeto, 'editar_canto') ? (
                 <CorregirAcorde
                   cantoId={canto.id}
                   cifrado={cifradoEnPantalla}
@@ -430,7 +444,7 @@ export default async function CantoPage({
             {!facil && <SoloLetra mostrarAcordes={mostrarAcordes} />}
             {!facil && <Notacion latina={herramientas.latina} />}
             <ConmutadorTema />
-            {!facil && puede(sesion.sujeto, 'editar_canto') && (
+            {alta && puede(sesion.sujeto, 'editar_canto') && (
               <HerramientaDelPanel href={`/repertorio/${canto.id}/editar`} etiqueta="Editar el canto">
                 <IconoEditar />
               </HerramientaDelPanel>

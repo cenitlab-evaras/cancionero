@@ -8,6 +8,7 @@ import { hoyISO } from '@/lib/datos/historial'
 import { elegirMisaDeMiembro } from '@/lib/motores/agenda'
 import { sePuedeInscribir } from '@/lib/motores/inscripcion'
 import { cuantoFalta, fechaLarga } from '@/lib/motores/fecha'
+import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import Cabecera from '@/app/componentes/cabecera'
 import TarjetaTarea from '@/app/componentes/tarjeta-tarea'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
@@ -136,7 +137,11 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
                   fecha={misa.fecha}
                   partes={lecturas}
                   esDirector={false}
-                  tamanoLetra={prefs.tamanoLetra}
+                  tamanoLetra={tamanoDeLectura(
+                    sesion.nivel,
+                    prefs.tamanoLetra,
+                    prefs.tamanoElegido
+                  )}
                   titulo={misa.nombre}
                 />
               ) : (

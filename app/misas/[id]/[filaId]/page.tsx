@@ -102,10 +102,12 @@ export default async function EjecucionPage({
   ])
   if (!canto) redirect(`/misas/${id}`)
 
-  // Nivel Fácil (2026-11-25): letra sola, sin acordes ni herramientas de
-  // director. Los acordes se apagan en el motor: no salen en el HTML.
+  // El nivel decide la profundidad, no el cifrado (2026-12-05): Fácil con
+  // «Cantar + instrumento» muestra acordes y tono. La tarea es de la persona y
+  // se apaga en el motor: sin acordes, no salen en el HTML.
   const facil = sesion.nivel === 'facil'
-  const mostrarAcordes = facil ? false : perfil.mostrarAcordes
+  const alta = sesion.nivel === 'alta'
+  const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   // El título del lector suma la fecha para saber de qué misa son las lecturas
   // cuando se abren desde la ejecución, donde la cinta solo muestra el nombre.
@@ -134,6 +136,8 @@ export default async function EjecucionPage({
   // Las «Herramientas», igual que en la ficha del canto (2026-10-17). El tono
   // que se da es el de ESTA misa: el que fijó el director, si lo fijó.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
+  // Igual que en la lectura del canto: Fácil apaga las herramientas; Media usa
+  // las de lectura; marcar quién canta es de Alta (2026-12-05).
   const herramientasLectura = facil
     ? {
         ...herramientas,
@@ -144,7 +148,7 @@ export default async function EjecucionPage({
         marcar: null,
         darTono: false,
       }
-    : herramientas
+    : { ...herramientas, marcar: alta ? herramientas.marcar : null }
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null
@@ -237,7 +241,9 @@ export default async function EjecucionPage({
         </main>
 
         <div className="relative sticky bottom-0 z-(--z-cabecera)">
-          {acordes.length > 0 && (
+          {/* Las láminas son de Media y Alta. En Fácil, aunque la tarea muestre
+              el cifrado, la lectura es letra sola (2026-12-05). */}
+          {!facil && acordes.length > 0 && (
             <HojaDiagramas>
               {diagramas.map((d, i) => (
                 <CascaronCarta key={i} indice={i}>
@@ -251,11 +257,12 @@ export default async function EjecucionPage({
               fueron a la barra fija (`BarraLector`), así que `Controles` los
               calla y la manija no repite el tamaño; el botón de la esquina
               chocaría con la barra de íconos de arriba. */}
-          {/* En Fácil no hay tono; en Media y Alta, con «solo letra» tampoco (H11). */}
+          {/* Con «solo letra» no hay tono (H11); Fácil con instrumento sí lo
+              muestra, porque el cifrado está a la vista (2026-12-05). */}
           <PanelLectura
             tono={tonalidadActual ? nombrar(tonalidadActual) : null}
             tamano={tamanoLetra}
-            mostrarTono={!facil && mostrarAcordes}
+            mostrarTono={mostrarAcordes}
             mostrarTamano={false}
             sinBotonSuperior
           >
