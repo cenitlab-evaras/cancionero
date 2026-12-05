@@ -590,9 +590,8 @@ las canciones» en Media y Alta.
 
 - [ ] **Step 3: Update the reading call**
 
-In `app/repertorio/[cantoId]/page.tsx`, change
-`volverDeLectura((await searchParams).desde)` to
-`volverDeLectura((await searchParams).desde, sesion.nivel, sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro')`.
+In `app/repertorio/[cantoId]/page.tsx`, read `desde` and `q` from `searchParams` and
+call `volverDeLectura(desde, sesion.nivel, sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro', q)`.
 
 - [ ] **Step 4: Rewrite the bar matrix**
 
@@ -622,9 +621,10 @@ Server component:
 - `const [ancladas, resultados] = await Promise.all([favoritosDelCoro(coro.id), q ? buscarCantos(coro.id, q, 20) : []])`.
 - `Cabecera sesion={sesion} buscador={false}`; `<h1>Buscar un canto</h1>`; form
   `action="/buscar"` with `input type="search" name="q" defaultValue={q}` and a
-  `Buscar` button; results as `Link href={/repertorio/${c.id}?desde=buscar}` plus
+  `Buscar` button; results as `Link href={/repertorio/${c.id}?desde=buscar&q=${encodeURIComponent(q)}}` plus
   `BotonFavorito` (the same as Favoritas); empty text
   «Ningún canto con «q». Prueba con otra palabra o con el número del cancionero.»
+- In `app/favoritas/page.tsx`, the search-result links add the same `&q=${encodeURIComponent(q)}`.
 - `metadata = { title: 'Buscar · Cantoral' }`.
 - No back arrow: es destino de primer nivel.
 
