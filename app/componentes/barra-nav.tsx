@@ -68,6 +68,11 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
     }
   }
 
+  // «Buscar» cuenta como parte de «Más» solo cuando no tiene pestaña propia.
+  // El miembro en Fácil lo tiene como destino de primer nivel y marcarlo
+  // también en «Más» dejaría dos pestañas con `aria-current` (2026-12-05).
+  const buscarEnMas = !(esMiembro && esFacil)
+
   // Sin coro (o sin capacidad de ver el repertorio) queda el respaldo de
   // siempre: solo «Más».
   destinos.push({
@@ -77,7 +82,7 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
     // «Más» queda activo en todo lo que se alcanza desde ahí: si no, en
     // /historial ninguna pestaña dice dónde estás (lo marcó la crítica).
     tambien: [
-      '/buscar',
+      ...(buscarEnMas ? ['/buscar'] : []),
       '/favoritas',
       '/mi-perfil',
       '/coros',
