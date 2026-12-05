@@ -985,6 +985,9 @@ Cierra los Minor de Task 5: quita el enlace extra «Volver a Mi misa» de
 deriva `buscarEnMas` de si la pestaña `Buscar` se agregó; y deja `Mi misa`
 activo en `/misas` y `/misas/[id]` para el miembro Fácil (extiende
 `DestinoNav` o usa el `tambien` de «Más», lo que sea menor).
+Cierra también el Minor 1 de Task 6: usa `conCuentas` en las ramas planas de
+Fácil/Media, no `esAdmin` directo, para que Alta y Fácil/Media tengan una sola
+fuente.
 Update `docs/DESIGN.md` where it describes «modo simple»: the three levels, the
 role floor, and the reading depth.
 
