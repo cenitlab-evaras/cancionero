@@ -364,6 +364,10 @@ describe('rutaInicial — una sola fuente de enrutamiento', () => {
     const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: null }
     expect(rutaInicial(externo, false)).toBe('/esperando-aprobacion')
   })
+  test('un rol desconocido con vínculo residual no entra al coro', () => {
+    const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: 'miembro' }
+    expect(rutaInicial(externo, true)).toBe('/esperando-aprobacion')
+  })
 })
 ```
 
@@ -376,8 +380,10 @@ Expected: FAIL; los destinos viejos.
 export function rutaInicial(sujeto: Sujeto, tieneCoro: boolean): string {
   if (!sujeto.aprobado) return '/esperando-aprobacion'
   if (sujeto.rol === 'admin') return tieneCoro ? '/' : '/admin/perfiles'
-  if (tieneCoro) return '/'
-  return sujeto.rol === 'usuario' ? '/coros' : '/esperando-aprobacion'
+  // Solo un rol reconocido entra al coro; un `externo` con vínculo residual
+  // no se cuela en `/` (design: rol desconocido → portón).
+  if (sujeto.rol === 'usuario') return tieneCoro ? '/' : '/coros'
+  return '/esperando-aprobacion'
 }
 ```
 
@@ -684,6 +690,7 @@ git commit -m "feat: menú Más por nivel y sin interruptor de modo"
 - Modify: `app/repertorio/[cantoId]/page.tsx`
 - Modify: `app/misas/[id]/[filaId]/page.tsx`
 - Modify: `app/misas/[id]/page.tsx` (solo el nombre de la variable `simple` y las sugerencias)
+- Modify: `app/mi-misa.tsx` (tamaño de las lecturas con `tamanoDeLectura`)
 
 **Interfaces:**
 - Consumes: `sesion.nivel`, `perfil.mostrarAcordes`, `tamanoDeLectura`, `volverDeLectura(desde, nivel, rolLocal)`.
@@ -737,7 +744,18 @@ In `app/misas/[id]/page.tsx`, rename `simple` to `facil`; las sugerencias de la
 misa se consultan y muestran con `!facil` (el director en Fácil sigue viendo el
 armado, pero no la capa de sugerencias).
 
-- [ ] **Step 4: Verify with Playwright**
+- [ ] **Step 4: Alinear el tamaño de las lecturas en Mi misa**
+
+In `app/mi-misa.tsx`, import `tamanoDeLectura` and pass it to `BloqueLecturas`:
+
+```tsx
+tamanoLetra={tamanoDeLectura(sesion.nivel, prefs.tamanoLetra, prefs.tamanoElegido)}
+```
+
+Expected: Fácil sin «Aa» → 28 px; Media y Alta → el tamaño guardado; la misma
+regla que «La misa» (cierra el Minor del review de Task 2).
+
+- [ ] **Step 5: Verify with Playwright**
 
 - Miembro con tarea Cantar, Fácil: lectura sin acordes, sin «Sobre este canto»,
   sin diagramas, sin Ensayar; ← a Mi misa si abrió sin origen.
@@ -749,11 +767,11 @@ armado, pero no la capa de sugerencias).
 - Ejecución de misa: Fácil con instrumento muestra acordes; Media/Alta muestran
   herramientas y diagramas.
 
-- [ ] **Step 5: Run the suite and commit**
+- [ ] **Step 6: Run the suite and commit**
 
 ```bash
 npm test && npx tsc --noEmit && npm run lint
-git add app/repertorio/[cantoId]/page.tsx app/misas/[id]/page.tsx app/misas/[id]/[filaId]/page.tsx
+git add app/repertorio/[cantoId]/page.tsx app/misas/[id]/page.tsx app/misas/[id]/[filaId]/page.tsx app/mi-misa.tsx
 git commit -m "feat: profundidad de lectura por nivel"
 ```
 
@@ -947,6 +965,19 @@ git commit -m "feat: portón de nivel en superficies avanzadas"
 - [ ] **Step 2: Remove the last old toggle**
 
 Delete `app/mas/boton-nivel.tsx`; verify `grep -rn "guardarModo\|BotonModo\|BotonNivel\|modoGuardado\|sesion.modo" app lib` returns nothing.
+Barre además los comentarios históricos `modo simple`/`modo normal` con
+`grep -rn "modo simple\|modo normal" app lib` en `app/mas/opciones.tsx`,
+`app/componentes/selector-tema.tsx`, `app/componentes/tema.ts`,
+`app/misas/[id]/inscripcion.tsx`, `app/repertorio/[cantoId]/acciones.ts`,
+`lib/datos/inscripciones.ts`, `lib/motores/agenda.ts` y su test: son comentarios,
+no comportamiento.
+Cierra además los dos Minor de Task 3: en `app/page.tsx`, cambia el `metadata`
+estático por `generateMetadata` que devuelve «Mi misa · Cantoral» cuando
+`sesion.sujeto.rolLocal === 'miembro'` y «Hoy · Cantoral» en el resto; mueve el
+comentario «A dónde va este usuario al entrar…» para que quede sobre
+`rutaInicial`. En la spec, aclara que `/coros` es la portada del usuario sin
+coro y que el `sin_coro` del portón queda como respaldo de un rol aprobado que
+no es `usuario`.
 Update `docs/DESIGN.md` where it describes «modo simple»: the three levels, the
 role floor, and the reading depth.
 

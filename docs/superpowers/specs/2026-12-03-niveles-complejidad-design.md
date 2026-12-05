@@ -164,7 +164,8 @@ tono. El nivel no vuelve a apagar el cifrado.
   control de nivel.
 - **Usuario aprobado sin coro**: `/coros`, que ya tiene su vacío legítimo y dice
   qué hacer. La pantalla de `/esperando-aprobacion` conserva su mensaje
-  `sin_coro` para una visita directa, pero no es la portada.
+  `sin_coro` como respaldo para un rol aprobado que no es `usuario`; la portada
+  del usuario sin coro es `/coros`.
 
 `rutaInicial(sujeto, tieneCoro)` devuelve `/` para miembro y director aprobados con
 coro, `/` para el admin con coro (shell del coro), `/admin/perfiles` para el admin
