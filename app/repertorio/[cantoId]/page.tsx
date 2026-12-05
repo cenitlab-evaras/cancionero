@@ -71,8 +71,13 @@ export default async function CantoPage({
 
   const { cantoId } = await params
   // El ← devuelve al lugar del que se llegó (Favoritas, Misas…); sin origen,
-  // al catálogo. La lista cerrada vive en el motor, con su test.
-  const volver = volverDeLectura((await searchParams).desde)
+  // a la casa que toca según el nivel y el rol. La lista cerrada vive en el
+  // motor, con su test.
+  const volver = volverDeLectura(
+    (await searchParams).desde,
+    sesion.nivel,
+    sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  )
   // H17 · sólo se consulta si hay a quién ofrecerle proponer.
   const puedeSugerir = puede(sesion.sujeto, 'sugerir_canto')
   // H19-A · sólo se cuenta si esta persona puede abrir el historial.

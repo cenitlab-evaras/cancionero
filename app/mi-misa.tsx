@@ -11,7 +11,13 @@ import { cuantoFalta, fechaLarga } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import TarjetaTarea from '@/app/componentes/tarjeta-tarea'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
-import { IconoLista, IconoRepertorio, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
+import {
+  IconoBuscar,
+  IconoLista,
+  IconoRepertorio,
+  IconoReproducir,
+  IconoSeguir,
+} from '@/app/componentes/iconos'
 import Inscripcion from './misas/[id]/inscripcion'
 import BloqueLecturas from './misas/[id]/lecturas/bloque'
 
@@ -148,6 +154,7 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
             <p className="mt-2 max-w-prose text-texto-tenue prosa-equilibrada">
               Cuando el director agende la próxima, aparece acá.
             </p>
+            {sesion.nivel === 'facil' && <EnlaceBuscar />}
             <EnlaceFavoritas />
           </section>
         )}
@@ -157,6 +164,26 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
         {coro?.rolLocal === 'miembro' && <TarjetaTarea guardado={prefs.nivelGuardado} />}
       </main>
     </>
+  )
+}
+
+/**
+ * «Buscar un canto» se ofrece en el vacío de Mi misa del nivel Fácil
+ * (2026-12-05): sin misa, la portada no tendría otra tarea que ofrecer. Con
+ * misa, la barra ya trae «Buscar».
+ */
+function EnlaceBuscar() {
+  return (
+    <Link
+      href="/buscar"
+      className="tactil -mx-2 mt-4 flex min-h-14 items-center gap-3 rounded-lg border-t border-borde px-2 py-2 hover:bg-superficie"
+    >
+      <span className="text-texto-tenue">
+        <IconoBuscar />
+      </span>
+      <span className="min-w-0 flex-1 text-base">Buscar un canto</span>
+      <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
+    </Link>
   )
 }
 
