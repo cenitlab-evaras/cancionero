@@ -715,8 +715,9 @@ const herramientasLectura = facil
 - `PestanasCanto` (`Ensayar`): `partitura && !facil`.
 - `darTono` in the metadata line: `!facil && herramientas.darTono`.
 - `ZonaAcordes` drag: `alta && puede(editar_canto)`.
-- `diagramas` / `HojaDiagramas` / `CorregirAcorde`: `!facil` (Media y Alta); la
-  hoja y la corrección solo si hay acordes.
+- `diagramas` / `HojaDiagramas`: `!facil` (Media y Alta; la hoja solo si hay
+  acordes). `CorregirAcorde` (corregir el acorde) es solo Alta:
+  `alta && puede(editar_canto)`; Media ve los diagramas y nada más.
 - `Sobre este canto`: `!facil`; dentro:
   - procedencia y tesitura: Media y Alta;
   - `HistorialDelCanto`, versiones, `Sugerir`, `MarcarQuienCanta` y «Editar»:
@@ -988,6 +989,10 @@ activo en `/misas` y `/misas/[id]` para el miembro Fácil (extiende
 Cierra también el Minor 1 de Task 6: usa `conCuentas` en las ramas planas de
 Fácil/Media, no `esAdmin` directo, para que Alta y Fácil/Media tengan una sola
 fuente.
+Cierra los Minor de Task 7: en Fácil, los acordes no deben quedar como botones
+sin efecto cuando no hay `HojaDiagramas` (renderizarlos como texto); extrae el
+objeto `herramientasLectura` repetido en las dos lecturas; y no consultes
+historial, versiones ni sugerencias del canto en Media, que solo Alta usa.
 Update `docs/DESIGN.md` where it describes «modo simple»: the three levels, the
 role floor, and the reading depth.
 
