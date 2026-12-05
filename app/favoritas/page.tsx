@@ -22,13 +22,15 @@ export const metadata = { title: 'Tus favoritas · Cantoral' }
 export default async function FavoritasPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string | string[] }>
 }) {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
-  const q = ((await searchParams).q ?? '').trim()
+  // `q` puede llegar repetida (`?q=a&q=b`): nos quedamos con la primera.
+  const qCrudo = (await searchParams).q
+  const q = (Array.isArray(qCrudo) ? qCrudo[0] : qCrudo ?? '').trim()
   const coro = sesion.coroActivo
 
   // Sin coro no hay repertorio donde buscar ni favoritas que mostrar. Es un

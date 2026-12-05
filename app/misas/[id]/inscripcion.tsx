@@ -36,7 +36,7 @@ export default function Inscripcion({
   mia: Mia
   /** Falso en una misa que ya ocurrió: se lee, no se cambia. */
   editable: boolean
-  /** En el modo simple solo se dice Voy o No voy (2026-11-25). */
+  /** En la portada de Mi misa solo se dice Voy o No voy (2026-11-25). */
   simple?: boolean
 }) {
   const router = useRouter()

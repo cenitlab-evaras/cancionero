@@ -21,13 +21,15 @@ export const metadata = { title: 'Buscar · Cantoral' }
 export default async function BuscarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string | string[] }>
 }) {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
-  const q = ((await searchParams).q ?? '').trim()
+  // `q` puede llegar repetida (`?q=a&q=b`): nos quedamos con la primera.
+  const qCrudo = (await searchParams).q
+  const q = (Array.isArray(qCrudo) ? qCrudo[0] : qCrudo ?? '').trim()
   const coro = sesion.coroActivo
 
   // Sin coro no hay repertorio donde buscar. Es un vacío legítimo, no una
@@ -41,9 +43,6 @@ export default async function BuscarPage({
           <p className="mt-2 max-w-prose text-texto-tenue">
             Necesitas pertenecer a un coro para buscar.
           </p>
-          <Link href="/" className="mt-6 inline-block text-sm text-acento underline underline-offset-2">
-            Volver a Mi misa
-          </Link>
         </main>
       </>
     )

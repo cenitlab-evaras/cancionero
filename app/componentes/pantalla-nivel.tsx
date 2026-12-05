@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { SesionCantoral } from '@/lib/sesion'
-import type { Nivel } from '@/lib/motores/nivel'
+import { NOMBRES_NIVEL, type Nivel } from '@/lib/motores/nivel'
 import Cabecera from './cabecera'
 import BotonSubirNivel from './boton-subir-nivel'
 
@@ -12,15 +12,10 @@ import BotonSubirNivel from './boton-subir-nivel'
  * a la matriz. Si alguien llega acá por URL, igualmente no obtiene datos que su
  * rol no pueda leer; el portón solo evita la confusión de una pantalla vacía.
  *
- * Se usa desde un server component, después de `obtenerSesion()` y del vacío
- * legítimo de «sin coro», y antes de la comprobación propia de la página.
+ * Se usa desde un server component, después de `obtenerSesion()`, del vacío
+ * legítimo de «sin coro» y —cuando la página lo tiene— del bloque de «sin
+ * permiso»: negar el permiso no debe parecer un tema de nivel.
  */
-
-const NOMBRES: Record<Nivel, string> = {
-  facil: 'Fácil',
-  media: 'Media',
-  alta: 'Alta',
-}
 
 export default function PantallaNivel({
   sesion,
@@ -33,8 +28,11 @@ export default function PantallaNivel({
   volverHref: string
   volverTexto: string
 }) {
-  const nombre = NOMBRES[minimo]
-  const actual = NOMBRES[sesion.nivel]
+  const nombre = NOMBRES_NIVEL[minimo]
+  const actual = NOMBRES_NIVEL[sesion.nivel]
+  // Sin coro no hay «Mi misa» ni «Hoy» a donde volver: la casa de un usuario
+  // sin coro es el selector de coros. El portón no lo deja en un callejón.
+  const sinCoro = !sesion.coroActivo
 
   return (
     <>
@@ -44,7 +42,7 @@ export default function PantallaNivel({
           Esto es parte del nivel {nombre}
         </h1>
         <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-          Tu nivel es {actual}. Para ver esta pantalla, subí a {nombre}.
+          Tu nivel es {actual}. Para ver esta pantalla, sube a {nombre}.
         </p>
 
         <div className="mt-6">
@@ -52,10 +50,10 @@ export default function PantallaNivel({
         </div>
 
         <Link
-          href={volverHref}
+          href={sinCoro ? '/coros' : volverHref}
           className="tactil mt-4 inline-flex min-h-11 items-center text-sm text-acento underline underline-offset-2"
         >
-          {volverTexto}
+          {sinCoro ? 'Volver a Tus coros' : volverTexto}
         </Link>
       </main>
     </>

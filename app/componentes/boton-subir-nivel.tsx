@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import type { Nivel } from '@/lib/motores/nivel'
+import { NOMBRES_NIVEL, type Nivel } from '@/lib/motores/nivel'
 import { guardarNivel } from '@/app/mas/acciones'
 
 /**
@@ -11,12 +11,6 @@ import { guardarNivel } from '@/app/mas/acciones'
  * Guarda la preferencia de la persona y refresca para que el servidor vuelva a
  * resolver la pantalla; el nivel es presentación y no toca sus permisos.
  */
-
-const NOMBRES: Record<Nivel, string> = {
-  facil: 'Fácil',
-  media: 'Media',
-  alta: 'Alta',
-}
 
 export default function BotonSubirNivel({ nivel }: { nivel: Nivel }) {
   const router = useRouter()
@@ -27,7 +21,12 @@ export default function BotonSubirNivel({ nivel }: { nivel: Nivel }) {
     setError(null)
     iniciarTransicion(async () => {
       const resultado = await guardarNivel({ nivel })
-      if (!resultado.ok) setError(resultado.error)
+      if (!resultado.ok) {
+        setError(resultado.error)
+        return
+      }
+      // Solo se refresca si el guardado salió bien: si falló, el servidor
+      // volvería a pintar el mismo nivel y el mensaje quedaría sin sentido.
       router.refresh()
     })
   }
@@ -40,7 +39,7 @@ export default function BotonSubirNivel({ nivel }: { nivel: Nivel }) {
         disabled={pendiente}
         className="tactil inline-flex min-h-11 items-center rounded-lg bg-acento px-4 text-sm font-semibold text-sobre-acento transition-opacity hover:brightness-110 active:brightness-95 disabled:opacity-40"
       >
-        Subir a {NOMBRES[nivel]}
+        Subir a {NOMBRES_NIVEL[nivel]}
       </button>
       {error && (
         <p role="status" className="mt-2 text-sm text-peligro">

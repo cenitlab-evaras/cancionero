@@ -15,8 +15,10 @@ export type DestinoNav = {
 }
 
 function esActivo(aqui: string, d: DestinoNav): boolean {
-  if (d.exacto) return aqui === d.href
   const bajo = (ruta: string) => aqui === ruta || aqui.startsWith(ruta + '/')
+  // `tambien` vale también para un destino exacto: la portada del miembro
+  // Fácil es «Mi misa», pero en Misas sigue siendo su casa.
+  if (d.exacto) return aqui === d.href || (d.tambien ?? []).some(bajo)
   return bajo(d.href) || (d.tambien ?? []).some(bajo)
 }
 

@@ -19,7 +19,7 @@ import Cifrado from '@/app/componentes/cifrado'
 import DarTono from '@/app/componentes/dar-tono'
 import Ayuda from '@/app/componentes/ayuda'
 import { HojaPartes } from '@/app/componentes/hoja-tamano'
-import { herramientasDelCanto } from '@/lib/datos/herramientas'
+import { herramientasDelCanto, herramientasDeLectura } from '@/lib/datos/herramientas'
 import { americanaALatina } from '@/lib/motores/notacion-latina'
 import CartaAcorde from '@/app/componentes/carta-acorde'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
@@ -106,7 +106,6 @@ export default async function EjecucionPage({
   // «Cantar + instrumento» muestra acordes y tono. La tarea es de la persona y
   // se apaga en el motor: sin acordes, no salen en el HTML.
   const facil = sesion.nivel === 'facil'
-  const alta = sesion.nivel === 'alta'
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   // El título del lector suma la fecha para saber de qué misa son las lecturas
@@ -136,19 +135,9 @@ export default async function EjecucionPage({
   // Las «Herramientas», igual que en la ficha del canto (2026-10-17). El tono
   // que se da es el de ESTA misa: el que fijó el director, si lo fijó.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
-  // Igual que en la lectura del canto: Fácil apaga las herramientas; Media usa
-  // las de lectura; marcar quién canta es de Alta (2026-12-05).
-  const herramientasLectura = facil
-    ? {
-        ...herramientas,
-        latina: false,
-        quienCanta: false,
-        resaltarMiCuerda: false,
-        miCuerda: null,
-        marcar: null,
-        darTono: false,
-      }
-    : { ...herramientas, marcar: alta ? herramientas.marcar : null }
+  // La misma regla que la lectura del canto: Fácil apaga las herramientas,
+  // Media deja las de lectura y Alta conserva el marcado (2026-12-05).
+  const herramientasLectura = herramientasDeLectura(herramientas, sesion.nivel)
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null
@@ -231,6 +220,9 @@ export default async function EjecucionPage({
                 tamano={tamanoLetra}
                 mostrarAcordes={mostrarAcordes}
                 herramientas={herramientasLectura}
+                // En Fácil no hay hoja de diagramas: el acorde va como texto,
+                // no como un botón sin efecto.
+                tocables={!facil}
               />
             </ZonaAcordes>
           </div>

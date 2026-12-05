@@ -38,7 +38,7 @@ export default function TareaLectura({ mostrarAcordes }: { mostrarAcordes: boole
         Con instrumento se muestra el cifrado y el tono; sin instrumento, la letra sola.
       </p>
 
-      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Cómo cantás los cantos">
+      <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label="Cómo cantas los cantos">
         <button
           type="button"
           aria-pressed={!optimista}

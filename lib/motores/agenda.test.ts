@@ -115,8 +115,8 @@ describe('misaDeInicio', () => {
 })
 
 /**
- * La misa de «Mi misa» (modo simple, 2026-11-25): la decisión del dueño es
- * mostrar la misa A LA QUE VA, no siempre la próxima del coro.
+ * La misa de «Mi misa» (2026-11-25): la decisión del dueño es mostrar la misa A
+ * LA QUE VA, no siempre la próxima del coro.
  */
 describe('elegirMisaDeMiembro', () => {
   const misas = [

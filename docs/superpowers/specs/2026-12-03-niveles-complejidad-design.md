@@ -382,6 +382,20 @@ no debe abrirse en silencio. Un portón compartido:
   planificar, no administrar miembros.
 - **Fácil con acordes**: se resuelve con la tarea; el nivel no toca el cifrado.
 
+## Despliegue
+
+1. Aplicar `supabase/migrations/20261203000000_niveles.sql` en producción
+   **antes** del deploy. Es un `update` de `preferencias_perfil.modo`
+   (`simple→facil`, `normal→alta`) y un `check` nuevo que acepta solo
+   `facil/media/alta`; la app vieja ignora los valores nuevos y sigue
+   funcionando.
+2. Desplegar la aplicación.
+3. **Reaplicar el ExtraHosts** de Dokploy después del deploy, como en los
+   despliegues anteriores.
+
+No hay tablas nuevas ni filas borradas: solo cambia el dominio de una columna
+que ya existía.
+
 ## Lo que queda al constructor
 
 - La copia exacta de cada nivel y del portón.

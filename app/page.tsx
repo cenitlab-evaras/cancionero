@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
@@ -17,7 +18,14 @@ import {
   IconoSeguir,
 } from '@/app/componentes/iconos'
 
-export const metadata = { title: 'Hoy · Cantoral' }
+export async function generateMetadata(): Promise<Metadata> {
+  const sesion = await obtenerSesion()
+  // La misma ruta es la portada de dos personas: el miembro ve «Mi misa» y el
+  // director, la bandeja de «Hoy». El título lo dice (2026-12-05).
+  return {
+    title: sesion?.sujeto.rolLocal === 'miembro' ? 'Mi misa · Cantoral' : 'Hoy · Cantoral',
+  }
+}
 
 /**
  * Hoy: la bandeja de entrada de las misas (rediseño 2026-11-25, maqueta
@@ -38,6 +46,8 @@ export default async function Hoy() {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
 
+  // A dónde va este usuario al entrar. Una sola fuente para el enrutamiento:
+  // la raíz reparte con `rutaInicial()` (PRD §8.3).
   const destino = rutaInicial(sesion.sujeto, !!sesion.coroActivo)
   if (destino !== '/') redirect(destino)
   if (!sesion.coroActivo) redirect('/coros')

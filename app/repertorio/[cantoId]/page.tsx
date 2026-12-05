@@ -4,6 +4,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { obtenerCanto, obtenerTransposicion, preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { historialDelCanto, hoyISO } from '@/lib/datos/historial'
+import { historialDeCanto } from '@/lib/motores/historial'
 import { misSugerencias } from '@/lib/datos/sugerencias'
 import { contarVersiones } from '@/lib/datos/versiones'
 import { misasDelCoro } from '@/lib/datos/misas'
@@ -26,7 +27,7 @@ import ConmutadorTema from '@/app/componentes/conmutador-tema'
 import { IconoDesplegar, IconoEditar, IconoVolver } from '@/app/componentes/iconos'
 import Cifrado from '@/app/componentes/cifrado'
 import DarTono from '@/app/componentes/dar-tono'
-import { herramientasDelCanto } from '@/lib/datos/herramientas'
+import { herramientasDelCanto, herramientasDeLectura } from '@/lib/datos/herramientas'
 import { americanaALatina } from '@/lib/motores/notacion-latina'
 import CartaAcorde from '@/app/componentes/carta-acorde'
 import Controles from './controles'
@@ -83,6 +84,10 @@ export default async function CantoPage({
   // H19-A · sólo se cuenta si esta persona puede abrir el historial.
   const puedeVerVersiones = puede(sesion.sujeto, 'ver_versiones_canto')
   const coroId = sesion.coroActivo?.id ?? ''
+  // Historial, versiones y sugerencias solo se usan en Alta: en Media y Fácil
+  // no se consultan (2026-12-05). El nivel es presentación; esto es solo no
+  // hacer trabajo de lectura que la pantalla no dibuja.
+  const alta = sesion.nivel === 'alta'
 
   const [canto, transposicion, perfil, historial, mias, misas, versiones, partitura] = await Promise.all([
     obtenerCanto(cantoId),
@@ -91,11 +96,13 @@ export default async function CantoPage({
     // del canto: por eso no llevan `cantoId`.
     preferenciasDelPerfil(),
     // H13 · Cero tablas nuevas: esto lee las misas que armó H6.
-    historialDelCanto(coroId, cantoId),
-    puedeSugerir ? misSugerencias(coroId) : Promise.resolve([]),
-    puedeSugerir ? misasDelCoro(coroId) : Promise.resolve([]),
+    alta
+      ? historialDelCanto(coroId, cantoId)
+      : Promise.resolve(historialDeCanto([], hoyISO())),
+    alta && puedeSugerir ? misSugerencias(coroId) : Promise.resolve([]),
+    alta && puedeSugerir ? misasDelCoro(coroId) : Promise.resolve([]),
     // H19-A · cuántas veces se corrigió el cifrado. Se calcula al leer.
-    puedeVerVersiones ? contarVersiones(cantoId) : Promise.resolve(0),
+    alta && puedeVerVersiones ? contarVersiones(cantoId) : Promise.resolve(0),
     // H23 · la pestaña «Ensayar» existe solo si hay partitura que ver.
     puede(sesion.sujeto, 'ensayar_canto') ? partituraPublicada(cantoId) : Promise.resolve(null),
   ])
@@ -133,7 +140,7 @@ export default async function CantoPage({
     string,
     { tipo: TipoDeLectura; referencia: string; texto: string }[]
   > = {}
-  if (puedeSugerir) {
+  if (alta && puedeSugerir) {
     const mapa = await lecturasDeVariasMis(misasProximas.map((m) => m.id)).catch(
       () => new Map<string, LecturaGuardada[]>(),
     )
@@ -151,7 +158,6 @@ export default async function CantoPage({
   // apagándose en el MOTOR, no con CSS: sin acordes, no salen en el HTML.
   // El tamaño, si la persona nunca tocó «Aa», arranca en Grande.
   const facil = sesion.nivel === 'facil'
-  const alta = sesion.nivel === 'alta'
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
@@ -176,21 +182,9 @@ export default async function CantoPage({
   // Las «Herramientas» que prendió esta persona (2026-10-17). En Do-Re-Mi solo
   // cambia lo que se LEE: los diagramas y la transposición siguen en americano.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
-  // En Fácil la lectura no lleva herramientas: ni notación latina, ni resaltar
-  // la cuerda, ni marcas de quién canta. Es letra sola (2026-11-25). En Media
-  // se suman las herramientas de lectura menos las de edición; marcar quién
-  // canta es escribir el canto y eso es de Alta (2026-12-05).
-  const herramientasLectura = facil
-    ? {
-        ...herramientas,
-        latina: false,
-        quienCanta: false,
-        resaltarMiCuerda: false,
-        miCuerda: null,
-        marcar: null,
-        darTono: false,
-      }
-    : { ...herramientas, marcar: alta ? herramientas.marcar : null }
+  // Una sola regla la comparte con la ejecución de la misa: Fácil apaga las
+  // herramientas, Media deja las de lectura y Alta conserva el marcado.
+  const herramientasLectura = herramientasDeLectura(herramientas, sesion.nivel)
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   // Sin tonalidad declarada, el primer acorde: casi siempre es el tono.
@@ -289,6 +283,9 @@ export default async function CantoPage({
               tamano={tamanoLetra}
               mostrarAcordes={mostrarAcordes}
               herramientas={herramientasLectura}
+              // Sin hoja de diagramas (Fácil) un acorde tocable no abre nada:
+              // se pinta como texto para no ofrecer un botón inerte.
+              tocables={!facil}
             />
           </ZonaAcordes>
         </div>

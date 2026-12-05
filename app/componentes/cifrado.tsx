@@ -89,12 +89,18 @@ export default function Cifrado({
   tamano = 16,
   mostrarAcordes = true,
   herramientas,
+  tocables = true,
 }: {
   cifrado: string
   tamano?: number
   /** H11 · en `false` el motor devuelve la letra sola: no hay acordes que pintar. */
   mostrarAcordes?: boolean
   herramientas?: HerramientasDelCifrado
+  /**
+   * Si la hoja de diagramas existe. En Fácil no hay hoja: un `<button>` ahí no
+   * tendría efecto, así que el acorde se pinta como texto (2026-12-05).
+   */
+  tocables?: boolean
 }) {
   const contenedor = useRef<HTMLDivElement>(null)
   const [ancho, setAncho] = useState(ANCHO_INICIAL)
@@ -157,15 +163,19 @@ export default function Cifrado({
               return (
                 <span key={j}>
                   {relleno}
-                  <button
-                    type="button"
-                    data-acorde={a.americano ?? a.acorde}
-                    data-indice={a.indice}
-                    data-columna={a.columna}
-                    className="acorde-tocable"
-                  >
-                    {a.acorde}
-                  </button>
+                  {tocables ? (
+                    <button
+                      type="button"
+                      data-acorde={a.americano ?? a.acorde}
+                      data-indice={a.indice}
+                      data-columna={a.columna}
+                      className="acorde-tocable"
+                    >
+                      {a.acorde}
+                    </button>
+                  ) : (
+                    <span>{a.acorde}</span>
+                  )}
                 </span>
               )
             })}

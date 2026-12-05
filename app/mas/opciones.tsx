@@ -12,12 +12,12 @@ export type Fila = {
 export type Seccion = { titulo: string; filas: Fila[] }
 
 /**
- * «Más»: una lista corta en simple y tres grupos en normal (2026-12-02).
+ * «Más»: una lista corta o tres grupos por tarea (2026-12-02).
  *
- * En simple sigue siendo la salida y la cuenta, sin grupos: son pocas filas.
- * En normal la lista creció y se agrupa por lo que la persona hace —el coro,
- * su cuenta y la administración—, que era la queja de la crítica: seis filas
- * en una columna sin orden.
+ * En Fácil y Media sigue siendo una lista sin grupos: son pocas filas. En Alta
+ * la lista creció y se agrupa por lo que la persona hace —el coro, su cuenta y
+ * la administración—, que era la queja de la crítica: seis filas en una columna
+ * sin orden.
  */
 export default function Opciones({
   filas,
@@ -26,14 +26,14 @@ export default function Opciones({
   arriba,
   acciones,
 }: {
-  /** Lista plana (modo simple). */
+  /** Lista plana, sin grupos. */
   filas?: Fila[]
-  /** Grupos con título (modo normal). */
+  /** Grupos con título. */
   secciones?: Seccion[]
   salir: ReactNode
   /** Lo que va bajo el título (el correo de la cuenta). */
   arriba?: ReactNode
-  /** Una fila que no navega sino que actúa (el cambio de modo). */
+  /** Una fila que no navega sino que actúa. */
   acciones?: ReactNode
 }) {
   const idDe = (titulo: string) =>

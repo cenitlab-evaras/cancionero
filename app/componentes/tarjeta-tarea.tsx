@@ -7,11 +7,11 @@ import type { NivelGuardado } from '@/lib/motores/nivel'
 /**
  * «¿Qué vas a hacer?» — la primera vez en el nivel Fácil (2026-12-02).
  *
- * La versión anterior preguntaba «¿Querés ver todo?» y el miembro que toca
- * quedaba con letra sin acordes. Ahora la pregunta es la tarea: Cantar o
- * Cantar + instrumento. La tarea ES la preferencia de acordes (no se guarda
- * aparte), y la superficie sigue en Fácil en ambos casos. Quien ya eligió no
- * vuelve a verla; el cambio vive en Mi perfil.
+ * La versión anterior ofrecía ver todo y el miembro que toca quedaba con letra
+ * sin acordes. Ahora la pregunta es la tarea: Cantar o Cantar + instrumento. La
+ * tarea ES la preferencia de acordes (no se guarda aparte), y la superficie
+ * sigue en Fácil en ambos casos. Quien ya eligió no vuelve a verla; el cambio
+ * vive en Mi perfil.
  */
 export default function TarjetaTarea({ guardado }: { guardado: NivelGuardado }) {
   const [pendiente, startTransition] = useTransition()
@@ -40,7 +40,7 @@ export default function TarjetaTarea({ guardado }: { guardado: NivelGuardado }) 
     <section className="mt-10 rounded-[10px] border border-borde bg-superficie p-4">
       <p className="text-base font-semibold">¿Cómo vas a cantar?</p>
       <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-        Elegí una vez: cambia lo que ves mientras cantás. Lo podés cambiar en Mi perfil.
+        Elige una vez: cambia lo que ves mientras cantas. Lo puedes cambiar en Mi perfil.
       </p>
 
       <div className="mt-3 flex flex-col gap-2">

@@ -225,7 +225,7 @@ export async function obtenerTransposicion(cantoId: string): Promise<number> {
  * Un canto por su id, o null si la RLS no lo dejó pasar.
  *
  * CERO FILAS NO ES UN ESTADO VACÍO: quien llame a esto tiene que distinguir
- * "no existe" de "no tenés acceso" (PRD §14). Por eso devuelve null y la ruta
+ * "no existe" de "no tienes acceso" (PRD §14). Por eso devuelve null y la ruta
  * decide el mensaje, en vez de dibujar una pantalla en blanco.
  */
 export async function obtenerCanto(cantoId: string): Promise<CantoCompleto | null> {

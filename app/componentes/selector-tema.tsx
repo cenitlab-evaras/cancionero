@@ -12,9 +12,9 @@ const NOMBRE: Record<Tema, string> = {
 /**
  * Los tres temas, con nombre (2026-11-25).
  *
- * En el modo simple el conmutador de la cabecera no alcanza: quien eligió el
- * alto contraste tiene que poder volver sin adivinar un ícono. Los nombres son
- * los de la escena del producto —Noche, Papel— y «Alto» para el tercero.
+ * En una pantalla mínima el conmutador de la cabecera no alcanza: quien eligió
+ * el alto contraste tiene que poder volver sin adivinar un ícono. Los nombres
+ * son los de la escena del producto —Noche, Papel— y «Alto» para el tercero.
  */
 export default function SelectorTema({ actual }: { actual: Tema }) {
   const [elegido, setElegido] = useState(actual)

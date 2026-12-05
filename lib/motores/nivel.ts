@@ -4,6 +4,13 @@ export const NIVELES = ['facil', 'media', 'alta'] as const
 export type Nivel = (typeof NIVELES)[number]
 export type NivelGuardado = Nivel | null
 
+/** El nombre visible de cada nivel, para no repetirlo en cada pantalla. */
+export const NOMBRES_NIVEL: Record<Nivel, string> = {
+  facil: 'Fácil',
+  media: 'Media',
+  alta: 'Alta',
+}
+
 export function esNivelValido(valor: string | null | undefined): valor is Nivel {
   return valor === 'facil' || valor === 'media' || valor === 'alta'
 }

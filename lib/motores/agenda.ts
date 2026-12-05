@@ -64,7 +64,7 @@ export function misaDeInicio<T extends ConFecha>(lista: T[], hoy: string): T | n
 }
 
 /**
- * La misa de «Mi misa» en el modo simple (2026-11-25).
+ * La misa de «Mi misa» (2026-11-25).
  *
  * El dueño decidió que no sea siempre la próxima del coro sino **la misa a la
  * que va**: la próxima inscrita con fecha de hoy en adelante, la más cercana si

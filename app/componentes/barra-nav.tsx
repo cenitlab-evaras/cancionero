@@ -45,12 +45,16 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
   const destinos: DestinoNav[] = []
   const esMiembro = sesion.sujeto.rolLocal === 'miembro'
   const esFacil = sesion.nivel === 'facil'
+  // La portada del miembro Fácil también está activa en Misas: la pestaña
+  // «Misas» no existe para él y Mi misa es el camino a la misa del día.
   const home = {
     href: '/',
     texto: esMiembro ? 'Mi misa' : 'Hoy',
     icono: <IconoInicio />,
     exacto: true,
+    tambien: esMiembro && esFacil ? ['/misas'] : [],
   }
+  let buscarEnBarra = false
 
   if (sesion.coroActivo && puede(sesion.sujeto, 'ver_repertorio')) {
     destinos.push(home)
@@ -58,6 +62,7 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
       // El miembro en Fácil busca cantos; no se le promocionan las misas del
       // coro, que ya viven en su portada cuando toca.
       destinos.push({ href: '/buscar', texto: 'Buscar', icono: <IconoBuscar /> })
+      buscarEnBarra = true
     } else {
       // En Fácil el director conserva las misas; en Media y Alta ambos roles
       // recuperan el catálogo.
@@ -69,9 +74,9 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
   }
 
   // «Buscar» cuenta como parte de «Más» solo cuando no tiene pestaña propia.
-  // El miembro en Fácil lo tiene como destino de primer nivel y marcarlo
-  // también en «Más» dejaría dos pestañas con `aria-current` (2026-12-05).
-  const buscarEnMas = !(esMiembro && esFacil)
+  // Se deriva de si la pestaña se agregó de verdad, no de repetir la condición
+  // que la agregó (2026-12-05).
+  const buscarEnMas = !buscarEnBarra
 
   // Sin coro (o sin capacidad de ver el repertorio) queda el respaldo de
   // siempre: solo «Más».

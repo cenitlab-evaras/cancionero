@@ -118,20 +118,18 @@ export default async function MasPage() {
   }
 
   // El admin que dirige usa la lista de director de su nivel, más Cuentas y
-  // coros al final: su tarea de instalación no la esconde el nivel.
-  const esAdmin = s.rol === 'admin'
-  const comoDirector = esAdmin || s.rolLocal === 'director'
+  // coros al final: su tarea de instalación no la esconde el nivel. La fila
+  // sale de `conCuentas`, la misma fuente que usa Alta.
+  const comoDirector = s.rol === 'admin' || s.rolLocal === 'director'
 
   let filas: Fila[]
   if (!comoDirector) {
     // Miembro en Fácil y Media: lo cotidiano, sin el coro profundo.
     filas = [...conFavoritas, perfil, ...conTusCoros]
   } else if (nivel === 'media') {
-    filas = [...conMiembros, ...conFavoritas, perfil, ...conTusCoros]
-    if (esAdmin) filas.push(cuentas)
+    filas = [...conMiembros, ...conFavoritas, perfil, ...conTusCoros, ...conCuentas]
   } else {
-    filas = [perfil, ...conTusCoros]
-    if (esAdmin) filas.push(cuentas)
+    filas = [perfil, ...conTusCoros, ...conCuentas]
   }
 
   return (

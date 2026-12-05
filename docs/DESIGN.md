@@ -132,9 +132,11 @@ el aumento se note en un teléfono angosto. Interlineado 1.9.
 - **Navegación: cabecera de identidad arriba, barra de destinos abajo** (2026-10-17).
   - Arriba, 56 px (`h-14`): el logo del coro y su nombre, que llevan a Inicio. Nada más compite ahí.
     Los `sticky` que cuelgan debajo usan `top-14`.
-  - Abajo, fija, donde llega el pulgar: **Inicio · Repertorio · Misas · Más**, ícono y texto siempre.
-    El lugar activo se marca con halo, peso y una barra de 3 px: no depende solo del color. Lo que no
-    entra en cuatro vive en «Más» (Historial, Sugerencias, Miembros, Mi perfil, Salir).
+  - Abajo, fija, donde llega el pulgar: hasta cuatro destinos, **ícono y texto siempre**,
+    **Hoy/Mi misa · Canciones · Misas · Más** para el director y **Mi misa · Buscar · Más** para el
+    miembro en Fácil; el nivel y el rol deciden cuáles. El lugar activo se marca con halo, peso y
+    una barra de 3 px: no depende solo del color. Lo que no entra en cuatro vive en «Más»
+    (Historial, Sugerencias, Miembros, Mi perfil, Salir).
   - Antes eran dos filas arriba a 40 px, con Historial y Sugerencias escondidos al pie de un
     repertorio de 4 700 px y «Salir» a un toque en plena misa.
 - **La lectura y la ejecución no llevan esa navegación.** Solo una barra fija de 44 px arriba
@@ -146,6 +148,29 @@ el aumento se note en un teléfono angosto. Interlineado 1.9.
   nunca entre el título y el primer acorde.
 - Escala de espaciado 4 · 8 · 12 · 16 · 24 · 32 · 48.
 - Escala de z-index semántica: `--z-barra: 10`, `--z-cabecera: 20`, `--z-modal: 40`. Nunca 999.
+
+### Niveles de profundidad: Fácil · Media · Alta (2026-12-05)
+
+El **nivel es presentación, no permiso**: no cambia la RLS, las capacidades ni la matriz; cambia
+cuánta profundidad se promociona en la barra, el menú «Más» y la lectura. Se elige en Mi perfil,
+se guarda por persona y el sistema propone uno según el rol:
+
+- **Fácil**: lo mínimo para cantar. Mi misa (o Hoy y Misas para el director), letra grande, sin
+  menús de coro, sin herramientas y sin historial. Si no hay misa, la portada ofrece Buscar y
+  Favoritas para que no sea un callejón.
+- **Media**: lo cotidiano. Se suman Canciones, Misas y las herramientas de lectura; siguen fuera
+  el historial, las sugerencias, la edición y la corrección.
+- **Alta**: todo lo que el rol permite, incluidos Historial, Sugerencias, Archivados, Herramientas,
+  edición y corrección.
+
+**Piso por rol:** el nivel quita herramientas avanzadas, nunca la tarea central. El director
+conserva Hoy, Misas y el armado en Fácil; el miembro conserva buscar. El admin sin coro queda en
+Alta fijo, sin control de nivel, porque no tiene la superficie donde elegir.
+
+**Profundidad de lectura:** el nivel no apaga el cifrado —eso lo decide la tarea Cantar / Cantar +
+instrumento—. Fácil lee en letra grande y sin herramientas; Media suma diagramas, notación,
+partitura y el tono; Alta suma historial, versiones, sugerencias, editar y corregir. Una pantalla
+por encima del nivel ofrece subir o volver, nunca un vacío.
 
 ## Components
 

@@ -32,22 +32,10 @@ export default async function MiembrosPage() {
     )
   }
 
-  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
-  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
-  const superficie = 'miembros' as const
-  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
-    return (
-      <PantallaNivel
-        sesion={sesion}
-        minimo={nivelMinimo(superficie, rolLocal)}
-        volverHref="/"
-        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
-      />
-    )
-  }
-
   // La pantalla consulta la matriz para no ofrecer lo que la RLS va a rechazar
   // igual. La seguridad la deciden la RLS y la action, no esto (§8.3).
+  // Va ANTES del portón de nivel: un miembro sin permiso no debe ver «Subir»
+  // como si su problema fuera de profundidad (2026-12-05).
   if (!puede(sesion.sujeto, 'administrar_miembros')) {
     return (
       <>
@@ -67,6 +55,20 @@ export default async function MiembrosPage() {
           </Link>
         </main>
       </>
+    )
+  }
+
+  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
+  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  const superficie = 'miembros' as const
+  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+    return (
+      <PantallaNivel
+        sesion={sesion}
+        minimo={nivelMinimo(superficie, rolLocal)}
+        volverHref="/"
+        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+      />
     )
   }
 

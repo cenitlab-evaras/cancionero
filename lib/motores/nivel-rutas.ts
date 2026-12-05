@@ -1,4 +1,4 @@
-import type { Nivel } from './nivel'
+import { NIVELES, type Nivel } from './nivel'
 
 /**
  * El mínimo de nivel que pide cada superficie (2026-12-05).
@@ -42,8 +42,8 @@ const MINIMOS: Record<Superficie, Record<RolLocalSimple, Nivel>> = {
   lectura: { miembro: 'facil', director: 'facil' },
 }
 
-// La profundidad es ordinal: Fácil < Media < Alta.
-const ORDEN: Nivel[] = ['facil', 'media', 'alta']
+// La profundidad es ordinal: Fácil < Media < Alta. El orden sale de `NIVELES`,
+// que es la única lista de niveles del producto.
 
 export function nivelMinimo(superficie: Superficie, rolLocal: RolLocalSimple): Nivel {
   return MINIMOS[superficie][rolLocal]
@@ -54,5 +54,5 @@ export function nivelPermite(
   superficie: Superficie,
   rolLocal: RolLocalSimple
 ): boolean {
-  return ORDEN.indexOf(nivel) >= ORDEN.indexOf(nivelMinimo(superficie, rolLocal))
+  return NIVELES.indexOf(nivel) >= NIVELES.indexOf(nivelMinimo(superficie, rolLocal))
 }

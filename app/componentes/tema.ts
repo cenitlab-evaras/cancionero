@@ -6,7 +6,7 @@
  * 2026-11-25 · tercer tema, «alto» contraste, para quien lee con poca luz o
  * poca vista: fondo negro puro, texto blanco y bordes más fuertes. Se eligió
  * como un tema más y no como un interruptor aparte para que no compita con el
- * tamaño de letra dentro del modo simple.
+ * tamaño de letra en la lectura.
  */
 export const COOKIE_TEMA = 'cantoral_tema'
 

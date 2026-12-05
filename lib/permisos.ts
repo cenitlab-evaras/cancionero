@@ -269,7 +269,6 @@ export function capacidadesDe(sujeto: Sujeto): Capacidad[] {
   return CAPACIDADES.filter((c) => puede(sujeto, c))
 }
 
-/** A dónde va este usuario al entrar. Una sola fuente para el enrutamiento. */
 /**
  * Por qué esta persona no está viendo la app — y **solo la razón verdadera**.
  *
@@ -302,6 +301,7 @@ export function porQueNoEntra(estado: {
   return null
 }
 
+/** A dónde va este usuario al entrar. Una sola fuente para el enrutamiento. */
 export function rutaInicial(sujeto: Sujeto, tieneCoro: boolean): string {
   if (!sujeto.aprobado) return '/esperando-aprobacion'
   // El admin con coro usa el shell del coro; sin vínculo, su casa es la

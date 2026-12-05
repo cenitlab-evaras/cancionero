@@ -22,10 +22,9 @@ import { esAporteValido, type Inscrito } from '@/lib/motores/inscripcion'
 export type MisaDondeVoy = { id: string; nombre: string; fecha: string | null }
 
 /**
- * Las misas a las que esta persona se inscribió en un coro (modo simple,
- * 2026-11-25). La RLS ya limita las filas a las suyas; el filtro por `perfil_id`
- * y `coro_id` lo pide la consulta para no traer las de otros coros y tener que
- * descartarlas después.
+ * Las misas a las que esta persona se inscribió en un coro (2026-11-25). La RLS
+ * ya limita las filas a las suyas; el filtro por `perfil_id` y `coro_id` lo pide
+ * la consulta para no traer las de otros coros y tener que descartarlas después.
  */
 export async function misasDondeVoy(usuarioId: string, coroId: string): Promise<MisaDondeVoy[]> {
   const supabase = await createClient()

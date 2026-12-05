@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { NIVELES, type Nivel } from '@/lib/motores/nivel'
+import { NIVELES, NOMBRES_NIVEL, type Nivel } from '@/lib/motores/nivel'
 import { guardarNivel } from '@/app/mas/acciones'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 
@@ -17,11 +17,6 @@ import TituloSeccion from '@/app/componentes/titulo-seccion'
  * volver al valor real del servidor si el guardado falla. La action revalida el
  * layout porque el nivel cambia la barra, la cabecera y la portada.
  */
-const ETIQUETAS: Record<Nivel, string> = {
-  facil: 'Fácil',
-  media: 'Media',
-  alta: 'Alta',
-}
 
 export default function SelectorNivel({ nivel }: { nivel: Nivel }) {
   const router = useRouter()
@@ -60,7 +55,7 @@ export default function SelectorNivel({ nivel }: { nivel: Nivel }) {
                 : 'border-borde text-texto-tenue hover:border-borde-fuerte hover:text-texto'
             }`}
           >
-            {ETIQUETAS[n]}
+            {NOMBRES_NIVEL[n]}
           </button>
         ))}
       </div>
