@@ -585,8 +585,10 @@ In `app/componentes/barra-nav.tsx`:
 - Miembro Media/Alta: `home`, `Canciones` (`/repertorio`), `Misas`, `Más`.
 - Director/admin con coro Fácil: `home`, `Misas`, `Más`.
 - Director/admin con coro Media/Alta: `home`, `Canciones`, `Misas`, `Más`.
-- `Más` conserva `tambien` con `/buscar`, `/favoritas`, `/mi-perfil`, `/coros`,
-  `/historial`, `/sugerencias`, `/coro`, `/admin`, `/herramientas`.
+- `Más` conserva `tambien` con `/favoritas`, `/mi-perfil`, `/coros`,
+  `/historial`, `/sugerencias`, `/coro`, `/admin`, `/herramientas`; agrega
+  `/buscar` solo cuando `Buscar` NO es destino de primer nivel (es decir, salvo
+  `esMiembro && esFacil`), para no marcar dos pestañas.
 - Un usuario sin coro conserva el fallback actual (solo `Más`).
 
 - [ ] **Step 5: Create `app/buscar/page.tsx`**
@@ -978,6 +980,11 @@ comentario «A dónde va este usuario al entrar…» para que quede sobre
 `rutaInicial`. En la spec, aclara que `/coros` es la portada del usuario sin
 coro y que el `sin_coro` del portón queda como respaldo de un rol aprobado que
 no es `usuario`.
+Cierra los Minor de Task 5: quita el enlace extra «Volver a Mi misa» de
+`/buscar`; lee `q` tolerando `string | string[]` en `/buscar` y `favoritas`;
+deriva `buscarEnMas` de si la pestaña `Buscar` se agregó; y deja `Mi misa`
+activo en `/misas` y `/misas/[id]` para el miembro Fácil (extiende
+`DestinoNav` o usa el `tambien` de «Más», lo que sea menor).
 Update `docs/DESIGN.md` where it describes «modo simple»: the three levels, the
 role floor, and the reading depth.
 
