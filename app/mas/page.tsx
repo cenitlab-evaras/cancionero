@@ -6,10 +6,8 @@ import Cabecera from '@/app/componentes/cabecera'
 import BotonSalir from '@/app/componentes/boton-salir'
 import Opciones, { type Fila, type Seccion } from './opciones'
 import BotonNivel from './boton-nivel'
-import InterruptorLecturas from './interruptor-lecturas'
 import SelectorTema from '@/app/componentes/selector-tema'
 import { COOKIE_TEMA, esTema } from '@/app/componentes/tema'
-import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import {
   IconoArchivo,
   IconoCambiar,
@@ -53,7 +51,6 @@ export default async function MasPage() {
       filasSimples.push({ href: '/coros', texto: 'Tus coros', icono: <IconoCambiar /> })
     }
 
-    const prefs = await preferenciasDelPerfil()
     // El tema vive en la cookie y lo pinta el layout; acá solo se lee para que
     // el selector arranque en el que está puesto de verdad.
     const temaCrudo = (await cookies()).get(COOKIE_TEMA)?.value
@@ -71,7 +68,6 @@ export default async function MasPage() {
             acciones={
               <>
                 <SelectorTema actual={tema} />
-                <InterruptorLecturas prendido={prefs.mostrarLecturas} />
                 <BotonNivel nivel="alta" texto="Volver a Normal" />
               </>
             }

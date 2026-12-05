@@ -2,7 +2,7 @@
 
 import { useOptimistic, useState, useTransition } from 'react'
 import { IconoLista } from '@/app/componentes/iconos'
-import { guardarMostrarLecturas } from './acciones'
+import { guardarMostrarLecturas } from '@/app/mas/acciones'
 
 /**
  * «Lecturas del domingo» on/off (2026-11-25).

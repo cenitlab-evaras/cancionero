@@ -10,6 +10,8 @@ import Cabecera from '@/app/componentes/cabecera'
 import FormularioFicha from './formulario'
 import TamanoLetra from './tamano-letra'
 import TareaLectura from './tarea-lectura'
+import SelectorNivel from './selector-nivel'
+import InterruptorLecturas from './interruptor-lecturas'
 
 export const metadata = { title: 'Mi perfil · Cantoral' }
 
@@ -35,11 +37,26 @@ export default async function MiFichaPage() {
     />
   ) : null
 
-  // «Cantar» es de la PERSONA y solo aplica a miembros: el director y el
-  // admin siempre ven normal, así que el control no tendría efecto.
+  // El nivel, la tarea y las lecturas son de la PERSONA y solo tienen sentido
+  // con coro activo: el admin sin coro ve Alta fijo y no usa el shell del coro
+  // (2026-12-05).
+  const conCoro = !!sesion.coroActivo
+  const puedeGuardar = puede(sesion.sujeto, 'guardar_preferencia_propia')
+
+  const controlNivel =
+    conCoro && puedeGuardar ? <SelectorNivel nivel={sesion.nivel} /> : null
+  // «Cantar / Cantar + instrumento» se ofrece a cualquiera que lea, no solo al
+  // miembro: es una preferencia personal de lectura y el nivel ya no decide el
+  // cifrado.
   const tarea =
-    sesion.sujeto.rolLocal === 'miembro' && puede(sesion.sujeto, 'guardar_preferencia_propia') ? (
+    conCoro && puedeGuardar && puede(sesion.sujeto, 'ver_repertorio') ? (
       <TareaLectura mostrarAcordes={preferencias.mostrarAcordes} />
+    ) : null
+  // Las lecturas solo las mira quien entra a Mi misa: los miembros. El director
+  // y el admin que dirige usan la portada del coro.
+  const lecturas =
+    conCoro && puedeGuardar && sesion.sujeto.rolLocal === 'miembro' ? (
+      <InterruptorLecturas prendido={preferencias.mostrarLecturas} />
     ) : null
 
   // Destino de primer nivel (se llega desde «Más»): sin flecha de volver.
@@ -56,7 +73,6 @@ export default async function MiFichaPage() {
             coro, porque pueden ser distintas en cada uno.
           </p>
           {tamano}
-          {tarea}
         </main>
       </>
     )
@@ -79,7 +95,9 @@ export default async function MiFichaPage() {
             Ir al repertorio
           </Link>
           {tamano}
+          {controlNivel}
           {tarea}
+          {lecturas}
         </main>
       </>
     )
@@ -102,7 +120,9 @@ export default async function MiFichaPage() {
 
         <FormularioFicha ficha={ficha} />
         {tamano}
+        {controlNivel}
         {tarea}
+        {lecturas}
       </main>
     </>
   )
