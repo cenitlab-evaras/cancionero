@@ -4,7 +4,9 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { sugerenciasGenerales } from '@/lib/datos/sugerencias'
 import { rankear } from '@/lib/motores/sugerencia'
+import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
+import PantallaNivel from '@/app/componentes/pantalla-nivel'
 
 export const metadata = { title: 'Sugerencias · Cantoral' }
 
@@ -45,6 +47,21 @@ export default async function SugerenciasPage() {
           </Link>
         </main>
       </>
+    )
+  }
+
+  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05). Va
+  // después del acceso, para que negar el permiso no parezca un tema de nivel.
+  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  const superficie = 'sugerencias' as const
+  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+    return (
+      <PantallaNivel
+        sesion={sesion}
+        minimo={nivelMinimo(superficie, rolLocal)}
+        volverHref="/"
+        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+      />
     )
   }
 

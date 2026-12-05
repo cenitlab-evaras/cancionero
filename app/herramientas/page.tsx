@@ -5,7 +5,9 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { HERRAMIENTAS, type Herramienta } from '@/lib/motores/herramientas'
+import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
+import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import {
   IconoAcordesLatinos,
@@ -52,6 +54,20 @@ export default async function HerramientasPage() {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
+
+  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
+  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  const superficie = 'herramientas' as const
+  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+    return (
+      <PantallaNivel
+        sesion={sesion}
+        minimo={nivelMinimo(superficie, rolLocal)}
+        volverHref="/"
+        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+      />
+    )
+  }
 
   const { herramientas } = await preferenciasDelPerfil()
   const cargaCantos = !!sesion.coroActivo && puede(sesion.sujeto, 'editar_canto')

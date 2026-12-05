@@ -6,7 +6,9 @@ import { repertorioPorMomento } from '@/lib/datos/repertorio'
 import { cantosConPartitura } from '@/lib/datos/partitura'
 import { repertorioConHistorial } from '@/lib/datos/historial'
 import { contarEnEnsayo, etiquetaEstado } from '@/lib/motores/estado-canto'
+import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
+import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { claveDeTitulo, repetidas } from '@/lib/motores/catalogo'
@@ -104,6 +106,20 @@ export default async function RepertorioPage({
           </p>
         </main>
       </>
+    )
+  }
+
+  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
+  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  const superficie = 'catalogo' as const
+  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+    return (
+      <PantallaNivel
+        sesion={sesion}
+        minimo={nivelMinimo(superficie, rolLocal)}
+        volverHref="/"
+        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+      />
     )
   }
 

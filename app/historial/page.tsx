@@ -4,7 +4,9 @@ import { obtenerSesion } from '@/lib/sesion'
 import { repertorioConHistorial } from '@/lib/datos/historial'
 import { describirAntiguedad, estaOlvidado, ordenarPorUso } from '@/lib/motores/historial'
 import { MarcaOlvido } from '@/app/componentes/marcas'
+import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
+import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { IconoDesplegar } from '@/app/componentes/iconos'
 
@@ -36,6 +38,20 @@ export default async function HistorialPage() {
           </p>
         </main>
       </>
+    )
+  }
+
+  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
+  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  const superficie = 'historial' as const
+  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+    return (
+      <PantallaNivel
+        sesion={sesion}
+        minimo={nivelMinimo(superficie, rolLocal)}
+        volverHref="/"
+        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+      />
     )
   }
 

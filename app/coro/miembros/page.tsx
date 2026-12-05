@@ -5,7 +5,9 @@ import { puede } from '@/lib/permisos'
 import { perfilesConVinculo } from '@/lib/datos/gobierno'
 import { invitacionesPendientes } from '@/lib/datos/invitaciones'
 import { resumenDeMiembros } from '@/lib/motores/gobierno'
+import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
+import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import ListaMiembros from './lista'
 import { fichasDelCoro } from '@/lib/datos/ficha'
 
@@ -27,6 +29,20 @@ export default async function MiembrosPage() {
           </p>
         </main>
       </>
+    )
+  }
+
+  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
+  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  const superficie = 'miembros' as const
+  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+    return (
+      <PantallaNivel
+        sesion={sesion}
+        minimo={nivelMinimo(superficie, rolLocal)}
+        volverHref="/"
+        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+      />
     )
   }
 

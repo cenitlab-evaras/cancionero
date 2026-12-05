@@ -17,7 +17,9 @@ import { diasConMisa, marcasDeDia } from '@/lib/motores/calendario'
 import { fechaLarga } from '@/lib/motores/fecha'
 import { NOMBRE_DE_PARTE } from '@/lib/motores/lecturas'
 import { rankear, type Sugerencia } from '@/lib/motores/sugerencia'
+import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
+import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoAgregar, IconoSeguir } from '@/app/componentes/iconos'
@@ -99,6 +101,20 @@ export default async function MisasPage({
           </p>
         </main>
       </>
+    )
+  }
+
+  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
+  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
+  const superficie = 'misasLista' as const
+  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+    return (
+      <PantallaNivel
+        sesion={sesion}
+        minimo={nivelMinimo(superficie, rolLocal)}
+        volverHref="/"
+        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+      />
     )
   }
 
