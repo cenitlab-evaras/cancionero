@@ -513,29 +513,36 @@ git commit -m "feat: selector de nivel y preferencias en Mi perfil"
 - Modify: `app/repertorio/[cantoId]/page.tsx` (la llamada al retorno)
 
 **Interfaces:**
-- Produces: `volverDeLectura(desde: string | undefined, nivel: Nivel): { href: string; etiqueta: string }`.
+- Produces: `volverDeLectura(desde: string | undefined, nivel: Nivel, rolLocal: 'miembro' | 'director'): { href: string; etiqueta: string }`.
 - `BuscarPage({ searchParams }: { searchParams: Promise<{ q?: string }> })`.
 
 - [ ] **Step 1: Update the failing `volverDeLectura` tests**
 
 ```ts
-test('en Fácil, sin origen, vuelve a Mi misa', () => {
-  expect(volverDeLectura(undefined, 'facil')).toEqual({
+test('en Fácil, un miembro sin origen vuelve a Mi misa', () => {
+  expect(volverDeLectura(undefined, 'facil', 'miembro')).toEqual({
     href: '/',
     etiqueta: 'Volver a Mi misa',
   })
 })
 
+test('en Fácil, un director sin origen vuelve a Hoy', () => {
+  expect(volverDeLectura(undefined, 'facil', 'director')).toEqual({
+    href: '/',
+    etiqueta: 'Volver a Hoy',
+  })
+})
+
 test('en Media y Alta, sin origen, vuelve a las canciones', () => {
-  expect(volverDeLectura(undefined, 'media')).toEqual({
+  expect(volverDeLectura(undefined, 'media', 'miembro')).toEqual({
     href: '/repertorio',
     etiqueta: 'Volver a las canciones',
   })
-  expect(volverDeLectura(undefined, 'alta').href).toBe('/repertorio')
+  expect(volverDeLectura(undefined, 'alta', 'director').href).toBe('/repertorio')
 })
 
 test('vuelve a la búsqueda', () => {
-  expect(volverDeLectura('buscar', 'facil')).toEqual({
+  expect(volverDeLectura('buscar', 'facil', 'miembro')).toEqual({
     href: '/buscar',
     etiqueta: 'Volver a la búsqueda',
   })
@@ -549,14 +556,16 @@ Expected: FAIL; la firma no acepta el nivel.
 
 - [ ] **Step 2: Implement the new `volverDeLectura`**
 
-Add `case 'buscar'`; for the default, return `/` with «Volver a Mi misa» when
-`nivel === 'facil'`, and `/repertorio` with «Volver a las canciones» otherwise.
+Add `case 'buscar'`; for the default, return `/` with «Volver a Mi misa» cuando
+`nivel === 'facil'` y `rolLocal === 'miembro'`, `/` con «Volver a Hoy» cuando
+`nivel === 'facil'` y `rolLocal === 'director'`, y `/repertorio` con «Volver a
+las canciones» en Media y Alta.
 
 - [ ] **Step 3: Update the reading call**
 
 In `app/repertorio/[cantoId]/page.tsx`, change
 `volverDeLectura((await searchParams).desde)` to
-`volverDeLectura((await searchParams).desde, sesion.nivel)`.
+`volverDeLectura((await searchParams).desde, sesion.nivel, sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro')`.
 
 - [ ] **Step 4: Rewrite the bar matrix**
 
@@ -677,7 +686,7 @@ git commit -m "feat: menú Más por nivel y sin interruptor de modo"
 - Modify: `app/misas/[id]/page.tsx` (solo el nombre de la variable `simple` y las sugerencias)
 
 **Interfaces:**
-- Consumes: `sesion.nivel`, `perfil.mostrarAcordes`, `tamanoDeLectura`, `volverDeLectura(desde, nivel)`.
+- Consumes: `sesion.nivel`, `perfil.mostrarAcordes`, `tamanoDeLectura`, `volverDeLectura(desde, nivel, rolLocal)`.
 
 - [ ] **Step 1: Split the depth flags in the song reading**
 
@@ -1008,5 +1017,5 @@ git commit -m "feat: niveles facil media alta completos"
   a Mi misa (Task 7).
 - **Migración:** Task 1 con mapeo y verificación; Task 9 con la nota de deploy.
 - **Tipos:** `Nivel`, `NivelGuardado`, `nivelEfectivo`, `nivelMinimo`,
-  `nivelPermite`, `volverDeLectura(desde, nivel)`, `guardarNivel`, `SelectorNivel`,
+  `nivelPermite`, `volverDeLectura(desde, nivel, rolLocal)`, `guardarNivel`, `SelectorNivel`,
   `PantallaNivel`, `BotonSubirNivel`; los nombres se mantienen entre tareas.
