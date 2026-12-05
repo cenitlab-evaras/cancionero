@@ -140,14 +140,14 @@ export default async function CantoPage({
   // El cifrado guardado no cambia nunca: la transposición se aplica ACÁ, al
   // leer, sobre los semitonos de la preferencia (PRD decisión 10).
   //
-  // El cifrado no depende de que la superficie sea simple: depende de la
+  // El cifrado no depende de que la superficie sea Fácil: depende de la
   // preferencia de la persona (2026-12-02). Quien eligió Tocar ve acordes y
-  // tono también en simple; quien eligió Leer no los ve en ninguna. Siguen
+  // tono también en Fácil; quien eligió Leer no los ve en ninguna. Siguen
   // apagándose en el MOTOR, no con CSS: sin acordes, no salen en el HTML.
   // El tamaño, si la persona nunca tocó «Aa», arranca en Grande.
-  const simple = sesion.modo === 'simple'
+  const facil = sesion.nivel === 'facil'
   const mostrarAcordes = perfil.mostrarAcordes
-  const tamanoLetra = tamanoDeLectura(sesion.modo, perfil.tamanoLetra, perfil.tamanoElegido)
+  const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
   const tonalidadActual = canto.tonalidadOriginal
     ? transponerAcorde(canto.tonalidadOriginal, transposicion)
@@ -170,9 +170,9 @@ export default async function CantoPage({
   // Las «Herramientas» que prendió esta persona (2026-10-17). En Do-Re-Mi solo
   // cambia lo que se LEE: los diagramas y la transposición siguen en americano.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
-  // En simple la lectura no lleva herramientas: ni notación latina, ni resaltar
+  // En Fácil la lectura no lleva herramientas: ni notación latina, ni resaltar
   // la cuerda, ni marcas de quién canta. Es letra sola (2026-11-25).
-  const herramientasLectura = simple
+  const herramientasLectura = facil
     ? {
         ...herramientas,
         latina: false,
@@ -255,12 +255,12 @@ export default async function CantoPage({
           ]
             .filter(Boolean)
             .join(' · ')}
-          {!simple && herramientas.darTono && tonoParaDar && (
+          {!facil && herramientas.darTono && tonoParaDar && (
             <DarTono tonalidad={tonoParaDar} etiqueta={nombrar(tonoParaDar)} />
           )}
         </p>
 
-        {partitura && !simple && <PestanasCanto cantoId={canto.id} activa="cifrado" />}
+        {partitura && !facil && <PestanasCanto cantoId={canto.id} activa="cifrado" />}
 
         {/* A sangre: el fondo es el papel, sin marco. Pero con su margen: antes
             iba pegado al borde mientras el título tenía 16 px, y los dos bordes
@@ -294,7 +294,7 @@ export default async function CantoPage({
             termina en el canto. Historial, fuente, tesitura, quién canta,
             correcciones y proponer quedan a un toque. Es un `<details>` nativo:
             abre sin JavaScript, con teclado y con lector de pantalla. */}
-        {!simple && (
+        {!facil && (
         <details className="group mt-8 border-t border-borde px-4 pt-6">
           <summary className="tactil flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
             <h2
@@ -422,10 +422,10 @@ export default async function CantoPage({
               (maqueta «Teleprompter»): el interruptor de acordes lo usa todo el
               mundo; «Editar», solo el director. */}
           <div className="flex items-center gap-1 px-2 pt-1">
-            {!simple && <SoloLetra mostrarAcordes={mostrarAcordes} />}
-            {!simple && <Notacion latina={herramientas.latina} />}
+            {!facil && <SoloLetra mostrarAcordes={mostrarAcordes} />}
+            {!facil && <Notacion latina={herramientas.latina} />}
             <ConmutadorTema />
-            {!simple && puede(sesion.sujeto, 'editar_canto') && (
+            {!facil && puede(sesion.sujeto, 'editar_canto') && (
               <HerramientaDelPanel href={`/repertorio/${canto.id}/editar`} etiqueta="Editar el canto">
                 <IconoEditar />
               </HerramientaDelPanel>
@@ -438,7 +438,7 @@ export default async function CantoPage({
             tamanoLetra={tamanoLetra}
             tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
             mostrarAcordes={mostrarAcordes}
-            simple={simple}
+            simple={facil}
           />
         </PanelLectura>
       </div>

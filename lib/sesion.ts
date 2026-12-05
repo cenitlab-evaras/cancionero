@@ -1,7 +1,12 @@
 import { cookies } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { esRolValido, type Rol, type RolLocal, type Sujeto } from '@/lib/permisos'
-import { modoEfectivo, type Modo, type ModoGuardado } from '@/lib/motores/modo'
+import {
+  esNivelValido,
+  nivelEfectivo,
+  type Nivel,
+  type NivelGuardado,
+} from '@/lib/motores/nivel'
 
 /**
  * El sujeto se arma UNA VEZ, del lado del servidor, y se pasa a los componentes.
@@ -29,10 +34,10 @@ export type SesionCantoral = {
   /** El coro activo: el de la cookie si es válido, si no el primero. */
   coroActivo: CoroDelUsuario | null
   /**
-   * El modo de presentación que esta persona ve (2026-11-25). Se resuelve acá,
-   * una vez por request, con el rol global y el local del coro activo.
+   * El nivel de presentación que esta persona ve (2026-12-03). Se resuelve
+   * acá, una vez por request, con el rol global y el local del coro activo.
    */
-  modo: Modo
+  nivel: Nivel
 }
 
 /**
@@ -104,13 +109,12 @@ export async function obtenerSesion(): Promise<SesionCantoral | null> {
   const preferido = cookieStore.get(COOKIE_CORO)?.value
   const coroActivo = coros.find((c) => c.id === preferido) ?? coros[0] ?? null
 
-  // La elección guardada de modo, normalizada: cualquier otro valor de la base
-  // se trata como «todavía no eligió», nunca como normal por accidente.
+  // La elección guardada de nivel, normalizada: cualquier otro valor de la base
+  // se trata como «todavía no eligió», nunca como un nivel por accidente.
   const guardadoCrudo =
     (perfil as unknown as { preferencias_perfil?: { modo: string | null } | null })
       ?.preferencias_perfil?.modo ?? null
-  const modoGuardado: ModoGuardado =
-    guardadoCrudo === 'simple' || guardadoCrudo === 'normal' ? guardadoCrudo : null
+  const nivelGuardado: NivelGuardado = esNivelValido(guardadoCrudo) ? guardadoCrudo : null
 
   return {
     usuarioId: user.id,
@@ -120,6 +124,6 @@ export async function obtenerSesion(): Promise<SesionCantoral | null> {
     rolReconocido,
     coros,
     coroActivo,
-    modo: modoEfectivo({ rol, rolLocal: coroActivo?.rolLocal ?? null, guardado: modoGuardado }),
+    nivel: nivelEfectivo({ rol, rolLocal: coroActivo?.rolLocal ?? null, guardado: nivelGuardado }),
   }
 }

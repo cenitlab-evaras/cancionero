@@ -102,11 +102,11 @@ export default async function EjecucionPage({
   ])
   if (!canto) redirect(`/misas/${id}`)
 
-  // Modo simple (2026-11-25): letra sola, sin acordes ni herramientas de
+  // Nivel Fácil (2026-11-25): letra sola, sin acordes ni herramientas de
   // director. Los acordes se apagan en el motor: no salen en el HTML.
-  const simple = sesion.modo === 'simple'
-  const mostrarAcordes = simple ? false : perfil.mostrarAcordes
-  const tamanoLetra = tamanoDeLectura(sesion.modo, perfil.tamanoLetra, perfil.tamanoElegido)
+  const facil = sesion.nivel === 'facil'
+  const mostrarAcordes = facil ? false : perfil.mostrarAcordes
+  const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   // El título del lector suma la fecha para saber de qué misa son las lecturas
   // cuando se abren desde la ejecución, donde la cinta solo muestra el nombre.
   const tituloLecturas = misa.fecha
@@ -134,7 +134,7 @@ export default async function EjecucionPage({
   // Las «Herramientas», igual que en la ficha del canto (2026-10-17). El tono
   // que se da es el de ESTA misa: el que fijó el director, si lo fijó.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
-  const herramientasLectura = simple
+  const herramientasLectura = facil
     ? {
         ...herramientas,
         latina: false,
@@ -169,7 +169,7 @@ export default async function EjecucionPage({
                 {paso.posicion} de {paso.total}
               </span>
             </div>
-            {!simple && <BotonAcordes mostrarAcordes={mostrarAcordes} />}
+            {!facil && <BotonAcordes mostrarAcordes={mostrarAcordes} />}
             {/* La puerta de lecturas se reutiliza tal cual (abre el MISMO
                 `Lector` de la misa). En la barra va solo su libro, plano como
                 los otros tres íconos; el nombre accesible sigue siendo
@@ -203,14 +203,14 @@ export default async function EjecucionPage({
                 {[canto.autor, canto.tonalidadOriginal ? `original en ${nombrar(canto.tonalidadOriginal)}` : null]
                   .filter(Boolean)
                   .join(' · ')}
-                {!simple && herramientas.darTono && tonoParaDar && (
+                {!facil && herramientas.darTono && tonoParaDar && (
                   <DarTono tonalidad={tonoParaDar} etiqueta={nombrar(tonoParaDar)} />
                 )}
               </p>
             )}
             {/* H23 · Para repasar la cuerda antes de la misa. Es un enlace y no
                 una pestaña: acá se toca, y la misa sigue siendo lo primero. */}
-            {partitura && !simple && (
+            {partitura && !facil && (
               <Link
                 href={`/repertorio/${canto.id}/ensayar?misa=${id}&fila=${filaId}`}
                 className="tactil mt-1 inline-flex items-center text-sm text-texto-tenue underline underline-offset-2 hover:text-texto"
@@ -251,16 +251,16 @@ export default async function EjecucionPage({
               fueron a la barra fija (`BarraLector`), así que `Controles` los
               calla y la manija no repite el tamaño; el botón de la esquina
               chocaría con la barra de íconos de arriba. */}
-          {/* En simple no hay tono; en normal, con «solo letra» tampoco (H11). */}
+          {/* En Fácil no hay tono; en Media y Alta, con «solo letra» tampoco (H11). */}
           <PanelLectura
             tono={tonalidadActual ? nombrar(tonalidadActual) : null}
             tamano={tamanoLetra}
-            mostrarTono={!simple && mostrarAcordes}
+            mostrarTono={!facil && mostrarAcordes}
             mostrarTamano={false}
             sinBotonSuperior
           >
             <div className="flex items-center gap-1 px-2 pt-1">
-              {!simple && <Notacion latina={herramientas.latina} />}
+              {!facil && <Notacion latina={herramientas.latina} />}
               <ConmutadorTema />
             </div>
             <Controles
@@ -270,7 +270,7 @@ export default async function EjecucionPage({
               tamanoLetra={tamanoLetra}
               tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
               mostrarAcordes={mostrarAcordes}
-              simple={simple}
+              simple={facil}
               sinAutoScroll
               sinTamano
               misa={{

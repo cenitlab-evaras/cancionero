@@ -7,19 +7,19 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 
 /**
- * Guarda la elección de modo de esta persona (2026-11-25).
+ * Guarda el nivel de profundidad elegido por esta persona (2026-12-03).
  *
- * El modo es presentación, no permiso: no toca la RLS ni las capacidades. Aun
+ * El nivel es presentación, no permiso: no toca la RLS ni las capacidades. Aun
  * así la action valida la forma y la capacidad, porque una server action es
  * alcanzable por POST directo y la RLS rechazaría en silencio.
  */
 
-const Entrada = z.object({ modo: z.enum(['simple', 'normal']) })
+const EntradaNivel = z.object({ nivel: z.enum(['facil', 'media', 'alta']) })
 
-export async function guardarModo(
+export async function guardarNivel(
   raw: unknown
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  const { modo } = Entrada.parse(raw)
+  const { nivel } = EntradaNivel.parse(raw)
   const sesion = await obtenerSesion()
   if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
   if (!puede(sesion.sujeto, 'guardar_preferencia_propia')) {
@@ -28,10 +28,10 @@ export async function guardarModo(
 
   const supabase = await createClient()
   const { error } = await supabase.from('preferencias_perfil').upsert(
-    { perfil_id: sesion.usuarioId, modo, updated_at: new Date().toISOString() },
+    { perfil_id: sesion.usuarioId, modo: nivel, updated_at: new Date().toISOString() },
     { onConflict: 'perfil_id' }
   )
-  if (error) return { ok: false, error: 'No se guardó el modo. Revisa tu conexión.' }
+  if (error) return { ok: false, error: 'No se guardó el nivel. Revisa tu conexión.' }
 
   // Cambia la barra, la cabecera y la portada de cualquier pantalla.
   revalidatePath('/', 'layout')
@@ -46,7 +46,7 @@ const EntradaTarea = z.object({ tarea: z.enum(['leer', 'tocar']) })
  * «Cantar» es letra sin acordes; «Cantar + instrumento», cifrado y tono. La tarea ES la
  * preferencia de acordes, así que se guarda en la misma columna que el
  * interruptor de la lectura: una sola fuente de verdad. La superficie queda en
- * simple, porque la diferencia está en el cifrado, no en la densidad de la app.
+ * Fácil, porque la diferencia está en el cifrado, no en la densidad de la app.
  */
 export async function guardarTarea(
   raw: unknown
@@ -62,7 +62,7 @@ export async function guardarTarea(
   const { error } = await supabase.from('preferencias_perfil').upsert(
     {
       perfil_id: sesion.usuarioId,
-      modo: 'simple',
+      modo: 'facil',
       mostrar_acordes: tarea === 'tocar',
       updated_at: new Date().toISOString(),
     },

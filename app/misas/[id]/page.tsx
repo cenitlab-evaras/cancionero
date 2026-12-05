@@ -12,6 +12,7 @@ import { lecturasDeMisa } from '@/lib/datos/lecturas'
 import { preferenciasDelPerfil, repertorioPorMomento } from '@/lib/datos/repertorio'
 import { hoyISO, repertorioConHistorial } from '@/lib/datos/historial'
 import { nivelDeComplejidad } from '@/lib/motores/complejidad'
+import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import type { EstadoCanto } from '@/lib/motores/estado-canto'
 import {
   contarInstrumento,
@@ -79,7 +80,7 @@ export default async function MisaPage({
     )
   }
 
-  const simple = sesion.modo === 'simple'
+  const facil = sesion.nivel === 'facil'
   const puedeEditar = puede(sesion.sujeto, 'editar_misa')
   const puedeQuitar = puede(sesion.sujeto, 'quitar_canto_misa')
   const puedeVerQuienVa = puede(sesion.sujeto, 'ver_inscripciones')
@@ -94,7 +95,7 @@ export default async function MisaPage({
       puede(sesion.sujeto, 'ver_ficha_del_coro') ? fichasDelCoro(misa.coroId) : Promise.resolve([]),
       // H17 · lo que el coro pidió PARA ESTA misa. Lo general vive en
       // /sugerencias: son dos preguntas distintas y no se suman.
-      puede(sesion.sujeto, 'ver_sugerencias') && !simple
+      puede(sesion.sujeto, 'ver_sugerencias') && !facil
         ? sugerenciasDeMisa(misa.id)
         : Promise.resolve([]),
       // H30 · las lecturas y el tamaño de letra de la persona, para la puerta.
@@ -202,9 +203,9 @@ export default async function MisaPage({
               icono={<IconoEditar tamano={22} />}
             />
           )}
-          {/* En simple no hay complejidad, celebración, lugar ni lápiz: la
+          {/* En Fácil no hay complejidad, celebración, lugar ni lápiz: la
               persona vino a ver a qué misa va y qué se canta (2026-11-25). */}
-          {!simple && (
+          {!facil && (
             <ContextoMisa
               misaId={misa.id}
               coro={coroNombre}
@@ -225,7 +226,7 @@ export default async function MisaPage({
           fecha={misa.fecha}
           partes={lecturas}
           esDirector={puedeEditar}
-          tamanoLetra={preferencias.tamanoLetra}
+          tamanoLetra={tamanoDeLectura(sesion.nivel, preferencias.tamanoLetra, preferencias.tamanoElegido)}
           titulo={misa.nombre}
         />
 
@@ -264,7 +265,7 @@ export default async function MisaPage({
             porque habla de la misa; quién va habla de las personas. Y solo
             aparece si alguien pidió algo: un bloque vacío en cada misa sería
             ruido en la pantalla que se abre para tocar. */}
-        {!simple && pedidosRankeados.length > 0 && (
+        {!facil && pedidosRankeados.length > 0 && (
           <section className="mt-10 border-t border-borde pt-6">
             <TituloSeccion>Pedidos para esta misa</TituloSeccion>
             <ul className="mt-2 divide-y divide-borde border-t border-borde">
@@ -321,7 +322,7 @@ export default async function MisaPage({
               Quién va
             </TituloSeccion>
 
-            <Inscripcion misaId={misa.id} mia={miInscripcion} editable={abierta} simple={simple} />
+            <Inscripcion misaId={misa.id} mia={miInscripcion} editable={abierta} simple={facil} />
 
             {!verQuienesVan ? (
               // Sin anotarse no se revela la lista, pero se dice por qué: un
@@ -351,7 +352,7 @@ export default async function MisaPage({
                       {contarInstrumento(i.instrumento, i.cuantos)}
                     </li>
                   ))}
-                  {/* Los «Voy» del modo simple: van, pero no declararon cómo. */}
+                  {/* Los «Voy» del nivel Fácil: van, pero no declararon cómo. */}
                   {resumen.asisten > 0 && (
                     <li>
                       {resumen.asisten === 1

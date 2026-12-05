@@ -16,7 +16,7 @@ import Inscripcion from './misas/[id]/inscripcion'
 import BloqueLecturas from './misas/[id]/lecturas/bloque'
 
 /**
- * «Mi misa» — la portada del modo simple (2026-11-25).
+ * «Mi misa» — la portada del nivel Fácil (2026-11-25).
  *
  * No es otra app: es la misma ruta `/`, con la misa a la que la persona va
  * —no siempre la próxima del coro—, el control Voy / No voy, la lectura y,
@@ -154,7 +154,7 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
 
         {/* La pregunta de la tarea se ofrece haya o no misa: el primer ingreso
             sin celebración también tiene que poder elegir cómo lee. */}
-        {coro?.rolLocal === 'miembro' && <TarjetaTarea guardado={prefs.modoGuardado} />}
+        {coro?.rolLocal === 'miembro' && <TarjetaTarea guardado={prefs.nivelGuardado} />}
       </main>
     </>
   )

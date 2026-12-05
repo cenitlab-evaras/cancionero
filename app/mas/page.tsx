@@ -5,7 +5,7 @@ import { puede } from '@/lib/permisos'
 import Cabecera from '@/app/componentes/cabecera'
 import BotonSalir from '@/app/componentes/boton-salir'
 import Opciones, { type Fila, type Seccion } from './opciones'
-import BotonModo from './boton-modo'
+import BotonNivel from './boton-nivel'
 import InterruptorLecturas from './interruptor-lecturas'
 import SelectorTema from '@/app/componentes/selector-tema'
 import { COOKIE_TEMA, esTema } from '@/app/componentes/tema'
@@ -26,7 +26,7 @@ export const metadata = { title: 'Más · Cantoral' }
 
 /**
  * Lo que no entra en los cuatro destinos de la barra (rediseño 2026-10-17).
- * En simple sigue siendo una lista corta; en normal vuelve a agruparse por
+ * En Fácil sigue siendo una lista corta; en Media y Alta vuelve a agruparse por
  * tarea —El coro · Tu cuenta · Administración— porque la lista creció y una
  * columna plana no decía qué era de quién (2026-12-02). Solo aparece lo que la
  * matriz deja usar a esta persona.
@@ -39,9 +39,9 @@ export default async function MasPage() {
   const s = sesion.sujeto
   const hayCoro = !!sesion.coroActivo
 
-  // En simple, «Más» es la salida y la cuenta, nada más: las herramientas del
+  // En Fácil, «Más» es la salida y la cuenta, nada más: las herramientas del
   // director no se promocionan a quien solo lee e inscribe (2026-11-25).
-  if (sesion.modo === 'simple') {
+  if (sesion.nivel === 'facil') {
     const filasSimples: Fila[] = []
     if (hayCoro && puede(s, 'ver_repertorio')) {
       filasSimples.push({ href: '/favoritas', texto: 'Tus favoritas', icono: <IconoFavorito /> })
@@ -72,7 +72,7 @@ export default async function MasPage() {
               <>
                 <SelectorTema actual={tema} />
                 <InterruptorLecturas prendido={prefs.mostrarLecturas} />
-                <BotonModo modo="normal" texto="Volver a Normal" />
+                <BotonNivel nivel="alta" texto="Volver a Normal" />
               </>
             }
           />
@@ -131,7 +131,7 @@ export default async function MasPage() {
       <Cabecera sesion={sesion} buscador={false} />
 
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
-        {/* La vuelta a simple es para el miembro que la apagó: reversible en
+        {/* La vuelta a Fácil es para el miembro que la apagó: reversible en
             las dos direcciones (2026-11-25). */}
         <Opciones
           secciones={secciones}
@@ -139,7 +139,7 @@ export default async function MasPage() {
           arriba={<p className="mt-1 text-sm text-texto-tenue">{sesion.email}</p>}
           acciones={
             s.rol !== 'admin' && s.rolLocal === 'miembro' ? (
-              <BotonModo modo="simple" texto="Modo simple" />
+              <BotonNivel nivel="facil" texto="Modo simple" />
             ) : undefined
           }
         />

@@ -2,20 +2,21 @@
 
 import { useState, useTransition } from 'react'
 import { IconoCambiar } from '@/app/componentes/iconos'
-import { guardarModo } from './acciones'
+import type { Nivel } from '@/lib/motores/nivel'
+import { guardarNivel } from './acciones'
 
 /**
- * El interruptor de modo de «Más» (2026-11-25).
+ * El interruptor de nivel de «Más» (2026-12-03).
  *
  * Es un botón, no un enlace: no hay una ruta propia del cambio, lo que cambia
  * es cómo se presenta la app entera. La elección se guarda por persona y la
  * acción revalida el layout para que la barra y la portada se rehagan.
  */
-export default function BotonModo({
-  modo,
+export default function BotonNivel({
+  nivel,
   texto,
 }: {
-  modo: 'simple' | 'normal'
+  nivel: Nivel
   texto: string
 }) {
   const [pendiente, startTransition] = useTransition()
@@ -24,7 +25,7 @@ export default function BotonModo({
   function cambiar() {
     setError(null)
     startTransition(async () => {
-      const resultado = await guardarModo({ modo })
+      const resultado = await guardarNivel({ nivel })
       if (!resultado.ok) setError(resultado.error)
     })
   }

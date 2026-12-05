@@ -53,10 +53,10 @@ describe('tamaño de letra', () => {
     expect(cambiarTamano('pequeno', -1)).toBe(18)
   })
 
-  test('simple sin elección usa Grande; con elección respeta lo guardado', () => {
-    expect(tamanoDeLectura('simple', 22, false)).toBe(28)
-    expect(tamanoDeLectura('simple', 18, true)).toBe(18)
-    expect(tamanoDeLectura('normal', 22, false)).toBe(22)
-    expect(tamanoDeLectura('normal', 18, true)).toBe(18)
+  test('Fácil sin elección usa Grande; Media y Alta respetan lo guardado', () => {
+    expect(tamanoDeLectura('facil', 22, false)).toBe(28)
+    expect(tamanoDeLectura('facil', 18, true)).toBe(18)
+    expect(tamanoDeLectura('media', 22, false)).toBe(22)
+    expect(tamanoDeLectura('alta', 18, true)).toBe(18)
   })
 })

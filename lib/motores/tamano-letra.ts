@@ -12,7 +12,7 @@
  * de su preset, y lo viejo se normaliza al leer.
  */
 
-import type { Modo } from './modo'
+import type { Nivel } from './nivel'
 
 export const TAMANOS = ['pequeno', 'regular', 'grande'] as const
 
@@ -40,15 +40,15 @@ export function presetDePixeles(px: number): TamanoDeLetra {
 }
 
 /**
- * El tamaño con el que se lee, según el modo (2026-11-25).
+ * El tamaño con el que se lee, según el nivel (2026-11-25).
  *
- * En simple, quien nunca tocó «Aa» lee en Grande sin que eso cuente como una
+ * En Fácil, quien nunca tocó «Aa» lee en Grande sin que eso cuente como una
  * elección: el 22 era el default, no una decisión. Apenas toca el tamaño, manda
- * lo guardado en los dos modos. Un 18 o un 28 ya eran deliberados y el backfill
- * de la migración los marcó elegidos.
+ * lo guardado en los tres niveles. Un 18 o un 28 ya eran deliberados y el
+ * backfill de la migración los marcó elegidos.
  */
-export function tamanoDeLectura(modo: Modo, guardado: number, elegido: boolean): number {
-  return modo === 'simple' && !elegido ? PIXELES.grande : guardado
+export function tamanoDeLectura(nivel: Nivel, guardado: number, elegido: boolean): number {
+  return nivel === 'facil' && !elegido ? PIXELES.grande : guardado
 }
 
 /**

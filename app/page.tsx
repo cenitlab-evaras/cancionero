@@ -42,9 +42,9 @@ export default async function Hoy() {
   if (destino !== '/repertorio') redirect(destino)
   if (!sesion.coroActivo) redirect('/coros')
 
-  // La misma ruta, otra variante: el miembro en simple ve su misa, no la
+  // La misma ruta, otra variante: el miembro en nivel Fácil ve su misa, no la
   // bandeja de entrada del director (2026-11-25).
-  if (sesion.modo === 'simple') return <MiMisa sesion={sesion} />
+  if (sesion.nivel === 'facil') return <MiMisa sesion={sesion} />
 
   const coro = sesion.coroActivo
   const hoy = hoyISO()

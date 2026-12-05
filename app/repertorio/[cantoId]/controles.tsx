@@ -62,7 +62,7 @@ export default function Controles({
    */
   mostrarAcordes?: boolean
   /**
-   * Modo simple (2026-11-25): sin transposición. El miembro que solo lee no
+   * Nivel Fácil (2026-11-25): sin transposición. El miembro que solo lee no
    * necesita cambiar el tono, y ofrecerlo sin acordes a la vista no haría nada.
    * El auto-scroll y el Aa siguen: son de leer, no de tocar.
    */

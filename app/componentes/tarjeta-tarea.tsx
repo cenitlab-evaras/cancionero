@@ -1,19 +1,19 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { guardarModo, guardarTarea } from '@/app/mas/acciones'
-import type { ModoGuardado } from '@/lib/motores/modo'
+import { guardarNivel, guardarTarea } from '@/app/mas/acciones'
+import type { NivelGuardado } from '@/lib/motores/nivel'
 
 /**
- * «¿Qué vas a hacer?» — la primera vez en el modo simple (2026-12-02).
+ * «¿Qué vas a hacer?» — la primera vez en el nivel Fácil (2026-12-02).
  *
  * La versión anterior preguntaba «¿Querés ver todo?» y el miembro que toca
  * quedaba con letra sin acordes. Ahora la pregunta es la tarea: Cantar o
  * Cantar + instrumento. La tarea ES la preferencia de acordes (no se guarda
- * aparte), y la superficie sigue simple en ambos casos. Quien ya eligió no
+ * aparte), y la superficie sigue en Fácil en ambos casos. Quien ya eligió no
  * vuelve a verla; el cambio vive en Mi perfil.
  */
-export default function TarjetaTarea({ guardado }: { guardado: ModoGuardado }) {
+export default function TarjetaTarea({ guardado }: { guardado: NivelGuardado }) {
   const [pendiente, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
 
@@ -31,7 +31,7 @@ export default function TarjetaTarea({ guardado }: { guardado: ModoGuardado }) {
   function verTodo() {
     setError(null)
     startTransition(async () => {
-      const resultado = await guardarModo({ modo: 'normal' })
+      const resultado = await guardarNivel({ nivel: 'alta' })
       if (!resultado.ok) setError(resultado.error)
     })
   }
