@@ -225,6 +225,10 @@ describe('rutaInicial — una sola fuente de enrutamiento', () => {
     const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: null }
     expect(rutaInicial(externo, false)).toBe('/esperando-aprobacion')
   })
+  test('un rol desconocido con vínculo residual no entra al coro', () => {
+    const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: 'miembro' }
+    expect(rutaInicial(externo, true)).toBe('/esperando-aprobacion')
+  })
 })
 
 describe('esRolValido', () => {

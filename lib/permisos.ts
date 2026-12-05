@@ -307,9 +307,10 @@ export function rutaInicial(sujeto: Sujeto, tieneCoro: boolean): string {
   // El admin con coro usa el shell del coro; sin vínculo, su casa es la
   // pantalla de gobierno, no el selector de coros vacío (2026-12-02).
   if (sujeto.rol === 'admin') return tieneCoro ? '/' : '/admin/perfiles'
-  // Miembro y director con coro aterrizan en la portada: Mi misa o Hoy.
-  if (tieneCoro) return '/'
-  return sujeto.rol === 'usuario' ? '/coros' : '/esperando-aprobacion'
+  // Solo un rol reconocido entra al coro; un `externo` con vínculo residual
+  // no se cuela en `/` (design: rol desconocido → portón).
+  if (sujeto.rol === 'usuario') return tieneCoro ? '/' : '/coros'
+  return '/esperando-aprobacion'
 }
 
 /**
