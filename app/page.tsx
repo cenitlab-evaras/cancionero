@@ -39,12 +39,12 @@ export default async function Hoy() {
   if (!sesion) redirect('/entrar')
 
   const destino = rutaInicial(sesion.sujeto, !!sesion.coroActivo)
-  if (destino !== '/repertorio') redirect(destino)
+  if (destino !== '/') redirect(destino)
   if (!sesion.coroActivo) redirect('/coros')
 
-  // La misma ruta, otra variante: el miembro en nivel Fácil ve su misa, no la
-  // bandeja de entrada del director (2026-11-25).
-  if (sesion.nivel === 'facil') return <MiMisa sesion={sesion} />
+  // La misma ruta, dos portadas: el miembro ve su misa y el director, la
+  // bandeja de entrada. Manda el rol en el coro, no el nivel (2026-12-05).
+  if (sesion.sujeto.rolLocal === 'miembro') return <MiMisa sesion={sesion} />
 
   const coro = sesion.coroActivo
   const hoy = hoyISO()

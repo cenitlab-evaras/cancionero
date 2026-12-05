@@ -304,12 +304,12 @@ export function porQueNoEntra(estado: {
 
 export function rutaInicial(sujeto: Sujeto, tieneCoro: boolean): string {
   if (!sujeto.aprobado) return '/esperando-aprobacion'
-  // El admin sin vínculo no pertenece a ningún coro: su casa es la pantalla de
-  // gobierno, no el selector de coros vacío (2026-12-02).
-  if (sujeto.rol === 'admin') return tieneCoro ? '/coros' : '/admin/perfiles'
-  if (puede(sujeto, 'ver_repertorio')) return '/repertorio'
-  if (puede(sujeto, 'crear_coro')) return '/coros'
-  return '/esperando-aprobacion'
+  // El admin con coro usa el shell del coro; sin vínculo, su casa es la
+  // pantalla de gobierno, no el selector de coros vacío (2026-12-02).
+  if (sujeto.rol === 'admin') return tieneCoro ? '/' : '/admin/perfiles'
+  // Miembro y director con coro aterrizan en la portada: Mi misa o Hoy.
+  if (tieneCoro) return '/'
+  return sujeto.rol === 'usuario' ? '/coros' : '/esperando-aprobacion'
 }
 
 /**

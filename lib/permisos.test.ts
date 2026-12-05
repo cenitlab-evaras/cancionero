@@ -206,22 +206,24 @@ describe('rutaInicial — una sola fuente de enrutamiento', () => {
   test('el no aprobado va al portón', () => {
     expect(rutaInicial(pendiente, false)).toBe('/esperando-aprobacion')
   })
-
-  test('el miembro aprobado va al repertorio', () => {
-    expect(rutaInicial(miembro, true)).toBe('/repertorio')
+  test('el miembro con coro va a Mi misa', () => {
+    expect(rutaInicial(miembro, true)).toBe('/')
   })
-
-  test('un externo aprobado no tiene a dónde ir todavía', () => {
-    const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: null }
-    expect(rutaInicial(externo, false)).toBe('/esperando-aprobacion')
+  test('el director con coro va a Hoy', () => {
+    expect(rutaInicial(director, true)).toBe('/')
   })
-
+  test('el admin con coro usa el shell del coro', () => {
+    expect(rutaInicial(admin, true)).toBe('/')
+  })
   test('el admin sin coro tiene casa en Cuentas y coros', () => {
     expect(rutaInicial(admin, false)).toBe('/admin/perfiles')
   })
-
-  test('el admin con coro sigue eligiendo coro', () => {
-    expect(rutaInicial(admin, true)).toBe('/coros')
+  test('un usuario aprobado sin coro va a Tus coros', () => {
+    expect(rutaInicial(sinVinculo, false)).toBe('/coros')
+  })
+  test('un externo aprobado no tiene a dónde ir todavía', () => {
+    const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: null }
+    expect(rutaInicial(externo, false)).toBe('/esperando-aprobacion')
   })
 })
 

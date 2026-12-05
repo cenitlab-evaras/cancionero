@@ -54,7 +54,12 @@ export default function BarraNav({ sesion }: { sesion: SesionCantoral }) {
   }
 
   if (sesion.coroActivo && puede(sesion.sujeto, 'ver_repertorio')) {
-    destinos.push({ href: '/', texto: 'Inicio', icono: <IconoInicio />, exacto: true })
+    destinos.push({
+      href: '/',
+      texto: sesion.sujeto.rolLocal === 'miembro' ? 'Mi misa' : 'Hoy',
+      icono: <IconoInicio />,
+      exacto: true,
+    })
     destinos.push({ href: '/repertorio', texto: 'Canciones', icono: <IconoRepertorio /> })
     destinos.push({ href: '/misas', texto: 'Misas', icono: <IconoMisas /> })
   }
