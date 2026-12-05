@@ -993,6 +993,16 @@ Cierra los Minor de Task 7: en Fácil, los acordes no deben quedar como botones
 sin efecto cuando no hay `HojaDiagramas` (renderizarlos como texto); extrae el
 objeto `herramientasLectura` repetido en las dos lecturas; y no consultes
 historial, versiones ni sugerencias del canto en Media, que solo Alta usa.
+Cierra la nota de Task 8: en `miembros`, el permiso `administrar_miembros` va
+antes del portón, para que un miembro sin permiso no vea «Subir»; en
+`sugerencias` y `archivados` el portón después del bloque fundido de «sin coro
+/ sin permiso» es aceptable.
+Cierra el resto de los Minor de Task 8: «sube a {nivel}» en tuteo (no «subí»);
+actualiza el comentario de `PantallaNivel`; mueve el `router.refresh` de
+`BotonSubirNivel` bajo el `ok`; exporta los nombres y el orden de los niveles
+desde `nivel.ts` en vez de repetirlos; agrega los tests de las cuatro
+superficies que faltan en `nivel-rutas.test.ts`; y para un usuario sin coro que
+abra el portón por URL, usa «Volver a Tus coros» (o no muestres el portón).
 Update `docs/DESIGN.md` where it describes «modo simple»: the three levels, the
 role floor, and the reading depth.
 
