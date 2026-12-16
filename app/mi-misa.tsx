@@ -69,7 +69,7 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-3 pb-10">
         {misa && accion ? (
           <>
-            <p className="text-[11px] font-bold tracking-[0.18em] text-acento uppercase">
+            <p className="text-[12px] font-bold tracking-[0.18em] text-acento uppercase">
               {misa.fecha ? fechaLarga(misa.fecha) : 'Sin fecha'}
             </p>
             <h1 className="titulo-misa mt-1 text-balance">{misa.nombre}</h1>

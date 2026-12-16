@@ -134,7 +134,7 @@ export default async function PerfilPage() {
                 icono={<IconoRepertorio />}
                 texto="Todas las canciones"
               />
-              <FilaEnlace href="/coro" icono={<IconoCoro />} texto="Mi coro" />
+              <FilaEnlace href="/coro/miembros" icono={<IconoCoro />} texto="Miembros" />
               <FilaEnlace href="/herramientas" icono={<IconoMezcla />} texto="Herramientas" />
             </div>
           </>
