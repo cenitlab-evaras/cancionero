@@ -62,7 +62,7 @@
 
   /* Alto de la barra de navegación inferior, para que el contenido no quede
      debajo. Incluye la zona segura del iPhone (el borde del gesto). */
-  --alto-barra-nav: calc(4rem + env(safe-area-inset-bottom));
+  --alto-barra-nav: calc(4.5rem + env(safe-area-inset-bottom));
 }
 
 /*

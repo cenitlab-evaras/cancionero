@@ -25,8 +25,9 @@ function esActivo(aqui: string, d: DestinoNav): boolean {
 /**
  * Es de cliente por una sola razón: marcar dónde estás parado.
  *
- * El lugar activo se dice con tres cosas a la vez —el halo, el peso y una
- * barra de 3 px arriba del ícono— para no depender solo del color.
+ * Dirección Escenario (2026-12-16): el lugar activo es una pastilla llena
+ * (`bg-superficie` + texto acento + peso bold), una forma y no solo color;
+ * cada destino es un objetivo de al menos 44 px con su texto siempre visible.
  */
 export default function DestinosNav({ destinos }: { destinos: DestinoNav[] }) {
   const aqui = usePathname()
@@ -36,11 +37,11 @@ export default function DestinosNav({ destinos }: { destinos: DestinoNav[] }) {
       aria-label="Secciones"
       className="barra-nav fixed inset-x-0 bottom-0 z-(--z-cabecera) border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]"
     >
-      <ul className="mx-auto flex h-16 w-full max-w-2xl">
+      <ul className="mx-auto flex h-[4.5rem] w-full max-w-2xl items-center gap-1 px-2 pt-1.5">
         {destinos.map((d) => {
           const activo = esActivo(aqui, d)
           return (
-            <li key={d.href} className="flex-1">
+            <li key={d.href} className="flex h-full flex-1 items-center">
               <Link
                 href={d.href}
                 // Precarga la ruta (datos incluidos) apenas se abre la app. La
@@ -48,16 +49,12 @@ export default function DestinosNav({ destinos }: { destinos: DestinoNav[] }) {
                 // barra espera un viaje completo (2026-11-20).
                 prefetch
                 aria-current={activo ? 'page' : undefined}
-                className={`relative flex h-full flex-col items-center justify-center gap-1 text-sm transition-colors ${
-                  activo ? 'font-bold text-acento' : 'text-texto-tenue hover:text-texto'
+                className={`tactil flex min-h-11 w-full flex-col items-center justify-center gap-0.5 rounded-xl text-xs transition-colors ${
+                  activo
+                    ? 'bg-superficie font-bold text-acento'
+                    : 'font-semibold text-texto-tenue hover:text-texto'
                 }`}
               >
-                <span
-                  aria-hidden
-                  className={`absolute top-0 h-[3px] w-8 rounded-b-full bg-acento transition-opacity ${
-                    activo ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
                 {d.icono}
                 {d.texto}
               </Link>
