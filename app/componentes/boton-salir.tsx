@@ -14,7 +14,14 @@ import { IconoSalir } from './iconos'
  *
  * Vive en «Más» y no en la cabecera: estaba a un toque en plena misa.
  */
-export default function BotonSalir() {
+export default function BotonSalir({
+  texto = 'Salir de este teléfono',
+  className = '',
+}: {
+  /** En Perfil (Escenario) se llama «Cerrar sesión». */
+  texto?: string
+  className?: string
+} = {}) {
   const router = useRouter()
   const [saliendo, setSaliendo] = useState(false)
 
@@ -26,15 +33,17 @@ export default function BotonSalir() {
     router.refresh()
   }
 
+  // En «Más» y en la espera se usa la apariencia de siempre; Perfil (Escenario)
+  // pasa su propia fila destructiva con `className`.
+  const base = 'tactil flex w-full items-center gap-4 text-left disabled:opacity-40'
+  const look =
+    className ||
+    'rounded-lg px-3 text-texto-tenue transition-colors hover:bg-superficie hover:text-texto'
+
   return (
-    <button
-      type="button"
-      onClick={salir}
-      disabled={saliendo}
-      className="tactil flex w-full items-center gap-4 rounded-lg px-3 text-left text-texto-tenue transition-colors hover:bg-superficie hover:text-texto disabled:opacity-40"
-    >
+    <button type="button" onClick={salir} disabled={saliendo} className={`${base} ${look}`}>
       <IconoSalir />
-      <span className="flex-1">{saliendo ? 'Saliendo…' : 'Salir de este teléfono'}</span>
+      <span className="flex-1">{saliendo ? 'Saliendo…' : texto}</span>
     </button>
   )
 }

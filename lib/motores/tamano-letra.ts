@@ -26,6 +26,13 @@ export const PIXELES: Record<TamanoDeLetra, number> = {
 
 export const TAMANO_POR_DEFECTO: TamanoDeLetra = 'regular'
 
+/** Cómo se nombra cada preset donde la persona lo lee (Perfil). */
+export const NOMBRES_TAMANO: Record<TamanoDeLetra, string> = {
+  pequeno: 'Pequeño',
+  regular: 'Regular',
+  grande: 'Grande',
+}
+
 /**
  * A qué preset corresponde un píxel guardado, incluidos los de la grilla vieja.
  *

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  NOMBRES_TAMANO,
   PIXELES,
   TAMANOS,
   TAMANO_POR_DEFECTO,
@@ -58,5 +59,9 @@ describe('tamaño de letra', () => {
     expect(tamanoDeLectura('facil', 18, true)).toBe(18)
     expect(tamanoDeLectura('media', 22, false)).toBe(22)
     expect(tamanoDeLectura('alta', 18, true)).toBe(18)
+  })
+
+  test('nombres visibles de los presets', () => {
+    expect(NOMBRES_TAMANO).toEqual({ pequeno: 'Pequeño', regular: 'Regular', grande: 'Grande' })
   })
 })

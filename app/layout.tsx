@@ -29,7 +29,6 @@ const atkinson = Atkinson_Hyperlegible_Next({
 const archivo = Archivo({
   variable: "--fuente-display",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 

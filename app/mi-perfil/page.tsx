@@ -1,129 +1,193 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
-import { miFicha } from '@/lib/datos/ficha'
-import { hoyISO } from '@/lib/datos/historial'
 import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
-import { edadEn } from '@/lib/motores/ficha'
-import Cabecera from '@/app/componentes/cabecera'
-import FormularioFicha from './formulario'
-import TamanoLetra from './tamano-letra'
-import TareaLectura from './tarea-lectura'
-import SelectorNivel from './selector-nivel'
+import { COOKIE_TEMA, esTema, type Tema } from '@/lib/motores/tema'
+import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
+import BotonSalir from '@/app/componentes/boton-salir'
+import {
+  IconoAdmin,
+  IconoCambiar,
+  IconoCoro,
+  IconoHistorial,
+  IconoMisas,
+  IconoMezcla,
+  IconoPerfil,
+  IconoRepertorio,
+  IconoSeguir,
+  IconoSugerencias,
+} from '@/app/componentes/iconos'
+import FilaTema from './fila-tema'
+import InterruptorAcordes from './interruptor-acordes'
 import InterruptorLecturas from './interruptor-lecturas'
+import TamanoLetra from './tamano-letra'
 
-export const metadata = { title: 'Mi perfil · Cantoral' }
+export const metadata = { title: 'Perfil · Cantoral' }
 
 /**
- * H14 · el perfil propio.
+ * «Perfil» — la tercera pestaña del miembro (dirección Escenario, 2026-12-16).
  *
- * Pantalla nueva y no una sección de ajustes: H11 evitó crear una por un solo
- * interruptor, pero tres campos propios ya la justifican.
+ * Filas y filetes, sin tarjetas: cuenta y coro, ajustes de lectura (tema,
+ * tamaño de letra, acordes, lecturas), «Tu actividad» (historial, sugerencias),
+ * «Tu cuenta» y, si es director, «Dirección». Ya no se muestran el selector de
+ * nivel ni «Cantar / Cantar + instrumento»: la preferencia de acordes es una
+ * sola y la comparte la lectura. La edición de la ficha vive en
+ * `/mi-perfil/ficha`, para que esta pantalla quede corta.
  */
-export default async function MiFichaPage() {
+export default async function PerfilPage() {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
-  // El tamaño de letra es de la persona, no del coro (RN-14): sale aunque no
-  // haya coro activo ni permiso para la ficha. Solo depende de poder guardar
-  // una preferencia propia, que es lo que la action exige.
-  const preferencias = await preferenciasDelPerfil()
-  const tamano = puede(sesion.sujeto, 'guardar_preferencia_propia') ? (
-    <TamanoLetra
-      tamanoLetra={preferencias.tamanoLetra}
-      latina={preferencias.herramientas.includes('notacion_latina')}
-    />
-  ) : null
+  const [prefs, cookiesStore] = await Promise.all([preferenciasDelPerfil(), cookies()])
+  const temaCrudo = cookiesStore.get(COOKIE_TEMA)?.value
+  const tema: Tema = esTema(temaCrudo) ? temaCrudo : 'oscuro'
 
-  // El nivel, la tarea y las lecturas son de la PERSONA y solo tienen sentido
-  // con coro activo: el admin sin coro ve Alta fijo y no usa el shell del coro
-  // (2026-12-05).
-  const conCoro = !!sesion.coroActivo
+  const coro = sesion.coroActivo
+  const esMiembro = coro?.rolLocal === 'miembro'
+  const esDirector = coro?.rolLocal === 'director'
   const puedeGuardar = puede(sesion.sujeto, 'guardar_preferencia_propia')
+  const puedeEditarFicha = !!coro && puede(sesion.sujeto, 'editar_ficha_propia')
+  const nombre = sesion.nombre?.trim() || sesion.email
+  const inicial = nombre.slice(0, 1).toUpperCase()
 
-  const controlNivel =
-    conCoro && puedeGuardar ? <SelectorNivel nivel={sesion.nivel} /> : null
-  // «Cantar / Cantar + instrumento» se ofrece a cualquiera que lea, no solo al
-  // miembro: es una preferencia personal de lectura y el nivel ya no decide el
-  // cifrado.
-  const tarea =
-    conCoro && puedeGuardar && puede(sesion.sujeto, 'ver_repertorio') ? (
-      <TareaLectura mostrarAcordes={preferencias.mostrarAcordes} />
-    ) : null
-  // Las lecturas solo las mira quien entra a Mi misa: los miembros. El director
-  // y el admin que dirige usan la portada del coro.
-  const lecturas =
-    conCoro && puedeGuardar && sesion.sujeto.rolLocal === 'miembro' ? (
-      <InterruptorLecturas prendido={preferencias.mostrarLecturas} />
-    ) : null
-
-  // Destino de primer nivel (se llega desde «Más»): sin flecha de volver.
-  const titulo = <h1 className="titulo-pantalla leading-tight">Mi perfil</h1>
-
-  if (!sesion.coroActivo) {
-    return (
-      <>
-        <Cabecera sesion={sesion} />
-        <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
-          {titulo}
-          <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-            Todavía no perteneces a ningún coro. Tu cuerda y cuándo puedes cantar se cargan por
-            coro, porque pueden ser distintas en cada uno.
-          </p>
-          {tamano}
-        </main>
-      </>
-    )
-  }
-
-  // La matriz decide qué se ofrece; la RLS decide qué entra (§8.3).
-  if (!puede(sesion.sujeto, 'editar_ficha_propia')) {
-    return (
-      <>
-        <Cabecera sesion={sesion} />
-        <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
-          {titulo}
-          <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-            Tu cuenta no puede cargar su ficha en este coro.
-          </p>
-          <Link
-            href="/repertorio"
-            className="mt-4 inline-block text-sm text-acento underline underline-offset-2"
-          >
-            Ir al repertorio
-          </Link>
-          {tamano}
-          {controlNivel}
-          {tarea}
-          {lecturas}
-        </main>
-      </>
-    )
-  }
-
-  const ficha = await miFicha(sesion.coroActivo.id)
-  // La edad se calcula al leer, contra el día del coro. No existe la columna.
-  const edad = edadEn(ficha?.fechaNacimiento ?? null, hoyISO())
+  const contenidoIdentidad = (
+    <>
+      <span className="grid size-14 shrink-0 place-items-center rounded-full bg-acento text-[21px] font-extrabold text-sobre-acento">
+        {inicial}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[18px] leading-tight font-bold text-texto">
+          {nombre}
+        </span>
+        <span className="block truncate text-[13px] text-texto-tenue">
+          {coro?.nombre ?? 'Sin coro'}
+        </span>
+      </span>
+      {puedeEditarFicha && (
+        <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
+      )}
+    </>
+  )
 
   return (
     <>
-      <Cabecera sesion={sesion} />
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-10">
-        {titulo}
-        <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-          Tus datos en {sesion.coroActivo.nombre}. Los ve tu director para armar
-          las voces y saber con quién cuenta. Nadie más del coro los ve.
-          {edad !== null && <> Hoy tienes <strong className="text-texto">{edad} años</strong>.</>}
-        </p>
+      <CabeceraEscenario sesion={sesion} />
 
-        <FormularioFicha ficha={ficha} />
-        {tamano}
-        {controlNivel}
-        {tarea}
-        {lecturas}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-3 pb-10">
+        <h1 className="titulo-pantalla">Perfil</h1>
+
+        {puedeEditarFicha ? (
+          <Link
+            href="/mi-perfil/ficha"
+            className="tactil mt-4 flex w-full items-center gap-4 border-y border-borde py-3.5 text-left"
+          >
+            {contenidoIdentidad}
+          </Link>
+        ) : (
+          <div className="mt-4 flex items-center gap-4 border-y border-borde py-3.5">
+            {contenidoIdentidad}
+          </div>
+        )}
+
+        <Seccion>Lectura</Seccion>
+        <div className="mt-1 divide-y divide-borde border-b border-borde">
+          <FilaTema temaInicial={tema} />
+          {puedeGuardar && (
+            <TamanoLetra
+              tamanoLetra={prefs.tamanoLetra}
+              latina={prefs.herramientas.includes('notacion_latina')}
+            />
+          )}
+          {puedeGuardar && <InterruptorAcordes mostrarAcordes={prefs.mostrarAcordes} />}
+          {esMiembro && puedeGuardar && (
+            <InterruptorLecturas prendido={prefs.mostrarLecturas} />
+          )}
+        </div>
+
+        {coro && (
+          <>
+            <Seccion>Tu actividad</Seccion>
+            <div className="mt-1 divide-y divide-borde border-b border-borde">
+              <FilaEnlace href="/historial" icono={<IconoHistorial />} texto="Historial" />
+              {puede(sesion.sujeto, 'ver_sugerencias') && (
+                <FilaEnlace
+                  href="/sugerencias"
+                  icono={<IconoSugerencias />}
+                  texto="Sugerencias"
+                />
+              )}
+            </div>
+          </>
+        )}
+
+        {esDirector && (
+          <>
+            <Seccion>Dirección</Seccion>
+            <div className="mt-1 divide-y divide-borde border-b border-borde">
+              <FilaEnlace href="/misas" icono={<IconoMisas />} texto="Misas" />
+              <FilaEnlace
+                href="/repertorio"
+                icono={<IconoRepertorio />}
+                texto="Todas las canciones"
+              />
+              <FilaEnlace href="/coro" icono={<IconoCoro />} texto="Mi coro" />
+              <FilaEnlace href="/herramientas" icono={<IconoMezcla />} texto="Herramientas" />
+            </div>
+          </>
+        )}
+
+        <Seccion>Tu cuenta</Seccion>
+        <div className="mt-1 divide-y divide-borde border-b border-borde">
+          {puedeEditarFicha && (
+            <FilaEnlace href="/mi-perfil/ficha" icono={<IconoPerfil />} texto="Mi ficha" />
+          )}
+          {coro && sesion.coros.length > 1 && (
+            <FilaEnlace href="/coros" icono={<IconoCambiar />} texto="Cambiar de coro" />
+          )}
+          {sesion.sujeto.rol === 'admin' && !coro && puede(sesion.sujeto, 'aprobar_perfil') && (
+            <FilaEnlace
+              href="/admin/perfiles"
+              icono={<IconoAdmin />}
+              texto="Cuentas y coros"
+            />
+          )}
+        </div>
+
+        <BotonSalir
+          texto="Cerrar sesión"
+          className="mt-4 min-h-11 rounded-2xl border border-borde-fuerte px-4 py-3.5 text-[14.5px] font-semibold text-peligro transition-colors hover:bg-superficie"
+        />
       </main>
     </>
+  )
+}
+
+function Seccion({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="mt-5 text-[12px] font-bold tracking-[0.12em] text-texto-tenue uppercase">
+      {children}
+    </h2>
+  )
+}
+
+function FilaEnlace({
+  href,
+  icono,
+  texto,
+}: {
+  href: string
+  icono: ReactNode
+  texto: string
+}) {
+  return (
+    <Link href={href} className="tactil flex min-h-11 w-full items-center gap-3 py-3 text-left">
+      <span className="shrink-0 text-texto-tenue">{icono}</span>
+      <span className="flex-1 text-[15px] font-semibold text-texto">{texto}</span>
+      <IconoSeguir tamano={16} className="shrink-0 text-texto-tenue" />
+    </Link>
   )
 }
