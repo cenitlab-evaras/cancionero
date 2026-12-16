@@ -202,3 +202,34 @@ para tocar, no para verla cargar.
 
 **La pantalla no se apaga mientras se lee** (`PantallaEncendida`, Wake Lock): en la lectura y en la
 ejecución de la misa. Si el navegador no lo permite, la app sigue igual.
+
+## Dirección Escenario (2026-12-16 · Fase 1)
+
+La reingeniería móvil eligió la dirección **A · Escenario** (maqueta en
+`.maqueta/reingenieria/`, crítica Impeccable). El tema oscuro es ahora el negro café casi puro
+de la maqueta; el tema claro y el de alto contraste conservan sus valores.
+
+| Token (oscuro) | Valor | Uso | Contraste vs. `#0b0a08` |
+| --- | --- | --- | --- |
+| `--color-fondo` | `#0b0a08` | fondo | — |
+| `--color-superficie` | `#15120e` | filas, campos, barras | — |
+| `--color-superficie-alta` | `#1c1813` | hover, pastilla activa de nav | — |
+| `--color-borde` | `#2b241c` | separadores (no controles) | 1,4:1 |
+| `--color-borde-fuerte` | `#85745f` | borde de **todo control interactivo** | 4,4 / 4,1 / 3,9 : 1 |
+| `--color-texto` | `#f5efe5` | texto principal | 17,3:1 |
+| `--color-texto-tenue` | `#a89c8b` | metadatos | 7,3:1 |
+| `--color-acorde` = `--color-acento` | `#ffae33` | acorde y tonalidad; marca y acción | 10,7:1 |
+| `--color-sobre-acento` | `#17110a` | texto encima del acento | — |
+| `--color-peligro` | `#e5674f` | quitar / cerrar sesión | 5,9:1 |
+
+**Tipografía.** Archivo (variable `--fuente-display`, vía `next/font`) toma los títulos
+(`.titulo-libro`, `.titulo-pantalla`, `.titulo-misa` 42px/800 para Mi misa); Atkinson Hyperlegible
+Next sigue siendo la interfaz y el cuerpo (se conserva por baja visión: distingue l/I/1 y b/6) y
+JetBrains Mono el cifrado (0.6em, sin cambios). Piso: ningún texto renderizado por debajo de 12px;
+cuerpo ≥14px; etiquetas de sección o momento de 12px en mayúsculas solo como metadatos.
+
+**Navegación del miembro.** Tres pestañas: Mi misa · Buscar · Perfil; los niveles y el rol no se
+muestran en la interfaz del miembro. El activo es una pastilla (`bg-superficie` + texto acento,
+`aria-current="page"`), no solo color. El director conserva Hoy · Misas · Perfil; el admin sin
+coro, Cuentas y coros · Más. El tema se cambia desde Perfil (fila Tema), con la misma cookie
+`cantoral_tema`.

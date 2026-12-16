@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { COLOR_BARRA, COOKIE_TEMA, esTema, type Tema } from "./componentes/tema";
-import { Atkinson_Hyperlegible_Next, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
+import { Archivo, Atkinson_Hyperlegible_Next, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 /**
@@ -12,8 +12,9 @@ import "./globals.css";
  * el coro hay alguien que ve poco, y la regla es que la app entera le sirva,
  * no solo la vista de lectura.
  *
- * Source Serif 4 para los títulos de canto y de misa: la letra del cancionero
- * impreso y del misal. Con eje óptico, así que se ajusta sola al tamaño.
+ * Archivo para los títulos de pantalla, de canto y de misa (dirección
+ * Escenario, 2026-12-16): sans de peso alto, directa y de escena. Tomó el
+ * lugar de Source Serif 4; Atkinson sigue siendo la interfaz y el cuerpo.
  *
  * JetBrains Mono para el cifrado: ancho de carácter estable en 0.6em, que es lo
  * que sostiene la alineación de los acordes sobre la letra (`cifrado.tsx`
@@ -25,10 +26,10 @@ const atkinson = Atkinson_Hyperlegible_Next({
   display: "swap",
 });
 
-const sourceSerif = Source_Serif_4({
-  variable: "--fuente-titulo",
+const archivo = Archivo({
+  variable: "--fuente-display",
   subsets: ["latin"],
-  axes: ["opsz"],
+  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
 });
 
@@ -70,7 +71,7 @@ export default async function RootLayout({
     <html
       lang="es"
       data-tema={tema}
-      className={`${atkinson.variable} ${sourceSerif.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${atkinson.variable} ${archivo.variable} ${jetbrains.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

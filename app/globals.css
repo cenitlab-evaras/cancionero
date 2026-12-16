@@ -18,28 +18,24 @@
  * El hex de diseño va al lado, con su contraste medido contra el fondo.
  */
 @theme {
-  --color-fondo: oklch(0.181 0.010 67.1); /* Nave #15110D — el fondo del logo */
-  --color-superficie: oklch(0.228 0.016 62.5); /* Banca #221B15 */
-  --color-superficie-alta: oklch(0.268 0.020 63.5); /* #2D241C · hover, fila activa */
-  --color-borde: oklch(0.317 0.021 63.9); /* #3A3027 · separadores, no controles */
-  /* Borde de control interactivo: WCAG 1.4.11 pide 3:1 contra el fondo. 3,6:1 */
-  --color-borde-fuerte: oklch(0.534 0.034 70.3); /* #7A6A58 */
-  --color-texto: oklch(0.933 0.021 81.8); /* Marfil #F0E8DA · 15,4:1 */
-  --color-texto-tenue: oklch(0.729 0.029 72.7); /* Ceniza #B3A594 · 7,8:1 */
-  /* EL ACORDE, Y NADA MÁS. Ámbar más intenso que el halo: los dos son cálidos y
-     casi iguales en luminosidad (1,1:1), así que se distinguen solo por tono.
-     Por eso el halo NUNCA aparece en la lectura ni en la ejecución. */
-  --color-acorde: oklch(0.781 0.157 60.7); /* Ámbar #FF9D3D · 9,1:1 */
-  /* Halo: marca, lugar activo de la navegación y acción principal. */
-  --color-acento: oklch(0.804 0.123 84.2); /* Halo #E4B85A · 10,1:1 */
-  /* Lo que va ENCIMA del halo: el fondo, no blanco (blanco daba 1,6:1). 10,1:1 */
-  --color-sobre-acento: oklch(0.181 0.010 67.1);
-  --color-peligro: oklch(0.664 0.162 32.5); /* #E5674F · 5,7:1 */
-  /* Lo que va ENCIMA del peligro cuando se usa como fondo (el botón de
-     archivar/quitar): Nave sobre el rojo da 5,7:1. Blanco daba 3,3:1 y no
-     llegaba a AA. */
-  --color-sobre-peligro: oklch(0.181 0.010 67.1);
-  --color-exito: oklch(0.734 0.134 145.1); /* #6FBF73 · 8,4:1 */
+  /* 2026-12-16 · dirección Escenario: negro café casi puro, marfil y un solo
+     acento ámbar. Contrastes medidos contra #0b0a08 (ver DESIGN.md). */
+  --color-fondo: #0b0a08; /* Negro café */
+  --color-superficie: #15120e; /* filas, campos, barras */
+  --color-superficie-alta: #1c1813; /* hover, fila activa, pastilla de nav */
+  --color-borde: #2b241c; /* separadores, no controles */
+  /* Borde de control interactivo: WCAG 1.4.11 pide 3:1. 4,4 / 4,1 / 3,9 : 1 */
+  --color-borde-fuerte: #85745f;
+  --color-texto: #f5efe5; /* Marfil · 17,3:1 */
+  --color-texto-tenue: #a89c8b; /* 7,3:1 */
+  /* EL ACORDE, Y NADA MÁS. En la lectura el ámbar es solo acorde y tono. */
+  --color-acorde: #ffae33; /* Ámbar · 10,7:1 */
+  /* Marca, lugar activo, acción principal y foco. */
+  --color-acento: #ffae33; /* 10,7:1 */
+  --color-sobre-acento: #17110a; /* texto encima del acento */
+  --color-peligro: #e5674f; /* 5,9:1 */
+  --color-sobre-peligro: #0b0a08; /* texto encima del peligro */
+  --color-exito: #6fbf73; /* 8,6:1 */
   /* Las cuerdas (2026-10-17): el borde del círculo de cada anotado. Pedido del
      dueño: rosado y rojo para las voces de mujer, dos azules para las de
      hombre; la más aguda, la más clara. Todas ≥ 3:1 contra el fondo. */
@@ -49,7 +45,7 @@
   --color-bajo: #5e8be0; /* azul · 5,6:1 */
 
   --font-interfaz: var(--fuente-interfaz), system-ui, sans-serif;
-  --font-titulo: var(--fuente-titulo), Georgia, serif;
+  --font-titulo: var(--fuente-display), system-ui, sans-serif;
   --font-cifrado: var(--fuente-cifrado), ui-monospace, monospace;
 
   /* Escala de z-index semántica. Nunca 999. */
@@ -144,9 +140,19 @@ body:has(.barra-nav) {
  * ------------------------------------------------------------------------- */
 .titulo-libro {
   font-family: var(--font-titulo);
-  font-optical-sizing: auto;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* El título de la misa en Mi misa (Escenario, 2026-12-16): 42px, Archivo 800,
+   casi a sangre. El máximo que entra en una línea a 390px. */
+.titulo-misa {
+  font-family: var(--font-titulo);
+  font-size: 2.625rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
@@ -155,10 +161,10 @@ body:has(.barra-nav) {
    acá hay una sola fuente de verdad. El interlineado lo pone cada uso. */
 .titulo-pantalla {
   font-family: var(--font-titulo);
-  font-optical-sizing: auto;
-  font-weight: 600;
-  font-size: 1.75rem;
-  letter-spacing: -0.01em;
+  font-weight: 800;
+  font-size: 1.875rem;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   text-wrap: balance;
 }
 
