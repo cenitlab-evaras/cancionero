@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { destinosDeNav } from './navegacion'
+import { cabeceraEscenario, destinosDeNav } from './navegacion'
 
 const miembro = { rol: 'usuario' as const, aprobado: true, rolLocal: 'miembro' as const }
 const director = { rol: 'usuario' as const, aprobado: true, rolLocal: 'director' as const }
@@ -21,5 +21,12 @@ describe('destinosDeNav', () => {
   test('sin coro o sin aprobar cae en Más', () => {
     expect(destinosDeNav(miembro, false)).toEqual(['mas'])
     expect(destinosDeNav({ ...miembro, aprobado: false }, true)).toEqual(['mas'])
+  })
+
+  test('la cabecera Escenario es solo del miembro con coro', () => {
+    expect(cabeceraEscenario(miembro, true)).toBe(true)
+    expect(cabeceraEscenario(director, true)).toBe(false)
+    expect(cabeceraEscenario(admin, false)).toBe(false)
+    expect(cabeceraEscenario(miembro, false)).toBe(false)
   })
 })

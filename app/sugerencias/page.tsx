@@ -4,8 +4,10 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { sugerenciasGenerales } from '@/lib/datos/sugerencias'
 import { rankear } from '@/lib/motores/sugerencia'
+import { cabeceraEscenario } from '@/lib/motores/navegacion'
 import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
+import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import PantallaNivel from '@/app/componentes/pantalla-nivel'
 
 export const metadata = { title: 'Sugerencias · Cantoral' }
@@ -31,7 +33,11 @@ export default async function SugerenciasPage() {
   if (!puede(sesion.sujeto, 'ver_sugerencias') || !sesion.coroActivo) {
     return (
       <>
-        <Cabecera sesion={sesion} />
+        {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
+          <CabeceraEscenario sesion={sesion} />
+        ) : (
+          <Cabecera sesion={sesion} />
+        )}
         <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
           <h1 className="titulo-pantalla leading-tight text-peligro">
             No tienes acceso a las sugerencias de este coro
@@ -54,13 +60,13 @@ export default async function SugerenciasPage() {
   // después del acceso, para que negar el permiso no parezca un tema de nivel.
   const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
   const superficie = 'sugerencias' as const
-  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
+  if (rolLocal === 'director' && !nivelPermite(sesion.nivel, superficie, rolLocal)) {
     return (
       <PantallaNivel
         sesion={sesion}
         minimo={nivelMinimo(superficie, rolLocal)}
         volverHref="/"
-        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
+        volverTexto="Volver a Hoy"
       />
     )
   }
@@ -69,7 +75,11 @@ export default async function SugerenciasPage() {
 
   return (
     <>
-      <Cabecera sesion={sesion} />
+      {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
+          <CabeceraEscenario sesion={sesion} />
+        ) : (
+          <Cabecera sesion={sesion} />
+        )}
       {/* Destino de primer nivel (se llega desde «Más»): sin flecha de volver. */}
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-10">
         <h1 className="titulo-pantalla leading-tight">Sugerencias</h1>

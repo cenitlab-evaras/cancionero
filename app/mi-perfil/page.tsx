@@ -53,6 +53,11 @@ export default async function PerfilPage() {
   const puedeEditarFicha = !!coro && puede(sesion.sujeto, 'editar_ficha_propia')
   const nombre = sesion.nombre?.trim() || sesion.email
   const inicial = nombre.slice(0, 1).toUpperCase()
+  // En Escenario los niveles no se muestran al miembro: «Tu actividad» se
+  // ofrece con coro y sin portón visible (Historial y Sugerencias dejan pasar
+  // al miembro sin preguntar el nivel; el director conserva su portón).
+  const verHistorial = !!coro
+  const verSugerencias = !!coro && puede(sesion.sujeto, 'ver_sugerencias')
 
   const contenidoIdentidad = (
     <>
@@ -108,12 +113,14 @@ export default async function PerfilPage() {
           )}
         </div>
 
-        {coro && (
+        {(verHistorial || verSugerencias) && (
           <>
             <Seccion>Tu actividad</Seccion>
             <div className="mt-1 divide-y divide-borde border-b border-borde">
-              <FilaEnlace href="/historial" icono={<IconoHistorial />} texto="Historial" />
-              {puede(sesion.sujeto, 'ver_sugerencias') && (
+              {verHistorial && (
+                <FilaEnlace href="/historial" icono={<IconoHistorial />} texto="Historial" />
+              )}
+              {verSugerencias && (
                 <FilaEnlace
                   href="/sugerencias"
                   icono={<IconoSugerencias />}

@@ -5,6 +5,7 @@ import { puede } from '@/lib/permisos'
 import { obtenerCanto, obtenerTransposicion, preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { historialDelCanto, hoyISO } from '@/lib/datos/historial'
 import { historialDeCanto } from '@/lib/motores/historial'
+import { cabeceraEscenario } from '@/lib/motores/navegacion'
 import { misSugerencias } from '@/lib/datos/sugerencias'
 import { contarVersiones } from '@/lib/datos/versiones'
 import { misasDelCoro } from '@/lib/datos/misas'
@@ -21,6 +22,7 @@ import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
+import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import ConmutadorTema from '@/app/componentes/conmutador-tema'
@@ -121,7 +123,11 @@ export default async function CantoPage({
   if (!canto) {
     return (
       <>
-        <Cabecera sesion={sesion} />
+        {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
+          <CabeceraEscenario sesion={sesion} />
+        ) : (
+          <Cabecera sesion={sesion} />
+        )}
         <main className="mx-auto w-full max-w-2xl px-4 py-10">
           <h1 className="text-lg font-semibold text-peligro">No tienes acceso a este canto</h1>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">

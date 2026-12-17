@@ -2,6 +2,8 @@ import Link from 'next/link'
 import type { SesionCantoral } from '@/lib/sesion'
 import { NOMBRES_NIVEL, type Nivel } from '@/lib/motores/nivel'
 import Cabecera from './cabecera'
+import CabeceraEscenario from './cabecera-escenario'
+import { cabeceraEscenario } from '@/lib/motores/navegacion'
 import BotonSubirNivel from './boton-subir-nivel'
 
 /**
@@ -36,7 +38,11 @@ export default function PantallaNivel({
 
   return (
     <>
-      <Cabecera sesion={sesion} />
+      {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
+        <CabeceraEscenario sesion={sesion} />
+      ) : (
+        <Cabecera sesion={sesion} />
+      )}
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
         <h1 className="titulo-pantalla leading-tight">
           Esto es parte del nivel {nombre}

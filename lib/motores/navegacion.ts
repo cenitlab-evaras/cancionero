@@ -29,3 +29,13 @@ export function destinosDeNav(sujeto: Sujeto, conCoro: boolean): DestinoNavId[] 
   }
   return ['mas']
 }
+
+/**
+ * Las pantallas alcanzables desde el shell del miembro (favoritas, historial,
+ * sugerencias, lectura) usan la cabecera Escenario —sin etiqueta de rol ni
+ * conmutador de tema— solo si quien mira es miembro con coro activo. El
+ * director y el admin conservan la cabecera de gestión.
+ */
+export function cabeceraEscenario(sujeto: Sujeto, conCoro: boolean): boolean {
+  return conCoro && sujeto.rolLocal === 'miembro'
+}
