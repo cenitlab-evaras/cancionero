@@ -10,7 +10,7 @@ import { fechaLarga } from '@/lib/motores/fecha'
 import { recorrido } from '@/lib/motores/misa'
 import { tonalidadDeLaFila, tonoEnLaMisa } from '@/lib/motores/tono-en-la-misa'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
-import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
+import { nivelDeLectura, textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
@@ -140,7 +140,7 @@ export default async function EjecucionPage({
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
   // La misma regla que la lectura del canto: Fácil apaga las herramientas,
   // Media deja las de lectura y Alta conserva el marcado (2026-12-05).
-  const herramientasLectura = herramientasDeLectura(herramientas, sesion.nivel)
+  const herramientasLectura = herramientasDeLectura(herramientas, nivelDeLectura(sesion.sujeto, sesion.nivel))
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null

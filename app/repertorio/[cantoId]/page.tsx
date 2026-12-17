@@ -20,7 +20,7 @@ import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
-import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
+import { nivelDeLectura, textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
 import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
@@ -196,7 +196,7 @@ export default async function CantoPage({
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
   // Una sola regla la comparte con la ejecución de la misa: Fácil apaga las
   // herramientas, Media deja las de lectura y Alta conserva el marcado.
-  const herramientasLectura = herramientasDeLectura(herramientas, sesion.nivel)
+  const herramientasLectura = herramientasDeLectura(herramientas, nivelDeLectura(sesion.sujeto, sesion.nivel))
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   // Sin tonalidad declarada, el primer acorde: casi siempre es el tono.

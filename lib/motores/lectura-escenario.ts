@@ -1,3 +1,5 @@
+import type { Sujeto } from '../permisos'
+import type { Nivel } from './nivel'
 import { PIXELES, TAMANOS, presetDePixeles } from './tamano-letra'
 
 /**
@@ -61,4 +63,16 @@ export function textoFuenteCanto(f: {
   if (f.fuenteNumero) texto += `, canto n.º ${f.fuenteNumero}`
   if (f.fuentePagina) texto += `, pág. ${f.fuentePagina}`
   return `${texto}.`
+}
+
+/**
+ * El nivel con el que se leen las herramientas de la lectura (Fase 2): el
+ * miembro no tiene portón Fácil en la lectura —lee con las herramientas de
+ * Media (o Alta si eligió Alta)—; el director y el admin conservan su nivel.
+ * Así el interruptor de notación latina, «dar el tono» y «resaltar mi cuerda»
+ * no quedan prendidos sin efecto en la pantalla de quien lee.
+ */
+export function nivelDeLectura(sujeto: Sujeto, nivel: Nivel): Nivel {
+  if (sujeto.rolLocal === 'miembro' && nivel === 'facil') return 'media'
+  return nivel
 }

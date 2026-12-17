@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { cicloTamano, textoContextoLectura, textoFuenteCanto } from './lectura-escenario'
+import { cicloTamano, textoContextoLectura, textoFuenteCanto, nivelDeLectura } from './lectura-escenario'
 
 /**
  * Los textos y el ciclo de la lectura Escenario (Fase 2, 2026-12-16).
@@ -93,5 +93,15 @@ describe('textoFuenteCanto — la fuente del cancionero al pie', () => {
     expect(textoFuenteCanto({ fuenteTitulo: 'Jesús está aquí', fuenteNumero: 0, fuentePagina: null })).toBe(
       'Jesús está aquí.'
     )
+  })
+
+  test('nivelDeLectura: el miembro no tiene portón Fácil en la lectura; director/admin conservan su nivel', () => {
+    const miembro = { rol: 'usuario' as const, aprobado: true, rolLocal: 'miembro' as const }
+    const director = { rol: 'usuario' as const, aprobado: true, rolLocal: 'director' as const }
+    const admin = { rol: 'admin' as const, aprobado: true, rolLocal: null }
+    expect(nivelDeLectura(miembro, 'facil')).toBe('media')
+    expect(nivelDeLectura(miembro, 'alta')).toBe('alta')
+    expect(nivelDeLectura(director, 'facil')).toBe('facil')
+    expect(nivelDeLectura(admin, 'alta')).toBe('alta')
   })
 })
