@@ -10,6 +10,7 @@ import { fechaLarga } from '@/lib/motores/fecha'
 import { recorrido } from '@/lib/motores/misa'
 import { tonalidadDeLaFila, tonoEnLaMisa } from '@/lib/motores/tono-en-la-misa'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
+import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
@@ -25,10 +26,10 @@ import CartaAcorde from '@/app/componentes/carta-acorde'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import ConmutadorTema from '@/app/componentes/conmutador-tema'
+import BarraLecturaEscenario from '@/app/componentes/barra-lectura-escenario'
 import { IconoVolver } from '@/app/componentes/iconos'
-import Controles, { BarraLector, BotonAcordes } from '@/app/repertorio/[cantoId]/controles'
+import Controles from '@/app/repertorio/[cantoId]/controles'
 import Notacion from '@/app/repertorio/[cantoId]/notacion'
-import PanelLectura from '@/app/repertorio/[cantoId]/panel-lectura'
 import {
   CascaronCarta,
   HojaDiagramas,
@@ -105,7 +106,9 @@ export default async function EjecucionPage({
   // El nivel decide la profundidad, no el cifrado (2026-12-05): Fácil con
   // «Cantar + instrumento» muestra acordes y tono. La tarea es de la persona y
   // se apaga en el motor: sin acordes, no salen en el HTML.
-  const facil = sesion.nivel === 'facil'
+  // Fase 2 Escenario (2026-12-16): para el MIEMBRO el portón `facil` queda
+  // apagado — en su ejecución no hay niveles. Director y admin siguen igual.
+  const facil = sesion.sujeto.rolLocal === 'miembro' ? false : sesion.nivel === 'facil'
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   // El título del lector suma la fecha para saber de qué misa son las lecturas
@@ -142,31 +145,48 @@ export default async function EjecucionPage({
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null
 
+  // Fase 2 Escenario (2026-12-16): la línea de contexto «N de M · Momento ·
+  // Tono E» y la fuente al pie, ambas fuera de cualquier plegado.
+  const contextoLectura = textoContextoLectura({
+    posicion: paso.posicion,
+    total: paso.total,
+    momento: fila.momentoNombre,
+    tono: tonalidadActual ? nombrar(tonalidadActual) : null,
+  })
+  const fuenteCanto = textoFuenteCanto({
+    fuenteTitulo: canto.fuenteTitulo,
+    fuenteNumero: canto.fuenteNumero,
+    fuentePagina: canto.fuentePagina,
+  })
+  // El «Siguiente» de la barra: el próximo canto con su nombre, o «Terminar la
+  // misa» en el último (mismo enlace a la misa).
+  const siguiente = paso.siguiente
+    ? {
+        href: `/misas/${misa.id}/${paso.siguiente}`,
+        titulo: misa.cantos.find((c) => c.id === paso.siguiente)?.titulo ?? null,
+      }
+    : { href: `/misas/${misa.id}`, titulo: null }
+
   return (
     <>
       <PantallaEncendida />
       <ProveedorDiagramas acordes={acordes}>
         <main className="mx-auto w-full max-w-2xl flex-1 pb-20">
-          {/* La barra de arriba del lector (H31): volver, en qué misa y en qué
-              punto, y los cuatro íconos —acordes, lecturas, cantos y ayuda—.
-              Todo lo tocable mide 44 px y el título trunca antes que desbordar:
-              a 360 px no hay scroll horizontal. El paso al siguiente vive en la
-              barra fija del pie, no acá. */}
+          {/* La barra de arriba del lector (H31): volver, el nombre de la misa y
+              tres íconos —lecturas, cantos y ayuda—. El interruptor de acordes
+              y el «N de M» bajaron a la barra Escenario y a la línea de
+              contexto. Todo lo tocable mide 44 px y el título trunca antes que
+              desbordar: a 360 px no hay scroll horizontal. */}
           <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-1 pl-1">
             <EnlaceIcono href={`/misas/${misa.id}`} etiqueta="Volver a la misa">
               <IconoVolver />
             </EnlaceIcono>
             <div className="min-w-0 flex-1 px-1">
               <span className="block truncate text-sm text-texto-tenue">{misa.nombre}</span>
-              <span className="block text-sm text-texto-tenue">
-                {paso.posicion} de {paso.total}
-              </span>
             </div>
-            {!facil && <BotonAcordes mostrarAcordes={mostrarAcordes} />}
             {/* La puerta de lecturas se reutiliza tal cual (abre el MISMO
                 `Lector` de la misa). En la barra va solo su libro, plano como
-                los otros tres íconos; el nombre accesible sigue siendo
-                «Lecturas». */}
+                los otros íconos; el nombre accesible sigue siendo «Lecturas». */}
             <PuertaLecturas
               apariencia="plano"
               partes={lecturas}
@@ -187,7 +207,8 @@ export default async function EjecucionPage({
           </div>
 
           <div className="px-4 pt-4">
-            <p className="text-sm text-texto-tenue">{fila.momentoNombre}</p>
+            {/* Fase 2 Escenario: «N de M · Momento · Tono E» como eyebrow. */}
+            {contextoLectura && <p className="text-xs text-texto-tenue">{contextoLectura}</p>}
             {/* El título manda solo: las lecturas subieron a la barra de arriba,
                 con el mismo libro que tenía esta fila. */}
             <h1 className="titulo-libro mt-0.5 text-[1.5rem] leading-tight">{canto.titulo}</h1>
@@ -227,6 +248,10 @@ export default async function EjecucionPage({
             </ZonaAcordes>
           </div>
 
+          {/* Fase 2 Escenario: la fuente del cancionero al pie, visible sin
+              abrir nada (antes no se veía en la ejecución). */}
+          {fuenteCanto && <p className="mt-4 px-4 text-xs text-texto-tenue">{fuenteCanto}</p>}
+
           {mostrarAcordes && acordes.length === 0 && (
             <p className="mt-6 px-4 text-sm text-texto-tenue">Este canto no tiene acordes escritos.</p>
           )}
@@ -245,50 +270,50 @@ export default async function EjecucionPage({
             </HojaDiagramas>
           )}
 
-          {/* El panel sigue acá para transponer. El Aa y el auto-scroll se
-              fueron a la barra fija (`BarraLector`), así que `Controles` los
-              calla y la manija no repite el tamaño; el botón de la esquina
-              chocaría con la barra de íconos de arriba. */}
-          {/* Con «solo letra» no hay tono (H11); Fácil con instrumento sí lo
-              muestra, porque el cifrado está a la vista (2026-12-05). */}
-          <PanelLectura
-            tono={tonalidadActual ? nombrar(tonalidadActual) : null}
-            tamano={tamanoLetra}
-            mostrarTono={mostrarAcordes}
-            mostrarTamano={false}
-            sinBotonSuperior
-          >
-            <div className="flex items-center gap-1 px-2 pt-1">
-              {!facil && <Notacion latina={herramientas.latina} />}
-              <ConmutadorTema />
-            </div>
-            <Controles
-              cantoId={canto.id}
-              coroId={sesion.coroActivo!.id}
-              transposicion={transposicion}
-              tamanoLetra={tamanoLetra}
-              tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
-              mostrarAcordes={mostrarAcordes}
-              simple={facil}
-              sinAutoScroll
-              sinTamano
-              misa={{
-                misaId: misa.id,
-                filaId: fila.id,
-                fijado: tono.fijado,
-                puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
-              }}
-            />
-          </PanelLectura>
-
-          {/* La barra de cuatro acciones de la maqueta: anterior · Aa ·
-              auto-scroll · siguiente. Toma el auto-scroll del mismo hook que el
-              panel del repertorio: no hay una segunda implementación. */}
-          <BarraLector
-            misaId={misa.id}
-            anterior={paso.anterior}
-            siguiente={paso.siguiente}
+          {/* Fase 2 Escenario: la barra inferior reemplaza a `BarraLector` (el
+              «anterior» se alcanza con la HojaPartes de la barra de arriba).
+              El panel conserva el auto-scroll y deja de dibujar Aa y tono, que
+              ya están en la barra: no se duplican. */}
+          <BarraLecturaEscenario
+            cantoId={canto.id}
+            coroId={sesion.coroActivo!.id}
+            transposicion={transposicion}
+            tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}
+            mostrarTono={mostrarAcordes && !facil}
+            misa={{
+              misaId: misa.id,
+              filaId: fila.id,
+              fijado: tono.fijado,
+              puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
+            }}
             tamanoLetra={tamanoLetra}
+            mostrarAcordes={mostrarAcordes}
+            siguiente={siguiente}
+            panel={
+              <>
+                <div className="flex items-center gap-1 px-2 pt-1">
+                  {!facil && <Notacion latina={herramientas.latina} />}
+                  <ConmutadorTema />
+                </div>
+                <Controles
+                  cantoId={canto.id}
+                  coroId={sesion.coroActivo!.id}
+                  transposicion={transposicion}
+                  tamanoLetra={tamanoLetra}
+                  tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
+                  mostrarAcordes={mostrarAcordes}
+                  simple={facil}
+                  sinTamano
+                  sinTransposicion
+                  misa={{
+                    misaId: misa.id,
+                    filaId: fila.id,
+                    fijado: tono.fijado,
+                    puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
+                  }}
+                />
+              </>
+            }
           />
         </div>
       </ProveedorDiagramas>

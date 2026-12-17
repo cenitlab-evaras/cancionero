@@ -50,6 +50,7 @@ export default function Controles({
   misa,
   sinAutoScroll = false,
   sinTamano = false,
+  sinTransposicion = false,
 }: {
   cantoId: string
   coroId: string
@@ -81,6 +82,12 @@ export default function Controles({
    */
   sinAutoScroll?: boolean
   sinTamano?: boolean
+  /**
+   * La barra Escenario (Fase 2, 2026-12-16) lleva el tono ± en su barra
+   * inferior. Este panel deja de dibujar la transposición para no ofrecer dos
+   * veces el mismo control; el auto-scroll sigue viviendo acá.
+   */
+  sinTransposicion?: boolean
 }) {
   const router = useRouter()
   const [, iniciarTransicion] = useTransition()
@@ -145,7 +152,7 @@ export default function Controles({
 
         {scroll.andando ? (
           <Velocidad velocidad={scroll.velocidad} setVelocidad={scroll.setVelocidad} />
-        ) : verTransposicion ? (
+        ) : !sinTransposicion && verTransposicion ? (
           // Transponer: la tonalidad al centro, que es el dato que se mira de
           // reojo. Tocarla vuelve al original.
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1">

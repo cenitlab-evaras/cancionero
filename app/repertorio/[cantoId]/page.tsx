@@ -20,6 +20,7 @@ import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
+import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
 import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
@@ -32,10 +33,9 @@ import DarTono from '@/app/componentes/dar-tono'
 import { herramientasDelCanto, herramientasDeLectura } from '@/lib/datos/herramientas'
 import { americanaALatina } from '@/lib/motores/notacion-latina'
 import CartaAcorde from '@/app/componentes/carta-acorde'
+import BarraLecturaEscenario from '@/app/componentes/barra-lectura-escenario'
 import Controles from './controles'
-import SoloLetra from './solo-letra'
 import Notacion from './notacion'
-import PanelLectura, { HerramientaDelPanel } from './panel-lectura'
 import HistorialDelCanto from './historial-canto'
 import Sugerir from './sugerir'
 import CorregirAcorde from './corregir'
@@ -166,7 +166,10 @@ export default async function CantoPage({
   // tono también en Fácil; quien eligió Leer no los ve en ninguna. Siguen
   // apagándose en el MOTOR, no con CSS: sin acordes, no salen en el HTML.
   // El tamaño, si la persona nunca tocó «Aa», arranca en Grande.
-  const facil = sesion.nivel === 'facil'
+  // Fase 2 Escenario (2026-12-16): para el MIEMBRO el portón `facil` queda
+  // apagado — en su lectura no hay niveles, lee y toca con todo el cifrado. El
+  // director y el admin conservan su nivel como hasta ahora.
+  const facil = sesion.sujeto.rolLocal === 'miembro' ? false : sesion.nivel === 'facil'
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
@@ -206,6 +209,19 @@ export default async function CantoPage({
     mostrarAcordes,
     latina: herramientasLectura.latina,
   }).quienCanta.some(Boolean)
+
+  // Fase 2 Escenario (2026-12-16): la línea de contexto («Momento · Tono E»)
+  // y la fuente del cancionero al pie, ambas visibles sin abrir «Sobre este
+  // canto».
+  const contextoLectura = textoContextoLectura({
+    momento: canto.momentos.map((m) => m.nombre).join(', ') || null,
+    tono: tonalidadActual ? nombrar(tonalidadActual) : null,
+  })
+  const fuenteCanto = textoFuenteCanto({
+    fuenteTitulo: canto.fuenteTitulo,
+    fuenteNumero: canto.fuenteNumero,
+    fuentePagina: canto.fuentePagina,
+  })
 
   // La fila plegada (2026-11-19) resume, sin abrirse, lo que hay adentro: las
   // correcciones y si el canto ya se estrenó. `versiones` ya viene en 0 cuando
@@ -249,9 +265,16 @@ export default async function CantoPage({
           </h1>
         </div>
 
+        {/* La línea de contexto Escenario (Fase 2): momento y tono de un
+            vistazo, como eyebrow de 12 px. El momento salió de la línea de
+            abajo: ahora vive acá, que es su lugar en Escenario. */}
+        {contextoLectura && (
+          <p className="mt-2 px-4 text-xs text-texto-tenue">{contextoLectura}</p>
+        )}
+
         {/* Una línea, y solo con lo que se sabe: sin «Autor no declarado»
             ocupando el mejor lugar de la pantalla. */}
-        <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-sm text-texto-tenue">
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-sm text-texto-tenue">
           {/* H10 · El miembro tiene que enterarse acá, no solo en el listado:
               esta es la pantalla donde se para a tocar. */}
           {etiquetaEstado(canto.estado) && (
@@ -261,7 +284,6 @@ export default async function CantoPage({
           )}
           {[
             canto.autor,
-            canto.momentos.map((m) => m.nombre).join(', ') || null,
             canto.tonalidadOriginal ? `original en ${nombrar(canto.tonalidadOriginal)}` : null,
           ]
             .filter(Boolean)
@@ -299,6 +321,10 @@ export default async function CantoPage({
           </ZonaAcordes>
         </div>
 
+        {/* Fase 2 Escenario: la fuente del cancionero al pie, visible sin abrir
+            «Sobre este canto» (antes vivía solo adentro del `<details>`). */}
+        {fuenteCanto && <p className="mt-4 px-4 text-xs text-texto-tenue">{fuenteCanto}</p>}
+
         {/* El aviso es solo para el canto que NO TIENE acordes. Con los acordes
             apagados a propósito, decir "no tiene acordes" sería mentir (H11). */}
         {mostrarAcordes && acordes.length === 0 && (
@@ -334,21 +360,13 @@ export default async function CantoPage({
           </summary>
 
           <div className="mt-3 flex flex-col gap-4">
-            {/* La atribución de la fuente va adentro, arriba del contenido, y
-                con ella la salvedad sobre la posición de los acordes: solo
-                cuando hay acordes en pantalla (H11). */}
-            {canto.fuenteTitulo && (
+            {/* La fuente ya se lee al pie, fuera de este `<details>`. Adentro
+                queda solo la salvedad sobre la posición de los acordes: solo
+                cuando hay acordes en pantalla y hay fuente (H11). */}
+            {canto.fuenteTitulo && mostrarAcordes && (
               <p className="max-w-prose text-sm leading-relaxed text-texto-tenue prosa-equilibrada">
-                {canto.fuenteTitulo}
-                {canto.fuenteNumero ? `, canto n.º ${canto.fuenteNumero}` : ''}
-                {canto.fuentePagina ? `, pág. ${canto.fuentePagina}` : ''}.
-                {mostrarAcordes && (
-                  <>
-                    {' '}
-                    Los acordes son de la fuente; dónde cae cada uno sobre la letra es una
-                    estimación y se puede corregir a oído.
-                  </>
-                )}
+                Los acordes son de la fuente; dónde cae cada uno sobre la letra es una estimación
+                y se puede corregir a oído.
               </p>
             )}
 
@@ -435,37 +453,47 @@ export default async function CantoPage({
           </HojaDiagramas>
         )}
 
-        {/* El tono acompaña a los acordes, sea cual sea la superficie: si hay
-            cifrado, hay tono. Con «solo letra» no, porque H11 había decidido
-            retirar el bloque entero (hallazgo de la revisión, 2026-11-26). */}
-        <PanelLectura
-          tono={tonalidadActual ? nombrar(tonalidadActual) : null}
-          tamano={tamanoLetra}
-          mostrarTono={mostrarAcordes}
-        >
-          {/* Las herramientas que no son de tocar, pedidas junto con la barra
-              (maqueta «Teleprompter»): el interruptor de acordes lo usa todo el
-              mundo; «Editar», solo el director. */}
-          <div className="flex items-center gap-1 px-2 pt-1">
-            {!facil && <SoloLetra mostrarAcordes={mostrarAcordes} />}
-            {!facil && <Notacion latina={herramientas.latina} />}
-            <ConmutadorTema />
-            {alta && puede(sesion.sujeto, 'editar_canto') && (
-              <HerramientaDelPanel href={`/repertorio/${canto.id}/editar`} etiqueta="Editar el canto">
-                <IconoEditar />
-              </HerramientaDelPanel>
-            )}
-          </div>
-          <Controles
-            cantoId={canto.id}
-            coroId={sesion.coroActivo!.id}
-            transposicion={transposicion}
-            tamanoLetra={tamanoLetra}
-            tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
-            mostrarAcordes={mostrarAcordes}
-            simple={facil}
-          />
-        </PanelLectura>
+        {/* Fase 2 Escenario: la barra inferior delgada reemplaza a la manija.
+            El tono ±, el Aa y los acordes viven acá; el panel de controles
+            (auto-scroll, notación, tema, editar) se abre con su botón
+            «Controles» y NO se desmonta — el auto-scroll corre adentro.
+            El panel deja de dibujar Aa y transposición para no duplicarlos. */}
+        <BarraLecturaEscenario
+          cantoId={canto.id}
+          coroId={sesion.coroActivo!.id}
+          transposicion={transposicion}
+          tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}
+          mostrarTono={mostrarAcordes && !facil}
+          tamanoLetra={tamanoLetra}
+          mostrarAcordes={mostrarAcordes}
+          panel={
+            <>
+              {/* Las herramientas que no son de tocar (maqueta «Teleprompter»):
+                  el interruptor de acordes subió a la barra; «Editar», solo el
+                  director. */}
+              <div className="flex items-center gap-1 px-2 pt-1">
+                {!facil && <Notacion latina={herramientas.latina} />}
+                <ConmutadorTema />
+                {alta && puede(sesion.sujeto, 'editar_canto') && (
+                  <EnlaceIcono href={`/repertorio/${canto.id}/editar`} etiqueta="Editar el canto">
+                    <IconoEditar />
+                  </EnlaceIcono>
+                )}
+              </div>
+              <Controles
+                cantoId={canto.id}
+                coroId={sesion.coroActivo!.id}
+                transposicion={transposicion}
+                tamanoLetra={tamanoLetra}
+                tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
+                mostrarAcordes={mostrarAcordes}
+                simple={facil}
+                sinTamano
+                sinTransposicion
+              />
+            </>
+          }
+        />
       </div>
       </ProveedorDiagramas>
     </>
