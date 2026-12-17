@@ -17,17 +17,23 @@ import { IconoOjo, IconoOjoCerrado } from '@/app/componentes/iconos'
  */
 export default function FormularioEntrar() {
   const router = useRouter()
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [verPassword, setVerPassword] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
   const idPassword = useId()
 
-  async function entrar(e: React.FormEvent) {
+  async function entrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setCargando(true)
     setError(null)
+
+    // Se leen del formulario y no de estados de React: el autocompletado y el
+    // gestor de contraseñas de Chrome rellenan los campos sin disparar siempre
+    // `onChange`, y el envío mandaba valores viejos o vacíos («No pudimos
+    // entrar…» con la contraseña correcta a la vista).
+    const datos = new FormData(e.currentTarget)
+    const email = String(datos.get('email') ?? '').trim()
+    const password = String(datos.get('password') ?? '')
 
     const supabase = createClient()
     const { error } = await supabase.auth.signInWithPassword({ email, password })
@@ -52,11 +58,11 @@ export default function FormularioEntrar() {
         <span className="text-sm text-texto-tenue">Correo</span>
         <input
           type="email"
+          name="email"
           required
           autoComplete="email"
           autoCapitalize="none"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          defaultValue=""
           className={campo}
         />
       </label>
@@ -68,11 +74,11 @@ export default function FormularioEntrar() {
         <div className="relative">
           <input
             id={idPassword}
+            name="password"
             type={verPassword ? 'text' : 'password'}
             required
             autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            defaultValue=""
             className={`${campo} w-full pr-12`}
           />
           <button
