@@ -25,7 +25,7 @@ import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoAgregar, IconoSeguir } from '@/app/componentes/iconos'
 import Calendario from './calendario'
 
-export const metadata = { title: 'Misas · Cantoral' }
+export const metadata = { title: 'Misas · Cancionero' }
 
 /**
  * Misas: el calendario del mes — H31, docs/PRD.md §17.

@@ -10,7 +10,7 @@ import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import ListaArchivados from './lista'
 
-export const metadata = { title: 'Archivados · Cantoral' }
+export const metadata = { title: 'Archivados · Cancionero' }
 
 /**
  * Los cantos que salieron de circulación (§16, cerrado el 2026-09-03).

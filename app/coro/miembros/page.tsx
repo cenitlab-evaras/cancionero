@@ -11,7 +11,7 @@ import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import ListaMiembros from './lista'
 import { fichasDelCoro } from '@/lib/datos/ficha'
 
-export const metadata = { title: 'Miembros del coro · Cantoral' }
+export const metadata = { title: 'Miembros del coro · Cancionero' }
 
 export default async function MiembrosPage() {
   const sesion = await obtenerSesion()

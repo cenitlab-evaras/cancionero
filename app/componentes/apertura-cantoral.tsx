@@ -4,17 +4,20 @@ import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
 
 /**
- * La apertura de la app (2026-12-16), como la de PulsoCenit: al abrir en frío
- * se ve el escudo del coro con un halo que se traza alrededor y el nombre
- * «Cantoral». Se muestra una vez por sesión de pestaña (`sessionStorage`), así
- * navegar entre pantallas no la repite. Un toque la hace latir de nuevo.
+ * La apertura de la app (2026-12-16, elegida por el dueño: variante B de la
+ * maqueta `.maqueta/apertura-cruz.html`, a 3.2 s): el isotipo oficial de
+ * Cenit Lab —dos arcos, oro #C6A35B y azul #8FA8CE, que convergen en el punto
+ * cenit— sube despacio; al encontrarse se enciende el cenit y aparece la cruz
+ * en ese punto; después entran «Cancionero» y el coro. Al pie, la firma
+ * «powered by Cenit Lab».
  *
- * Solo tokens y el logo del coro; con `prefers-reduced-motion` la regla global
- * deja el trazo entero al instante y la pantalla se desvanece igual.
+ * Se muestra una vez por sesión de pestaña (`sessionStorage`); un toque la
+ * repite. Con `prefers-reduced-motion` se ve el cuadro final sin movimientos y
+ * dura menos (1,2 s).
  */
-const TRAZO_MS = 700
-const PAUSA_MS = 600
-const SALIDA_MS = 200
+const ESPERA_MS = 5000
+const ESPERA_REDUCIDA_MS = 1200
+const SALIDA_MS = 220
 
 const CLAVE = 'cantoral-apertura'
 
@@ -24,13 +27,15 @@ export default function AperturaCantoral() {
   const [saliendo, setSaliendo] = useState(false)
   const [latido, setLatido] = useState(0)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const reducido = useRef(false)
 
   function programarSalida() {
     if (temporizador.current) clearTimeout(temporizador.current)
+    const espera = reducido.current ? ESPERA_REDUCIDA_MS : ESPERA_MS
     temporizador.current = setTimeout(() => {
       setSaliendo(true)
       temporizador.current = setTimeout(() => setVisible(false), SALIDA_MS)
-    }, TRAZO_MS + PAUSA_MS)
+    }, espera)
   }
 
   useEffect(() => {
@@ -41,6 +46,7 @@ export default function AperturaCantoral() {
       /* sin almacenamiento: se muestra igual; solo se repite al navegar */
     }
     if (yaAbrio) return
+    reducido.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     // La bandera se escribe al disparar el temporizador y no antes: en
     // StrictMode (dev) el primer montaje se limpia y el segundo, que todavía
     // no ve la bandera, es el que muestra la apertura.
@@ -77,41 +83,86 @@ export default function AperturaCantoral() {
           type="button"
           tabIndex={-1}
           onPointerDown={latir}
-          className="flex min-h-11 flex-col items-center outline-none"
+          className="flex min-h-11 flex-col items-center px-6 outline-none"
         >
-          <span key={latido} className="relative grid size-32 place-items-center">
-            <svg viewBox="0 0 128 128" className="absolute inset-0 size-full -rotate-90" aria-hidden>
-              <circle
-                cx="64"
-                cy="64"
-                r="58"
-                pathLength={1}
-                className="trazo-apertura"
-                fill="none"
-                stroke="var(--color-acento)"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-            </svg>
-            <Image
-              src="/coros/san-jose-de-la-familia.png"
-              alt=""
-              width={104}
-              height={104}
-              priority
-              className="rounded-full ring-1 ring-acento/40"
-            />
-          </span>
-          <span
-            key={`nombre-${latido}`}
-            className="nombre-apertura mt-5 text-[1.5rem] leading-none font-extrabold tracking-[-0.03em]"
+          {/* Isotipo oficial de Cenit Lab (marca-cenitlab · isotipo.svg). Los
+              trazos son las curvas cúbicas exactas del símbolo. */}
+          <svg
+            key={latido}
+            viewBox="0 0 120 120"
+            fill="none"
+            aria-hidden
+            className="h-[190px] w-[190px] overflow-visible"
           >
-            <span className="text-acento">Cantoral</span>
-          </span>
-          <span className="mt-2 text-[0.75rem] font-semibold tracking-[0.16em] text-texto-tenue uppercase">
-            Coro San José de la Familia
+            <defs>
+              <linearGradient id="apertura-zenith" x1="52" y1="20" x2="68" y2="20" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="#D8B86E" />
+                <stop offset="1" stopColor="#A6BEDE" />
+              </linearGradient>
+              <radialGradient id="apertura-glow" cx="0.5" cy="0.5" r="0.5">
+                <stop offset="0" stopColor="#C6A35B" stopOpacity="0.45" />
+                <stop offset="1" stopColor="#C6A35B" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+            <g className="apertura-cenit">
+              <circle cx="60" cy="20" r="18" fill="url(#apertura-glow)" />
+            </g>
+            <path
+              className="apertura-arco"
+              pathLength={1}
+              d="M28 98 C 33 54, 50 30, 60 22"
+              stroke="#C6A35B"
+              strokeWidth="7.5"
+              strokeLinecap="round"
+            />
+            <path
+              className="apertura-arco"
+              pathLength={1}
+              d="M92 98 C 87 54, 70 30, 60 22"
+              stroke="#8FA8CE"
+              strokeWidth="7.5"
+              strokeLinecap="round"
+            />
+            <g className="apertura-cenit">
+              <circle cx="60" cy="20" r="10.5" stroke="#C6A35B" strokeWidth="1.4" opacity="0.4" />
+              <circle cx="60" cy="20" r="6" fill="url(#apertura-zenith)" />
+              <circle cx="58" cy="18" r="1.8" fill="#FBF6EA" opacity="0.9" />
+            </g>
+            <g className="apertura-cruz">
+              <path d="M60 -8 V 38" stroke="#FBF6EA" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M47 8 H 73" stroke="#FBF6EA" strokeWidth="2.6" strokeLinecap="round" />
+            </g>
+          </svg>
+
+          <span key={`marca-${latido}`} className="apertura-marca mt-1 text-center">
+            <span className="block text-[30px] leading-none font-extrabold tracking-[-0.035em] text-acento">
+              Cancionero
+            </span>
+            <span className="mt-2.5 block text-[12px] font-bold tracking-[0.16em] text-texto-tenue uppercase">
+              Coro San José de la Familia
+            </span>
           </span>
         </button>
+      </div>
+
+      <div className="absolute inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+24px)] flex flex-col items-center gap-1">
+        <span className="text-[12px] text-texto-tenue">powered by</span>
+        {/* Dos versiones del logo oficial: la clara para el tema oscuro y la
+            oscura para el claro, según `data-tema` (como el pie de Entrar). */}
+        <Image
+          src="/cenitlab/logo-horizontal-rev-1120.png"
+          alt="Cenit Lab"
+          width={1120}
+          height={340}
+          className="h-5 w-auto claro:hidden"
+        />
+        <Image
+          src="/cenitlab/logo-horizontal-1120.png"
+          alt="Cenit Lab"
+          width={1120}
+          height={340}
+          className="hidden h-5 w-auto claro:block"
+        />
       </div>
     </div>
   )

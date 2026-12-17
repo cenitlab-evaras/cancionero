@@ -4,7 +4,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import Cabecera from '@/app/componentes/cabecera'
 import ListaCoros from './lista'
 
-export const metadata = { title: 'Coros · Cantoral' }
+export const metadata = { title: 'Coros · Cancionero' }
 
 /**
  * Elegir el coro activo (PRD §18-3).

@@ -5,7 +5,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 import FormularioInvitacion from './formulario'
 
-export const metadata = { title: 'Invitación · Cantoral' }
+export const metadata = { title: 'Invitación · Cancionero' }
 
 /**
  * La pantalla del link de invitación (2026-11-25).

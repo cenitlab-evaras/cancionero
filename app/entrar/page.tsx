@@ -5,7 +5,7 @@ import { rutaInicial } from '@/lib/permisos'
 import EscudoCoro from '@/app/componentes/escudo-coro'
 import FormularioEntrar from './formulario'
 
-export const metadata = { title: 'Entrar · Cantoral' }
+export const metadata = { title: 'Entrar · Cancionero' }
 
 // La instalación sirve a un coro: su logo y su nombre son la identidad de la
 // entrada (el dueño, 2026-11-20). Cuando el producto sirva a varios coros,

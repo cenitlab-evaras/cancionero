@@ -23,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // La misma ruta es la portada de dos personas: el miembro ve «Mi misa» y el
   // director, la bandeja de «Hoy». El título lo dice (2026-12-05).
   return {
-    title: sesion?.sujeto.rolLocal === 'miembro' ? 'Mi misa · Cantoral' : 'Hoy · Cantoral',
+    title: sesion?.sujeto.rolLocal === 'miembro' ? 'Mi misa · Cancionero' : 'Hoy · Cancionero',
   }
 }
 

@@ -10,7 +10,7 @@ import Armador from './armador'
 import { catalogosParaEditar } from '@/lib/datos/repertorio'
 import { hoyISO } from '@/lib/datos/historial'
 
-export const metadata = { title: 'Armar la misa · Cantoral' }
+export const metadata = { title: 'Armar la misa · Cancionero' }
 
 export default async function EditarMisaPage({
   params,

@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 
-export const metadata = { title: 'Página no encontrada · Cantoral' }
+export const metadata = { title: 'Página no encontrada · Cancionero' }
 
 /**
  * Una dirección que no existe (rediseño 2026-10-17).

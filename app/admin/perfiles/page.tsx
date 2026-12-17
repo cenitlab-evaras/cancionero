@@ -7,7 +7,7 @@ import { invitacionesPendientes } from '@/lib/datos/invitaciones'
 import Cabecera from '@/app/componentes/cabecera'
 import PanelAdmin from './panel'
 
-export const metadata = { title: 'Cuentas y coros · Cantoral' }
+export const metadata = { title: 'Cuentas y coros · Cancionero' }
 
 /**
  * El portón, del lado de adentro (H7 · §8.4).

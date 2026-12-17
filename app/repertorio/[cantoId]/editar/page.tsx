@@ -9,7 +9,7 @@ import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioCanto from '../../formulario-canto'
 import Archivar from './archivar'
 
-export const metadata = { title: 'Editar canto · Cantoral' }
+export const metadata = { title: 'Editar canto · Cancionero' }
 
 export default async function EditarCantoPage({
   params,

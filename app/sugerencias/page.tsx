@@ -10,7 +10,7 @@ import Cabecera from '@/app/componentes/cabecera'
 import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import PantallaNivel from '@/app/componentes/pantalla-nivel'
 
-export const metadata = { title: 'Sugerencias · Cantoral' }
+export const metadata = { title: 'Sugerencias · Cancionero' }
 
 /**
  * Qué quiere cantar el coro — H17, §19.2-B9.

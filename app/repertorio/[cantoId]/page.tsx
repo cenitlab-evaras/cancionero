@@ -48,7 +48,7 @@ import {
   ZonaAcordes,
 } from './diagramas'
 
-export const metadata = { title: 'Canto · Cantoral' }
+export const metadata = { title: 'Canto · Cancionero' }
 
 /**
  * Vista de lectura. Es LA pantalla del producto: se usa de pie, con la guitarra

@@ -367,31 +367,57 @@ body:has(.barra-nav) {
 }
 
 /* -------------------------------------------------------------------------
- * La apertura de la app (2026-12-16, como la de PulsoCenit): el halo se traza
- * alrededor del escudo del coro y el nombre aparece después. `pathLength=1`
- * normaliza el largo del trazo, así el dash va de 1 a 0 sin medirlo. Con
- * `prefers-reduced-motion` la regla global la deja en 0.01 ms: trazo entero.
+ * La apertura de la app (2026-12-16, variante B de la maqueta): los dos arcos
+ * del isotipo oficial de Cenit Lab suben en 3.2 s hasta el punto cenit; al
+ * encontrarse se enciende el cenit, aparece la cruz y después el nombre.
+ * `pathLength=1` normaliza el largo de cada arco. Con movimiento reducido el
+ * cuadro final se ve de una: duración y retrasos a cero (el color final lo da
+ * `animation-fill-mode: forwards`).
  * ------------------------------------------------------------------------- */
-.trazo-apertura {
+.apertura-arco {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
-  animation: trazo-apertura 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: apertura-arco 3.2s cubic-bezier(0.35, 0.05, 0.25, 1) forwards;
 }
-@keyframes trazo-apertura {
+@keyframes apertura-arco {
   to {
     stroke-dashoffset: 0;
   }
 }
-.nombre-apertura {
-  animation: nombre-apertura 450ms ease-out 250ms both;
+.apertura-cenit {
+  opacity: 0;
+  animation: apertura-aparecer 0.8s ease-out 3.12s forwards;
 }
-@keyframes nombre-apertura {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
+.apertura-cruz {
+  opacity: 0;
+  animation: apertura-cruz 0.9s cubic-bezier(0.22, 1, 0.36, 1) 3.18s forwards;
+  filter: drop-shadow(0 0 10px rgb(255 174 51 / 0.9));
+}
+@keyframes apertura-aparecer {
   to {
     opacity: 1;
+  }
+}
+@keyframes apertura-cruz {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.82);
+    transform-origin: 60px 22px;
+  }
+  100% {
+    opacity: 1;
     transform: none;
+  }
+}
+.apertura-marca {
+  opacity: 0;
+  animation: apertura-aparecer 0.7s ease-out 3.9s forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .apertura-arco,
+  .apertura-cenit,
+  .apertura-cruz,
+  .apertura-marca {
+    animation-delay: 0s !important;
   }
 }

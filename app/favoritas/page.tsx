@@ -10,7 +10,7 @@ import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoBuscar, IconoVolver } from '@/app/componentes/iconos'
 import BotonFavorito from './boton-favorito'
 
-export const metadata = { title: 'Tus favoritas · Cantoral' }
+export const metadata = { title: 'Tus favoritas · Cancionero' }
 
 /**
  * «Tus favoritas» (2026-11-25): buscar en el repertorio del coro, guardar y

@@ -37,7 +37,7 @@ import BloqueLecturas from './lecturas/bloque'
 import ArchivarMisa from './archivar'
 import { guardarContextoDeMisa } from '../acciones'
 
-export const metadata = { title: 'Misa · Cantoral' }
+export const metadata = { title: 'Misa · Cancionero' }
 
 /**
  * La misa, en el orden en que se canta.

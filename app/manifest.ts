@@ -15,8 +15,8 @@ import { COLOR_BARRA } from './componentes/tema'
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Cantoral',
-    short_name: 'Cantoral',
+    name: 'Cancionero',
+    short_name: 'Cancionero',
     description: 'El repertorio de tu coro, en tu teléfono.',
     lang: 'es',
     start_url: '/',

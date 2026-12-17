@@ -3,7 +3,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { porQueNoEntra, rutaInicial } from '@/lib/permisos'
 import BotonSalir from '@/app/componentes/boton-salir'
 
-export const metadata = { title: 'Esperando aprobación · Cantoral' }
+export const metadata = { title: 'Esperando aprobación · Cancionero' }
 
 /**
  * El portón (PRD §14). Sin esta pantalla, un usuario no aprobado vería la app
@@ -45,7 +45,7 @@ export default async function EsperandoAprobacionPage() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-12">
-      <h1 className="titulo-libro text-[2.25rem] leading-tight">Cantoral</h1>
+      <h1 className="titulo-libro text-[2.25rem] leading-tight">Cancionero</h1>
 
       {motivo === 'rol_desconocido' ? (
         <>
@@ -53,7 +53,7 @@ export default async function EsperandoAprobacionPage() {
             Tu cuenta está bien; la aplicación está desactualizada
           </h2>
           <p className="mt-3 text-base leading-relaxed text-texto-tenue">
-            Entraste como {correo} y tu cuenta está aprobada. Lo que esta versión de Cantoral no
+            Entraste como {correo} y tu cuenta está aprobada. Lo que esta versión de Cancionero no
             reconoce es tu rol: la base de datos ya se actualizó y la aplicación todavía no.
           </p>
           <p className="mt-3 text-base leading-relaxed text-texto-tenue">

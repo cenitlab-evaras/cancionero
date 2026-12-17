@@ -9,7 +9,7 @@ import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import { IconoBuscar, IconoSeguir } from '@/app/componentes/iconos'
 import BotonFavorito from '@/app/favoritas/boton-favorito'
 
-export const metadata = { title: 'Buscar · Cantoral' }
+export const metadata = { title: 'Buscar · Cancionero' }
 
 type Filtro = 'todas' | 'guardadas' | 'momento'
 

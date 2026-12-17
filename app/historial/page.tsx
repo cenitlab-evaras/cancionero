@@ -12,7 +12,7 @@ import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { IconoDesplegar } from '@/app/componentes/iconos'
 
-export const metadata = { title: 'Historial · Cantoral' }
+export const metadata = { title: 'Historial · Cancionero' }
 
 /**
  * El repertorio ordenado por uso (H13).

@@ -38,7 +38,7 @@ import {
 } from '@/app/repertorio/[cantoId]/diagramas'
 import PuertaLecturas from './puerta-lecturas'
 
-export const metadata = { title: 'Misa · Cantoral' }
+export const metadata = { title: 'Misa · Cancionero' }
 
 /**
  * **Vista de ejecución** (H6): el canto que toca ahora, dentro de la misa.

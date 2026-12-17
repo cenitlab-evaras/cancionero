@@ -13,7 +13,7 @@ import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoAgregar, IconoQuitar, IconoVolver } from '@/app/componentes/iconos'
 import Restaurar from './restaurar'
 
-export const metadata = { title: 'Historial de cambios · Cantoral' }
+export const metadata = { title: 'Historial de cambios · Cancionero' }
 
 /** Días enteros entre dos fechas ISO, contados en la zona del coro. */
 function diasEntre(desde: string, hasta: string): number {

@@ -19,7 +19,7 @@ import { ProveedorSeleccion } from './seleccion'
 import GestosDeLista from './gestos-lista'
 import VistaTodas from './vista-todas'
 
-export const metadata = { title: 'Canciones · Cantoral' }
+export const metadata = { title: 'Canciones · Cancionero' }
 
 /**
  * El repertorio del coro, ordenado como el cancionero (rediseño 2026-10-17), y

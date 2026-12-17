@@ -20,7 +20,7 @@ import {
   IconoUsuarios,
 } from '@/app/componentes/iconos'
 
-export const metadata = { title: 'Más · Cantoral' }
+export const metadata = { title: 'Más · Cancionero' }
 
 /**
  * Lo que no entra en la barra de abajo, por nivel y por rol (2026-12-05).

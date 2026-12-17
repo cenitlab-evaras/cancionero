@@ -9,7 +9,7 @@ import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioFicha from '../formulario'
 
-export const metadata = { title: 'Mi ficha · Cantoral' }
+export const metadata = { title: 'Mi ficha · Cancionero' }
 
 /**
  * «Mi ficha» — la edición de los datos propios, fuera de Perfil (dirección

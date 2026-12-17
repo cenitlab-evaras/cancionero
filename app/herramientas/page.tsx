@@ -19,7 +19,7 @@ import {
 } from '@/app/componentes/iconos'
 import Celda from './celda'
 
-export const metadata = { title: 'Herramientas · Cantoral' }
+export const metadata = { title: 'Herramientas · Cancionero' }
 
 /**
  * «Herramientas» (pedido del dueño, 2026-10-17): lo que cada uno prende para

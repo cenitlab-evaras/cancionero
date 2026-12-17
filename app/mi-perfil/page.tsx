@@ -25,7 +25,7 @@ import InterruptorAcordes from './interruptor-acordes'
 import InterruptorLecturas from './interruptor-lecturas'
 import TamanoLetra from './tamano-letra'
 
-export const metadata = { title: 'Perfil · Cantoral' }
+export const metadata = { title: 'Perfil · Cancionero' }
 
 /**
  * «Perfil» — la tercera pestaña del miembro (dirección Escenario, 2026-12-16).
