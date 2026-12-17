@@ -52,6 +52,8 @@
   --z-barra: 10;
   --z-cabecera: 20;
   --z-modal: 40;
+  /* La apertura de la app queda por encima de todo, incluso de las hojas. */
+  --z-apertura: 60;
 }
 
 :root {
@@ -361,5 +363,35 @@ body:has(.barra-nav) {
 @media (max-width: 700px) {
   .pagina-partitura svg {
     min-width: 980px;
+  }
+}
+
+/* -------------------------------------------------------------------------
+ * La apertura de la app (2026-12-16, como la de PulsoCenit): el halo se traza
+ * alrededor del escudo del coro y el nombre aparece después. `pathLength=1`
+ * normaliza el largo del trazo, así el dash va de 1 a 0 sin medirlo. Con
+ * `prefers-reduced-motion` la regla global la deja en 0.01 ms: trazo entero.
+ * ------------------------------------------------------------------------- */
+.trazo-apertura {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: trazo-apertura 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes trazo-apertura {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.nombre-apertura {
+  animation: nombre-apertura 450ms ease-out 250ms both;
+}
+@keyframes nombre-apertura {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import { COLOR_BARRA, COOKIE_TEMA, esTema, type Tema } from "./componentes/tema";
 import { Archivo, Atkinson_Hyperlegible_Next, JetBrains_Mono } from "next/font/google";
+import AperturaCantoral from "./componentes/apertura-cantoral";
 import "./globals.css";
 
 /**
@@ -72,7 +73,10 @@ export default async function RootLayout({
       data-tema={tema}
       className={`${atkinson.variable} ${archivo.variable} ${jetbrains.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <AperturaCantoral />
+        {children}
+      </body>
     </html>
   );
 }
