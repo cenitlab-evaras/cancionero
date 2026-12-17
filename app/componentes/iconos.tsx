@@ -396,3 +396,20 @@ export const IconoAcordesLatinos = (p: Props) => (
     <path d="M9.5 17.5V7l10-2v10.5" />
   </Trazo>
 )
+
+/** Mostrar la contraseña: un ojo abierto. */
+export const IconoOjo = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </Trazo>
+)
+
+/** Ocultar la contraseña: un ojo tachado. */
+export const IconoOjoCerrado = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="m4 4 16 16" />
+  </Trazo>
+)
