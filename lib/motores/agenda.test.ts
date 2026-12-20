@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { agruparMisas, elegirMisaDeMiembro, misaDeInicio } from './agenda'
+import { agendaDeLaLista, agruparMisas, elegirMisaDeMiembro, misaDeInicio } from './agenda'
+import { misasPorDelante } from './inicio'
 
 /**
  * Agrupar las misas por lo que el director pregunta el domingo.
@@ -138,5 +139,32 @@ describe('elegirMisaDeMiembro', () => {
 
   test('una inscripción a una misa que ya pasó no gana a la próxima', () => {
     expect(elegirMisaDeMiembro(misas, ['a'], '2026-12-01')?.id).toBe('b')
+  })
+})
+
+describe('agendaDeLaLista', () => {
+  const hoy = '2026-12-20'
+  const lista = [
+    misa('vieja', '2026-12-13'),
+    misa('de hoy', '2026-12-20'),
+    misa('próxima', '2026-12-27'),
+    misa('ensayo', null),
+  ]
+
+  test('la misa de hoy va primera entre las próximas, no entre las celebradas', () => {
+    const agenda = agendaDeLaLista(lista, hoy)
+    expect(agenda.proximas.map((m) => m.nombre)).toEqual(['de hoy', 'próxima'])
+    expect(agenda.pasadas.map((m) => m.nombre)).toEqual(['vieja'])
+    expect(agenda.sinFecha.map((m) => m.nombre)).toEqual(['ensayo'])
+  })
+
+  test('el historial no cambia: agruparMisas sigue contando la de hoy como ocurrida', () => {
+    expect(agruparMisas(lista, hoy).pasadas.map((m) => m.nombre)).toEqual(['de hoy', 'vieja'])
+  })
+
+  test('cuenta igual que «N misas por delante» de Hoy', () => {
+    expect(agendaDeLaLista(lista, hoy).proximas.length).toBe(
+      misasPorDelante(agruparMisas(lista, hoy).proximas, misaDeInicio(lista, hoy), hoy)
+    )
   })
 })
