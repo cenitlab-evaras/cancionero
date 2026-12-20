@@ -660,6 +660,43 @@ async function main() {
     errInvitaMusico ? 'la RLS rechazó el insert' : 'SE INVITÓ: la política está mal'
   )
 
+  // 4a · Decisión del dueño 2026-12-20: el admin invita MIEMBROS a cualquier
+  // coro (aprobar solicitudes del bot) sin ser director de él. Se borra al final.
+  const { data: invAdminMiembro, error: errAdminMiembro } = await admin
+    .from('invitacion')
+    .insert({
+      email: 'miembro-por-admin@cantoral.local',
+      coro_id: coroAjeno!.coro_id,
+      rol_local: 'miembro',
+      token_hash: hashDeToken(tokenNuevo()),
+      creada_por: idAdmin,
+      expira_en: expira,
+    })
+    .select('id')
+    .single()
+  comprobar(
+    'admin@ invita a un miembro en un coro donde no es director',
+    !!invAdminMiembro && !errAdminMiembro,
+    errAdminMiembro?.message ?? '1 invitación'
+  )
+  await admin.from('invitacion').delete().eq('id', invAdminMiembro?.id ?? '')
+
+  // El director sigue sin poder invitar a un director (mismo caso del paso 2,
+  // contra el coro ajeno: la rama nueva no le abre nada).
+  const { error: errDirDirAjeno } = await director.from('invitacion').insert({
+    email: 'otro-director-2@cantoral.local',
+    coro_id: coroAjeno!.coro_id,
+    rol_local: 'director',
+    token_hash: hashDeToken(tokenNuevo()),
+    creada_por: idDirector,
+    expira_en: expira,
+  })
+  comprobar(
+    'director@ sigue sin poder invitar a un director (tras ampliar invitacion_insert)',
+    !!errDirDirAjeno,
+    errDirDirAjeno ? 'la RLS rechazó el insert' : 'SE INVITÓ: la política está mal'
+  )
+
   // 4b · Las invitaciones de director son del ADMIN: el director no las ve, no
   // las edita y no las borra. La invitación de prueba se creó arriba.
   const { data: veInvitacionDirector } = await director
@@ -2126,6 +2163,54 @@ async function main() {
       .eq('canto_id', cantoVisible!.id)
       .select('canto_id')
     comprobar('musico@ suelta su favorita', (borrada?.length ?? 0) === 1, `${borrada?.length ?? 0} filas`)
+  }
+
+  // --- Acto 21: solicitudes del bot (2026-12-20) -----------------------------
+  // Las cuatro tablas son solo del admin: director y músico no leen ni escriben.
+  {
+    const filas: Record<string, Record<string, unknown>> = {
+      origen_qr: { codigo: 'RLS-PRUEBA', nombre: 'Prueba RLS' },
+      bot_conversacion: { telefono: '0000000001', paso: 'inicio' },
+      bot_mensaje_procesado: { id_externo: 'rls-prueba-msg' },
+      solicitud: { telefono: '0000000001', nombre: 'Prueba RLS' },
+    }
+    const claveBorrado: Record<string, string> = {
+      origen_qr: 'codigo',
+      bot_conversacion: 'telefono',
+      bot_mensaje_procesado: 'id_externo',
+      solicitud: 'telefono',
+    }
+    for (const tabla of Object.keys(filas)) {
+      const clave = claveBorrado[tabla]
+      const valor = filas[tabla][clave] as string
+      // Limpieza previa por si una corrida anterior se cortó.
+      await admin.from(tabla).delete().eq(clave, valor)
+
+      const { error: errAdmin } = await admin.from(tabla).insert(filas[tabla])
+      comprobar(`admin@ inserta en ${tabla}`, !errAdmin, errAdmin?.message ?? 'insertada')
+      const { data: leeAdmin } = await admin.from(tabla).select('*').eq(clave, valor)
+      comprobar(`admin@ lee ${tabla}`, (leeAdmin?.length ?? 0) === 1, `${leeAdmin?.length ?? 0} filas`)
+
+      for (const [nombre, cliente] of [
+        ['director@', director],
+        ['musico@', musico],
+      ] as const) {
+        const { data: lee } = await cliente.from(tabla).select('*')
+        comprobar(`${nombre} NO lee ${tabla}`, (lee?.length ?? 0) === 0, `${lee?.length ?? 0} filas`)
+        const { error: errIns } = await cliente
+          .from(tabla)
+          .insert({ ...filas[tabla], [clave]: `${valor}-x` })
+        comprobar(
+          `${nombre} NO inserta en ${tabla}`,
+          !!errIns,
+          errIns ? 'la RLS rechazó el insert' : 'SE ESCRIBIÓ: la política está mal'
+        )
+      }
+
+      await admin.from(tabla).delete().eq(clave, valor)
+      // Por si un insert "x" se hubiera colado, no queda basura.
+      await admin.from(tabla).delete().eq(clave, `${valor}-x`)
+    }
   }
 
   const fallidos = resultados.filter((r) => !r.ok)
