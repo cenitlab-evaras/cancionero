@@ -6,36 +6,10 @@ import { aprobarPerfil, cambiarRolPerfil, crearCoro } from '../../coro/acciones'
 import { invitarDirector, reenviarInvitacion, revocarInvitacion } from '../../invitaciones/acciones'
 import type { CoroDeAdmin, PerfilConVinculo } from '@/lib/datos/gobierno'
 import type { InvitacionPendiente } from '@/lib/datos/invitaciones'
-import { fechaEnZona } from '@/lib/motores/fecha'
+import { resumenDeInvitaciones } from '@/lib/motores/invitacion'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
-
-const MESES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-]
-
-/**
- * «2 de diciembre de 2026»: el día del coro, no el del servidor.
- *
- * `fechaEnZona` fija la zona (`America/Santiago`) y devuelve `YYYY-MM-DD`; así
- * el HTML del servidor y el del cliente dicen lo mismo y no hay desajuste de
- * hidratación a las 21:00, cuando en UTC ya es otro día.
- */
-function fechaDeVencimiento(iso: string): string {
-  const [anio, mes, dia] = fechaEnZona(new Date(iso)).split('-')
-  return `${Number(dia)} de ${MESES[Number(mes) - 1]} de ${anio}`
-}
+import FilaInvitacion from '@/app/componentes/fila-invitacion'
 
 export default function PanelAdmin({
   perfiles,
@@ -55,6 +29,10 @@ export default function PanelAdmin({
   const [emailDirector, setEmailDirector] = useState('')
   const [coroId, setCoroId] = useState(coros[0]?.id ?? '')
   const [pendiente, empezar] = useTransition()
+  const resumen = resumenDeInvitaciones(
+    invitaciones.length,
+    invitaciones.filter((i) => i.vencida).length
+  )
 
   function correr(accion: () => Promise<{ ok: boolean; error?: string }>) {
     setError(null)
@@ -227,12 +205,8 @@ export default function PanelAdmin({
 
       <TituloSeccion
         className="mt-10"
-        detalle={String(invitaciones.length)}
-        detalleHablado={
-          invitaciones.length === 1
-            ? '1 invitación pendiente'
-            : `${invitaciones.length} invitaciones pendientes`
-        }
+        detalle={resumen.detalle}
+        detalleHablado={resumen.hablado}
       >
         Invitaciones pendientes
       </TituloSeccion>
@@ -244,46 +218,15 @@ export default function PanelAdmin({
       ) : (
         <ul className="mt-2 divide-y divide-borde border-t border-borde">
           {invitaciones.map((inv) => (
-            <li
+            <FilaInvitacion
               key={inv.id}
-              className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate">{inv.email}</span>
-                  <span className="shrink-0 rounded-full border border-borde-fuerte px-2 py-0.5 text-[12px] font-bold text-texto-tenue">
-                    {inv.rolLocal === 'director' ? 'Director' : 'Miembro'}
-                  </span>
-                  {inv.vencida && (
-                    <span className="shrink-0 rounded-full bg-peligro/15 px-2 py-0.5 text-[12px] font-bold text-peligro">
-                      Vencida
-                    </span>
-                  )}
-                </span>
-                <span className="block truncate text-sm text-texto-tenue">
-                  {nombreDelCoro.get(inv.coroId) ?? 'Coro no disponible'} · {inv.vencida ? 'venció' : 'vence'} el{' '}
-                  {fechaDeVencimiento(inv.expiraEn)}
-                </span>
-              </span>
-              <span className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => correr(() => reenviarInvitacion(inv.id))}
-                  disabled={pendiente}
-                  className={clasesBotonIcono('borde', 'px-4 text-sm')}
-                >
-                  Reenviar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => correr(() => revocarInvitacion(inv.id))}
-                  disabled={pendiente}
-                  className={clasesBotonIcono('borde', 'px-4 text-sm !text-peligro')}
-                >
-                  Revocar
-                </button>
-              </span>
-            </li>
+              inv={inv}
+              rol={inv.rolLocal === 'director' ? 'Director' : 'Miembro'}
+              coro={nombreDelCoro.get(inv.coroId) ?? 'Coro no disponible'}
+              pendiente={pendiente}
+              onReenviar={() => correr(() => reenviarInvitacion(inv.id))}
+              onRevocar={() => correr(() => revocarInvitacion(inv.id))}
+            />
           ))}
         </ul>
       )}

@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { hashToken } from '@/lib/invitacion/token'
 import { ROLES_LOCALES, type RolLocal } from '@/lib/permisos'
-import { estaVencida } from '@/lib/motores/invitacion'
+import { estaVencida, vencidasPrimero } from '@/lib/motores/invitacion'
 
 /**
  * Invitaciones (2026-11-25).
@@ -24,7 +24,8 @@ export type InvitacionPendiente = {
 }
 
 /**
- * Las invitaciones TODAVÍA sin aceptar, de la más nueva a la más vieja.
+ * Las invitaciones TODAVÍA sin aceptar: primero las vencidas (piden algo) y,
+ * dentro de cada grupo, de la más nueva a la más vieja.
  *
  * `coroId` en `null` significa «todas las que alcanzo» (el admin); con un id,
  * las de ese coro (el director). La RLS recorta en los dos casos.
@@ -47,7 +48,7 @@ export async function invitacionesPendientes(
   if (error) throw error
 
   const ahora = new Date()
-  return (data ?? []).map((fila) => ({
+  const lista = (data ?? []).map((fila) => ({
     id: fila.id as string,
     email: fila.email as string,
     rolLocal: fila.rol_local as RolLocal,
@@ -56,6 +57,7 @@ export async function invitacionesPendientes(
     creadaEn: fila.created_at as string,
     vencida: estaVencida(fila.expira_en as string, ahora),
   }))
+  return vencidasPrimero(lista)
 }
 
 /**
