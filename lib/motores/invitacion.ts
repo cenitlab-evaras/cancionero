@@ -39,3 +39,25 @@ export function estaVencida(expiraEn: string, ahora: Date): boolean {
 export function vencimientoDesde(ahora: Date): string {
   return new Date(ahora.getTime() + DIAS_DE_VALIDEZ * MS_POR_DIA).toISOString()
 }
+
+/**
+ * Las vencidas primero (2026-12-20): son las que piden algo —reenviarlas o
+ * revocarlas—. Dentro de cada grupo se respeta el orden en que llegaron.
+ */
+export function vencidasPrimero<T extends { vencida: boolean }>(lista: readonly T[]): T[] {
+  return [...lista.filter((i) => i.vencida), ...lista.filter((i) => !i.vencida)]
+}
+
+/**
+ * El número junto al título «Invitaciones pendientes»: «2 · 1 vencida», y su
+ * versión para el lector de pantalla. Sin vencidas, solo el total.
+ */
+export function resumenDeInvitaciones(
+  total: number,
+  vencidas: number
+): { detalle: string; hablado: string } {
+  const base = total === 1 ? '1 invitación pendiente' : `${total} invitaciones pendientes`
+  if (vencidas === 0) return { detalle: String(total), hablado: base }
+  const cola = vencidas === 1 ? '1 vencida' : `${vencidas} vencidas`
+  return { detalle: `${total} · ${cola}`, hablado: `${base}, ${cola}` }
+}

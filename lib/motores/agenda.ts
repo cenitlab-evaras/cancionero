@@ -48,6 +48,24 @@ export function agruparMisas<T extends ConFecha>(lista: T[], hoy: string): Agend
 }
 
 /**
+ * La agenda de la pantalla Misas (2026-12-20): como `agruparMisas`, pero la
+ * misa de HOY va primera entre las próximas.
+ *
+ * El día de la misa, la lista la mostraba en «Ya celebradas» mientras Hoy decía
+ * «1 misa por delante». La pantalla contesta la pregunta de Inicio —qué toca
+ * preparar—, no la del historial; el historial sigue usando `agruparMisas`.
+ */
+export function agendaDeLaLista<T extends ConFecha>(lista: T[], hoy: string): Agenda<T> {
+  const { proximas, pasadas, sinFecha } = agruparMisas(lista, hoy)
+  const deHoy = pasadas.filter((c) => c.fecha === hoy)
+  return {
+    proximas: [...deHoy, ...proximas],
+    pasadas: pasadas.filter((c) => c.fecha !== hoy),
+    sinFecha,
+  }
+}
+
+/**
  * La misa que muestra Inicio: la de HOY si hay, si no la más próxima.
  *
  * No reemplaza a `agruparMisas`: ahí la de hoy cuenta como ocurrida, porque es
