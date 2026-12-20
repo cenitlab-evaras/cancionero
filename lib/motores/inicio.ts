@@ -122,3 +122,17 @@ export function paraRepasar<T extends { cantoId: string }>(cantos: T[], conParti
   const vistos = new Set<string>()
   return cantos.filter((c) => conPartitura.has(c.cantoId) && !vistos.has(c.cantoId) && vistos.add(c.cantoId))
 }
+
+/**
+ * Cuántas misas tiene el coro por delante para la portada del director: las
+ * próximas de la agenda más la de HOY si es la que se destaca (agruparMisas
+ * cuenta la de hoy como ocurrida, el criterio del historial). Antes el
+ * subtítulo no aparecía en un domingo con misa hoy y ninguna futura.
+ */
+export function misasPorDelante<T extends { fecha: string | null }>(
+  proximas: T[],
+  resumen: T | null,
+  hoy: string
+): number {
+  return proximas.length + (resumen?.fecha === hoy ? 1 : 0)
+}

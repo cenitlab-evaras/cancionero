@@ -8,6 +8,7 @@ import { lecturasDeMisa } from '@/lib/datos/lecturas'
 import { sugerenciasDeMisa } from '@/lib/datos/sugerencias'
 import { hoyISO } from '@/lib/datos/historial'
 import { agruparMisas, misaDeInicio } from '@/lib/motores/agenda'
+import { misasPorDelante } from '@/lib/motores/inicio'
 import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import MiMisa from './mi-misa'
@@ -57,7 +58,7 @@ export default async function Hoy() {
   const resumen = misaDeInicio(misas, hoy)
   const misa = resumen ? await obtenerMisa(resumen.id) : null
 
-  const porDelante = agenda.proximas.length
+  const porDelante = misasPorDelante(agenda.proximas, resumen, hoy)
   // `agruparMisas` cuenta la de hoy como ocurrida (el criterio del historial);
   // en la bandeja, «Ya celebradas» no la incluye.
   const pasadasEsteAnio = agenda.pasadas.filter(

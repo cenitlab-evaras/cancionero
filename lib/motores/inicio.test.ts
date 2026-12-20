@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { paraRepasar, pendientesDelDirector, siguientesMisas } from './inicio'
+import { misasPorDelante, paraRepasar, pendientesDelDirector, siguientesMisas } from './inicio'
 import type { Inscrito } from './inscripcion'
 
 /**
@@ -113,5 +113,13 @@ describe('paraRepasar', () => {
 
   test('sin partituras, nada', () => {
     expect(paraRepasar([fila('1', 'x')], new Set())).toEqual([])
+  })
+
+  test('misasPorDelante cuenta la misa de hoy aunque no esté en proximas', () => {
+    const hoy = '2026-12-20'
+    expect(misasPorDelante([], misa('hoy', hoy), hoy)).toBe(1)
+    expect(misasPorDelante([misa('futura', '2026-12-27')], misa('futura', '2026-12-27'), hoy)).toBe(1)
+    expect(misasPorDelante([misa('futura', '2026-12-27')], misa('hoy', hoy), hoy)).toBe(2)
+    expect(misasPorDelante([], null, hoy)).toBe(0)
   })
 })

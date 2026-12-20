@@ -156,10 +156,13 @@ export default async function PerfilPage() {
           {puedeEditarFicha && (
             <FilaEnlace href="/mi-perfil/ficha" icono={<IconoPerfil />} texto="Mi ficha" />
           )}
+          {esMiembro && coro && puede(sesion.sujeto, 'ver_repertorio') && (
+            <FilaEnlace href="/herramientas" icono={<IconoMezcla />} texto="Herramientas" />
+          )}
           {coro && sesion.coros.length > 1 && (
             <FilaEnlace href="/coros" icono={<IconoCambiar />} texto="Cambiar de coro" />
           )}
-          {sesion.sujeto.rol === 'admin' && !coro && puede(sesion.sujeto, 'aprobar_perfil') && (
+          {sesion.sujeto.rol === 'admin' && puede(sesion.sujeto, 'aprobar_perfil') && (
             <FilaEnlace
               href="/admin/perfiles"
               icono={<IconoAdmin />}

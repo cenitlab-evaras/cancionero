@@ -78,9 +78,10 @@ export default async function MasPage() {
   // la URL sigue siendo válida: lo cotidiano, sin la profundidad del director.
   if (s.rolLocal === 'miembro') {
     const filas: Fila[] = [
-      ...(puede(s, 'ver_repertorio') ? [favoritas] : []),
+      ...(puede(s, 'ver_repertorio') ? [favoritas, herramientas] : []),
       perfil,
       ...(sesion.coros.length > 1 ? [tusCoros] : []),
+      ...(puede(s, 'aprobar_perfil') ? [cuentas] : []),
     ]
     return (
       <Marco sesion={sesion}>
