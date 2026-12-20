@@ -74,6 +74,11 @@ create table public.solicitud (
 -- La bandeja: pendientes primero, las más nuevas arriba.
 create index solicitud_estado_idx on public.solicitud (estado, created_at desc);
 
+-- Una conversación deja a lo sumo una solicitud (dos mensajes simultáneos no la duplican).
+create unique index solicitud_conversacion_unica
+  on public.solicitud (conversacion_id)
+  where conversacion_id is not null;
+
 -- RLS activa en la misma migración que crea las tablas (regla del producto).
 alter table public.origen_qr             enable row level security;
 alter table public.bot_conversacion      enable row level security;

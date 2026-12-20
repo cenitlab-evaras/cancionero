@@ -36,6 +36,7 @@ export type AvisoDueno = {
   rol: string
   coro: string
   ciudad: string
+  integrantes: string
   origen: string
   enlace: string
 }
@@ -60,9 +61,19 @@ type FilaConversacion = {
   reintentos: number
   nombre_perfil: string | null
   ultimo_id_externo: string | null
+  updated_at: string
 }
 
-const COLUMNAS_CONV = 'id, telefono, origen_codigo, respuestas, paso, reintentos, nombre_perfil, ultimo_id_externo'
+const COLUMNAS_CONV =
+  'id, telefono, origen_codigo, respuestas, paso, reintentos, nombre_perfil, ultimo_id_externo, updated_at'
+
+/** Días sin actividad tras los que una conversación cuenta como abandonada (igual que el desvío de crm-mj). */
+export const DIAS_INACTIVIDAD = 7
+const MS_INACTIVIDAD = DIAS_INACTIVIDAD * 24 * 60 * 60 * 1000
+
+function dormida(conv: FilaConversacion, ahora: Date): boolean {
+  return ahora.getTime() - new Date(conv.updated_at).getTime() > MS_INACTIVIDAD
+}
 
 /** Choque entre dos mensajes simultáneos: se vuelve a leer y a intentar. */
 class Carrera extends Error {}
@@ -101,6 +112,18 @@ async function procesarUnaVez(db: SupabaseClient, m: Entrada, ctx: Ctx): Promise
   if (!conv) {
     if (await yaTieneSolicitud(db, m.telefono)) return { responder: [GUION.yaTenemos] }
     return iniciar(db, m, ctx, esTexto ? texto : '')
+  }
+
+  // Conversación dormida (> 7 días) y vuelve a escanear un QR: se cierra sin
+  // solicitud y se empieza de cero. Sin código, se retoma donde quedó.
+  if (esTexto && extraerOrigen(texto) !== null && dormida(conv, ctx.ahora)) {
+    await guardar(db, conv, m, ctx, {
+      paso: conv.paso,
+      respuestas: conv.respuestas ?? {},
+      reintentos: conv.reintentos,
+      estado: 'terminada',
+    })
+    return iniciar(db, m, ctx, texto)
   }
 
   const origen = await origenActivo(db, conv.origen_codigo)
@@ -249,14 +272,8 @@ async function guardar(
 
 /** Crea la solicitud de la conversación, o devuelve la que ya existe. */
 async function crearSolicitud(db: SupabaseClient, conv: FilaConversacion, r: Respuestas): Promise<string> {
-  const { data: existente, error: errorLeer } = await db
-    .from('solicitud')
-    .select('id')
-    .eq('conversacion_id', conv.id)
-    .limit(1)
-    .maybeSingle()
-  if (errorLeer) throw new Error(`solicitud: ${errorLeer.message}`)
-  if (existente) return existente.id as string
+  const existente = await solicitudDe(db, conv.id)
+  if (existente) return existente
 
   // Las respuestas van crudas: un `revisar:<texto>` se guarda tal cual para
   // que el admin lo vea; «cómo llegó» queda en la conversación enlazada.
@@ -276,8 +293,26 @@ async function crearSolicitud(db: SupabaseClient, conv: FilaConversacion, r: Res
     })
     .select('id')
     .single()
-  if (error) throw new Error(`solicitud: ${error.message}`)
+  if (error) {
+    // Otro mensaje simultáneo la creó (índice único por conversación): se reutiliza.
+    if (error.code === VIOLACION_UNICA) {
+      const ganadora = await solicitudDe(db, conv.id)
+      if (ganadora) return ganadora
+    }
+    throw new Error(`solicitud: ${error.message}`)
+  }
   return data.id as string
+}
+
+async function solicitudDe(db: SupabaseClient, conversacionId: string): Promise<string | null> {
+  const { data, error } = await db
+    .from('solicitud')
+    .select('id')
+    .eq('conversacion_id', conversacionId)
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new Error(`solicitud: ${error.message}`)
+  return (data?.id as string | undefined) ?? null
 }
 
 /** Etiqueta legible de una respuesta de opciones; un `revisar:` muestra el texto crudo. */
@@ -293,6 +328,7 @@ function resumen(r: Respuestas, nombreOrigen: string | null, id: string, siteUrl
     rol: etiqueta('rol', r.rol) ?? 'sin rol',
     coro: r.coro_nombre ?? 'sin coro',
     ciudad: r.ciudad ?? 'sin ciudad',
+    integrantes: etiqueta('integrantes', r.integrantes) ?? 'sin dato',
     origen: nombreOrigen ?? etiqueta('como_llego', r.como_llego) ?? 'sin origen',
     enlace: `${siteUrl.replace(/\/+$/, '')}/admin/solicitudes/${id}`,
   }
