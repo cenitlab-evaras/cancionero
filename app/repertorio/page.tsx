@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
+import { mostrarSeleccionMultiple } from '@/lib/motores/repertorio-vista'
 import { repertorioPorMomento } from '@/lib/datos/repertorio'
 import { cantosConPartitura } from '@/lib/datos/partitura'
 import { repertorioConHistorial } from '@/lib/datos/historial'
@@ -58,7 +59,8 @@ function SegmentoVista({
     'tactil inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[12.5px] font-bold transition-colors'
   const activo = 'bg-acento text-sobre-acento'
   const inactivo = 'text-texto-tenue hover:text-texto'
-  const columnas = puedeEditar ? 'grid-cols-3' : 'grid-cols-2'
+  const mostrarSeleccion = mostrarSeleccionMultiple(puedeEditar, vista)
+  const columnas = mostrarSeleccion ? 'grid-cols-3' : 'grid-cols-2'
   return (
     <nav
       aria-label="Cómo ver las canciones"
@@ -78,7 +80,7 @@ function SegmentoVista({
       >
         Todas
       </Link>
-      {puedeEditar && (
+      {mostrarSeleccion && (
         <Link
           href={hrefConSeleccion(!modoSeleccion)}
           aria-current={modoSeleccion ? 'page' : undefined}
