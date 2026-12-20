@@ -85,7 +85,7 @@ export function preguntaDe(estado: EstadoBot, ctx: CtxPregunta): string {
   switch (estado.paso) {
     case 'confirmar_nombre':
       return listar(
-        `${GUION.saludo}\n\n${GUION.confirmarNombre.replace('{nombre}', ctx.nombrePerfil ?? '')}`,
+        `${GUION.saludo}\n\n${GUION.confirmarNombre.replace('{nombre}', () => ctx.nombrePerfil ?? '')}`,
         GUION.opciones.confirmar_nombre,
       )
     case 'nombre':
@@ -106,7 +106,11 @@ export function preguntaDe(estado: EstadoBot, ctx: CtxPregunta): string {
     case 'como_llego':
       return listar(GUION.comoLlego, GUION.opciones.como_llego)
     case 'fin':
-      return GUION.cierre.replace('{nombre}', respuestas.nombre ?? '').replace('{dueno}', ctx.nombreDueno)
+      // Reemplazo con función y en una pasada: el texto de la persona va
+      // literal (un `$&` o un `{dueno}` en su nombre no se interpretan).
+      return GUION.cierre.replace(/\{(nombre|dueno)\}/g, (_, clave: string) =>
+        clave === 'nombre' ? (respuestas.nombre ?? '') : ctx.nombreDueno,
+      )
   }
 }
 

@@ -18,6 +18,7 @@
     "db:seed": "node --env-file=.env.local supabase/seed/sembrar.ts",
     "db:borrar-semilla": "node --env-file=.env.local supabase/seed/borrar.ts",
     "verificar:rls": "node --env-file=.env.local supabase/seed/verificar-rls.ts",
+    "verificar:rls:local": "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:56321 node --env-file=.env.development.local supabase/seed/verificar-rls.ts",
     "importar:cancionero": "node --env-file=.env.local supabase/importar/cancionero.ts",
     "importar:archivo": "node --env-file=.env.local supabase/importar/desde-archivo.ts",
     "importar:partitura": "node --env-file=.env.local supabase/importar/partitura.ts"
@@ -29,7 +30,6 @@
     "@soundtouchjs/audio-worklet": "2.1.1",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.111.0",
-    "@types/qrcode": "^1.5.6",
     "cheerio": "^1.0.0",
     "next": "^16.2.12",
     "qrcode": "^1.5.4",
@@ -41,6 +41,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

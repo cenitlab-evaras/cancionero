@@ -18,6 +18,7 @@ import { z } from 'zod'
 import { GUION } from './guion'
 import { avanzar, estadoInicial, preguntaDe, type Campo, type EstadoBot, type Respuestas } from '../motores/bot-perfil'
 import { extraerOrigen } from '../motores/bot-enlace'
+import { parametroPlantilla } from '../motores/parametro-plantilla'
 
 export const EntradaBot = z.object({
   /** E.164 sin `+`, tal como llega de Meta. */
@@ -110,7 +111,9 @@ async function procesarUnaVez(db: SupabaseClient, m: Entrada, ctx: Ctx): Promise
   const conv = await conversacionEnCurso(db, m.telefono)
 
   if (!conv) {
-    if (await yaTieneSolicitud(db, m.telefono)) return { responder: [GUION.yaTenemos] }
+    // `terminado` también acá: crm-mj vuelve a cerrar el desvío con su gracia
+    // de 24 h, igual que al terminar el guion.
+    if (await yaTieneSolicitud(db, m.telefono)) return { responder: [GUION.yaTenemos], terminado: true }
     return iniciar(db, m, ctx, esTexto ? texto : '')
   }
 
@@ -322,14 +325,17 @@ function etiqueta(campo: Campo & keyof typeof GUION.opciones, valor: string | un
   return GUION.opciones[campo].find((o) => o.valor === valor)?.etiqueta ?? valor
 }
 
-function resumen(r: Respuestas, nombreOrigen: string | null, id: string, siteUrl: string): AvisoDueno {
+export function resumen(r: Respuestas, nombreOrigen: string | null, id: string, siteUrl: string): AvisoDueno {
+  // Cada campo va limpio y acotado: Meta rechaza parámetros con saltos de
+  // línea, tabs o muchos espacios. El enlace solo se limpia (cortarlo lo rompe).
+  const p = parametroPlantilla
   return {
-    nombre: r.nombre ?? 'Sin nombre',
-    rol: etiqueta('rol', r.rol) ?? 'sin rol',
-    coro: r.coro_nombre ?? 'sin coro',
-    ciudad: r.ciudad ?? 'sin ciudad',
-    integrantes: etiqueta('integrantes', r.integrantes) ?? 'sin dato',
-    origen: nombreOrigen ?? etiqueta('como_llego', r.como_llego) ?? 'sin origen',
-    enlace: `${siteUrl.replace(/\/+$/, '')}/admin/solicitudes/${id}`,
+    nombre: p(r.nombre ?? '') || 'Sin nombre',
+    rol: p(etiqueta('rol', r.rol) ?? '') || 'sin rol',
+    coro: p(r.coro_nombre ?? '') || 'sin coro',
+    ciudad: p(r.ciudad ?? '') || 'sin ciudad',
+    integrantes: p(etiqueta('integrantes', r.integrantes) ?? '') || 'sin dato',
+    origen: p(nombreOrigen ?? etiqueta('como_llego', r.como_llego) ?? '') || 'sin origen',
+    enlace: `${siteUrl.replace(/\/+$/, '')}/admin/solicitudes/${id}`.replace(/\s+/g, ''),
   }
 }

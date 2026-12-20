@@ -143,9 +143,12 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     publicar_partitura: true,
     exportar_audio: true,
     ver_trabajos: true,
-    // 2026-11-25 · El admin invita DIRECTORES por email. Invitar MIEMBROS es
-    // del coro: un admin suelto no, uno que además dirige el coro activo sí,
-    // por el vínculo y no por el rol global. Aceptar es de cualquiera.
+    // 2026-11-25 · El admin invita DIRECTORES por email. Invitar MIEMBROS desde
+    // la pantalla del coro es del coro: un admin suelto no, uno que además
+    // dirige el coro activo sí, por el vínculo y no por el rol global. Aceptar
+    // es de cualquiera. 2026-12-20 · El admin SÍ invita miembros a cualquier
+    // coro al resolver una solicitud del bot: eso va por `resolver_solicitud`
+    // (y la rama `miembro` + `es_admin()` de `invitacion_insert`), no por esta celda.
     invitar_director: true,
     invitar_miembro: 'solo_director',
     aceptar_invitacion: true,

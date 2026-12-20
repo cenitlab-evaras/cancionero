@@ -186,3 +186,15 @@ describe('bot-perfil · guion', () => {
     expect(inicial).toEqual(copia)
   })
 })
+
+describe('texto de la persona en las plantillas del guion', () => {
+  test('un nombre con `$&` o `{dueno}` se muestra literal', () => {
+    const ctx = { nombrePerfil: 'Ana $&', nombreDueno: DUENO }
+    expect(preguntaDe(estadoInicial({ nombrePerfil: 'Ana $&', origen: null }), ctx)).toContain('¿Te llamo Ana $&?')
+
+    const fin: EstadoBot = { paso: 'fin', respuestas: { nombre: 'Ana $& {dueno}' }, reintentos: 0 }
+    const cierre = preguntaDe(fin, ctx)
+    expect(cierre).toContain('¡Gracias, Ana $& {dueno}!')
+    expect(cierre).toContain(`Ya le avisé a ${DUENO};`)
+  })
+})

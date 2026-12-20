@@ -1,3 +1,4 @@
+import 'server-only'
 import { createClient as createSupabaseClient } from '@supabase/supabase-js'
 
 /**
@@ -7,11 +8,15 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
  * - El script de semilla, que crea los usuarios de Auth y carga el repertorio
  *   antes de que exista nadie que pueda hacerlo con permisos.
  * - La action de invitar (`app/invitaciones/acciones.ts`), que necesita
- *   `auth.admin.inviteUserByEmail`. Es la única excepción aprobada: corre solo
+ *   `auth.admin.inviteUserByEmail`. Excepción aprobada: corre solo
  *   en el servidor, nunca en el cliente, y recién después de validar la
  *   capacidad y el coro (docs/superpowers/specs/2026-11-25-invitaciones-design.md §6).
+ * - El endpoint del bot de WhatsApp (`app/api/bot/whatsapp/route.ts` →
+ *   `lib/bot/procesar.ts`), que no tiene sesión: escribe recién después de
+ *   validar la firma HMAC de crm-mj
+ *   (docs/superpowers/specs/2026-12-20-qr-bot-solicitudes-design.md §3).
  *
- * Fuera de esos dos casos, NUNCA para una operación de usuario. Si te
+ * Fuera de esos casos, NUNCA para una operación de usuario. Si te
  * descubrís usándolo para que algo "ande", lo que falta es una política
  * (PRD §8.3).
  *

@@ -8,6 +8,10 @@
 -- Los teléfonos se guardan en E.164 sin `+`, tal como llegan de Meta.
 -- =============================================================================
 
+-- Todo o nada: si algo falla a mitad, no queda `invitacion_insert` borrada sin
+-- su reemplazo (ni tablas a medias).
+begin;
+
 -- Origen del QR: cada código identifica DÓNDE se escaneó (una parroquia, un
 -- evento). El código viaja en el mensaje que abre el bot.
 create table public.origen_qr (
@@ -126,3 +130,5 @@ create policy invitacion_insert on public.invitacion
       )
     )
   );
+
+commit;
