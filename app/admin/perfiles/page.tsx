@@ -4,6 +4,8 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { corosDeLaInstalacion, perfilesConVinculo } from '@/lib/datos/gobierno'
 import { invitacionesPendientes } from '@/lib/datos/invitaciones'
+import { contarPendientes } from '@/lib/datos/solicitudes'
+import { IconoSeguir } from '@/app/componentes/iconos'
 import Cabecera from '@/app/componentes/cabecera'
 import PanelAdmin from './panel'
 
@@ -47,10 +49,12 @@ export default async function AdminPerfilesPage() {
   // todos los perfiles, pertenezcan donde pertenezcan. Las invitaciones van con
   // `null` a propósito: el admin ve todas las pendientes, no las de su coro
   // activo (la RLS recorta igual).
-  const [perfiles, coros, invitaciones] = await Promise.all([
+  const verSolicitudes = puede(sesion.sujeto, 'resolver_solicitud')
+  const [perfiles, coros, invitaciones, solicitudes] = await Promise.all([
     perfilesConVinculo(sesion.coroActivo?.id ?? '00000000-0000-0000-0000-000000000000'),
     corosDeLaInstalacion(),
     invitacionesPendientes(null),
+    verSolicitudes ? contarPendientes() : Promise.resolve(0),
   ])
 
   return (
@@ -64,6 +68,28 @@ export default async function AdminPerfilesPage() {
         <p className="mt-2 max-w-prose text-sm text-texto-tenue">
           Quién entra, con qué rol y a qué coro pertenece.
         </p>
+
+        {/* Las solicitudes del bot (2026-12-20): la puerta a la bandeja, con
+            cuántas esperan. */}
+        {verSolicitudes && (
+          <Link
+            href="/admin/solicitudes"
+            className="tactil mt-5 flex min-h-14 items-center gap-3 rounded-[18px] border border-borde bg-superficie px-4 py-2 hover:bg-superficie-alta"
+          >
+            <span className="min-w-0 flex-1 font-semibold">
+              Solicitudes
+              <span className="font-normal text-texto-tenue">
+                {' · '}
+                {solicitudes === 0
+                  ? 'ninguna esperando'
+                  : solicitudes === 1
+                    ? '1 esperando'
+                    : `${solicitudes} esperando`}
+              </span>
+            </span>
+            <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
+          </Link>
+        )}
 
         <PanelAdmin
           perfiles={perfiles}

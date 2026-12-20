@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
+import { contarPendientes } from '@/lib/datos/solicitudes'
 import Cabecera from '@/app/componentes/cabecera'
 import BotonSalir from '@/app/componentes/boton-salir'
 import Opciones, { type Fila } from './opciones'
@@ -15,6 +16,7 @@ import {
   IconoPerfil,
   IconoSugerencias,
   IconoUsuarios,
+  IconoLista,
 } from '@/app/componentes/iconos'
 
 export const metadata = { title: 'Más · Cancionero' }
@@ -60,13 +62,25 @@ export default async function MasPage() {
     icono: <IconoUsuarios />,
   }
 
+  // Las solicitudes del bot (2026-12-20), con cuántas esperan: solo el admin.
+  const solicitudes: Fila[] = []
+  if (puede(s, 'resolver_solicitud')) {
+    const n = await contarPendientes()
+    solicitudes.push({
+      href: '/admin/solicitudes',
+      texto: 'Solicitudes',
+      icono: <IconoLista />,
+      detalle: n === 0 ? undefined : n === 1 ? '1 esperando' : `${n} esperando`,
+    })
+  }
+
   // Sin coro no hay superficie de coro: el admin suelto ve Mi perfil (su casa
   // —Cuentas y coros— ya vive en la barra); un usuario sin coro ve lo mismo.
   if (!conCoro) {
     return (
       <Marco sesion={sesion}>
         <Opciones
-          filas={[perfil]}
+          filas={[...solicitudes, perfil]}
           salir={<BotonSalir />}
           arriba={<Correo email={sesion.email} />}
         />
@@ -82,6 +96,7 @@ export default async function MasPage() {
       perfil,
       ...(sesion.coros.length > 1 ? [tusCoros] : []),
       ...(puede(s, 'aprobar_perfil') ? [cuentas] : []),
+      ...solicitudes,
     ]
     return (
       <Marco sesion={sesion}>
@@ -101,6 +116,7 @@ export default async function MasPage() {
     perfil,
     herramientas,
     ...(puede(s, 'aprobar_perfil') ? [cuentas] : []),
+    ...solicitudes,
   ]
 
   return (

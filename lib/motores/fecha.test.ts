@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { ZONA_DEL_CORO, cuantoFalta, fechaEnZona, fechaLarga, moverDia, partesDeFecha } from './fecha'
+import { ZONA_DEL_CORO, cuantoFalta, haceCuanto, fechaEnZona, fechaLarga, moverDia, partesDeFecha } from './fecha'
 
 /**
  * Qué día es "hoy" para el coro — el pendiente que §17.1-octies dejó declarado
@@ -114,5 +114,32 @@ describe('moverDia', () => {
 
   test('sin fecha no inventa una', () => {
     expect(moverDia('', 1)).toBe('')
+  })
+})
+
+describe('haceCuanto', () => {
+  const ahora = new Date('2026-12-20T15:00:00Z')
+  const antes = (ms: number) => new Date(ahora.getTime() - ms).toISOString()
+  const MIN = 60_000
+  const HORA = 60 * MIN
+  const DIA = 24 * HORA
+
+  test('menos de un minuto (o un reloj adelantado) es «hace un momento»', () => {
+    expect(haceCuanto(antes(30_000), ahora)).toBe('hace un momento')
+    expect(haceCuanto(antes(-5 * MIN), ahora)).toBe('hace un momento')
+  })
+
+  test('minutos, horas y días, redondeando hacia abajo', () => {
+    expect(haceCuanto(antes(MIN), ahora)).toBe('hace 1 min')
+    expect(haceCuanto(antes(59 * MIN + 59_000), ahora)).toBe('hace 59 min')
+    expect(haceCuanto(antes(HORA), ahora)).toBe('hace 1 h')
+    expect(haceCuanto(antes(23 * HORA + 59 * MIN), ahora)).toBe('hace 23 h')
+    expect(haceCuanto(antes(DIA), ahora)).toBe('hace 1 día')
+    expect(haceCuanto(antes(29 * DIA), ahora)).toBe('hace 29 días')
+  })
+
+  test('desde los 30 días, en meses', () => {
+    expect(haceCuanto(antes(30 * DIA), ahora)).toBe('hace 1 mes')
+    expect(haceCuanto(antes(95 * DIA), ahora)).toBe('hace 3 meses')
   })
 })

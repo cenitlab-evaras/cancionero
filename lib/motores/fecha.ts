@@ -99,3 +99,20 @@ export function moverDia(iso: string, dias: number): string {
   dia.setUTCDate(dia.getUTCDate() + dias)
   return dia.toISOString().slice(0, 10)
 }
+
+/**
+ * «hace 5 min», «hace 3 h», «hace 2 días»: cuánto lleva esperando algo (la
+ * bandeja de solicitudes, 2026-12-20). `ahora` entra por parámetro; un instante
+ * en el futuro (relojes desfasados) se lee como «hace un momento».
+ */
+export function haceCuanto(iso: string, ahora: Date): string {
+  const minutos = Math.floor((ahora.getTime() - new Date(iso).getTime()) / 60_000)
+  if (minutos < 1) return 'hace un momento'
+  if (minutos < 60) return `hace ${minutos} min`
+  const horas = Math.floor(minutos / 60)
+  if (horas < 24) return `hace ${horas} h`
+  const dias = Math.floor(horas / 24)
+  if (dias < 30) return dias === 1 ? 'hace 1 día' : `hace ${dias} días`
+  const meses = Math.floor(dias / 30)
+  return meses === 1 ? 'hace 1 mes' : `hace ${meses} meses`
+}

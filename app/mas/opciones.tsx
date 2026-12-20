@@ -7,6 +7,8 @@ export type Fila = {
   href: string
   texto: string
   icono: ReactNode
+  /** Un dato corto a la derecha, en tenue: «3 esperando». */
+  detalle?: string
 }
 
 export type Seccion = { titulo: string; filas: Fila[] }
@@ -53,6 +55,7 @@ export default function Opciones({
           >
             <span className="text-texto-tenue">{f.icono}</span>
             <span className="min-w-0 flex-1 truncate">{f.texto}</span>
+            {f.detalle && <span className="shrink-0 text-sm text-texto-tenue">{f.detalle}</span>}
             <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
           </Link>
         </li>
@@ -95,6 +98,7 @@ export default function Opciones({
               >
                 <span className="text-texto-tenue">{f.icono}</span>
                 <span className="min-w-0 flex-1 truncate">{f.texto}</span>
+                {f.detalle && <span className="shrink-0 text-sm text-texto-tenue">{f.detalle}</span>}
                 <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
               </Link>
             </li>
