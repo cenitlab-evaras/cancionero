@@ -82,6 +82,8 @@ export const CAPACIDADES = [
   'invitar_director',
   'invitar_miembro',
   'aceptar_invitacion',
+  // 2026-12-20 · las solicitudes que llegan por el bot de WhatsApp.
+  'resolver_solicitud',
 ] as const
 export type Capacidad = (typeof CAPACIDADES)[number]
 
@@ -147,6 +149,9 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     invitar_director: true,
     invitar_miembro: 'solo_director',
     aceptar_invitacion: true,
+    // Aprobar, sumar o descartar una solicitud del bot es del admin. La RLS de
+    // `solicitud` y la rama `miembro` de `invitacion_insert` lo hacen cumplir.
+    resolver_solicitud: true,
   },
   usuario: {
     ver_coro: 'solo_vinculado',
@@ -209,6 +214,7 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     invitar_director: false,
     invitar_miembro: 'solo_director',
     aceptar_invitacion: true,
+    resolver_solicitud: false,
   },
   externo: {
     ver_coro: false,
@@ -247,6 +253,7 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     invitar_director: false,
     invitar_miembro: false,
     aceptar_invitacion: true,
+    resolver_solicitud: false,
   },
 }
 

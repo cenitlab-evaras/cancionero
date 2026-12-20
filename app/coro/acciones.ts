@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede, type Capacidad } from '@/lib/permisos'
 import { puedeCambiarRol } from '@/lib/motores/gobierno'
+import { insertarCoro } from '@/lib/coro/crear'
 
 /**
  * Gobierno del coro y de la instalación (H7).
@@ -202,17 +203,8 @@ export async function crearCoro(raw: unknown): Promise<Resultado> {
   }
 
   const supabase = await createClient()
-  const { error } = await supabase
-    .from('coros')
-    .insert({ nombre: datos.data.nombre, parroquia: datos.data.parroquia || null })
-
-  if (error) {
-    const repetido = error.code === '23505'
-    return {
-      ok: false,
-      error: repetido ? 'Ya existe un coro con ese nombre.' : 'No pudimos crear el coro.',
-    }
-  }
+  const creado = await insertarCoro(supabase, datos.data)
+  if (!creado.ok) return creado
 
   revalidatePath('/admin/perfiles')
   revalidatePath('/coros')

@@ -3,11 +3,11 @@
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede, type Sujeto } from '@/lib/permisos'
 import { normalizarEmail, vencimientoDesde } from '@/lib/motores/invitacion'
 import { hashToken, tokenCrudo } from '@/lib/invitacion/token'
+import { crearInvitacion, enlaceDeInvitacion, enviarLink } from '@/lib/invitacion/crear'
 
 /**
  * El alta por invitación — docs/superpowers/specs/2026-11-25-invitaciones-design.md.
@@ -18,8 +18,8 @@ import { hashToken, tokenCrudo } from '@/lib/invitacion/token'
  * mudo; no reemplaza a la política.
  *
  * LA ÚNICA EXCEPCIÓN AL CLIENTE ADMIN (aprobada en el diseño): `enviarLink`
- * usa `createAdminClient()` porque `auth.admin.inviteUserByEmail` no tiene otra
- * puerta. Nunca corre en el cliente, nunca toca tablas —la fila de `invitacion`
+ * (en `lib/invitacion/crear.ts`) usa `createAdminClient()` porque
+ * `auth.admin.inviteUserByEmail` no tiene otra puerta. Nunca corre en el cliente, nunca toca tablas —la fila de `invitacion`
  * la escribe la sesión del que invita— y solo se alcanza después de validar la
  * capacidad y el coro.
  */
@@ -41,61 +41,10 @@ const InvitarMiembro = z.object({ email: Correo })
 
 const Id = z.string().uuid()
 
-/** El link vuelve a la app con el token crudo; sin `SITE_URL` no hay link válido. */
-function enlaceDeInvitacion(token: string): string | null {
-  const base = process.env.SITE_URL?.trim()
-  if (!base) return null
-  return `${base.replace(/\/+$/, '')}/auth/confirm?inv=${encodeURIComponent(token)}`
-}
-
-/**
- * Manda el link de invitación.
- *
- * Cuenta nueva: `inviteUserByEmail`. Cuenta existente (ese primer intento
- * falla): link mágico, que inicia sesión sin crear un segundo perfil.
- *
- * Un fallo NO borra la invitación: la fila queda pendiente para «Reenviar»,
- * que es justo lo que el diseño pide cuando el SMTP está caído.
- */
-async function enviarLink(email: string, redirectTo: string): Promise<Resultado> {
-  let admin
-  try {
-    admin = createAdminClient()
-  } catch {
-    return { ok: false, error: 'El envío de correos no está configurado en el servidor.' }
-  }
-
-  const invitacion = await admin.auth.admin.inviteUserByEmail(email, { redirectTo })
-  if (!invitacion.error) return { ok: true }
-
-  const magico = await admin.auth.signInWithOtp({
-    email,
-    options: { shouldCreateUser: false, emailRedirectTo: redirectTo },
-  })
-  if (!magico.error) return { ok: true }
-
-  return {
-    ok: false,
-    error:
-      'No pudimos enviar el correo de invitación. La invitación quedó pendiente: reintenta con «Reenviar».',
-  }
-}
-
 /** Las dos pantallas que listan pendientes se refrescan tras cualquier cambio. */
 function refrescarListas() {
   revalidatePath('/admin/perfiles')
   revalidatePath('/coro/miembros')
-}
-
-/** El mensaje exacto para los errores que la RLS deja llegar del insert. */
-function errorDeInsercion(error: { code?: string | null }): string {
-  if (error.code === '23505') {
-    return 'Ya hay una invitación pendiente para ese correo en ese coro.'
-  }
-  if (error.code === '23503') {
-    return 'Ese coro ya no existe o no puedes invitarlo.'
-  }
-  return 'No pudimos crear la invitación.'
 }
 
 /** Admin y director comparten reenviar/revocar; el miembro no llega hasta acá. */
@@ -117,26 +66,16 @@ export async function invitarDirector(raw: unknown): Promise<Resultado> {
     return { ok: false, error: 'Invitar directores es trabajo de un administrador.' }
   }
 
-  const email = normalizarEmail(datos.data.email)
-  const token = tokenCrudo()
-  const redirectTo = enlaceDeInvitacion(token)
-  if (!redirectTo) return { ok: false, error: 'Falta configurar SITE_URL en el servidor.' }
-
   const supabase = await createClient()
-  const { error } = await supabase.from('invitacion').insert({
-    email,
-    coro_id: datos.data.coroId,
-    rol_local: 'director',
-    token_hash: hashToken(token),
-    creada_por: sesion.usuarioId,
-    expira_en: vencimientoDesde(new Date()),
+  const res = await crearInvitacion(supabase, {
+    email: datos.data.email,
+    coroId: datos.data.coroId,
+    rolLocal: 'director',
+    creadaPor: sesion.usuarioId,
   })
-
-  if (error) return { ok: false, error: errorDeInsercion(error) }
-
-  const envio = await enviarLink(email, redirectTo)
+  if (!res.ok) return res
   refrescarListas()
-  return envio.ok ? { ok: true } : envio
+  return res.envioError ? { ok: false, error: res.envioError } : { ok: true }
 }
 
 export async function invitarMiembro(raw: unknown): Promise<Resultado> {
@@ -156,26 +95,16 @@ export async function invitarMiembro(raw: unknown): Promise<Resultado> {
     return { ok: false, error: 'Solo el director de este coro puede invitar miembros.' }
   }
 
-  const email = normalizarEmail(datos.data.email)
-  const token = tokenCrudo()
-  const redirectTo = enlaceDeInvitacion(token)
-  if (!redirectTo) return { ok: false, error: 'Falta configurar SITE_URL en el servidor.' }
-
   const supabase = await createClient()
-  const { error } = await supabase.from('invitacion').insert({
-    email,
-    coro_id: coro.id,
-    rol_local: 'miembro',
-    token_hash: hashToken(token),
-    creada_por: sesion.usuarioId,
-    expira_en: vencimientoDesde(new Date()),
+  const res = await crearInvitacion(supabase, {
+    email: datos.data.email,
+    coroId: coro.id,
+    rolLocal: 'miembro',
+    creadaPor: sesion.usuarioId,
   })
-
-  if (error) return { ok: false, error: errorDeInsercion(error) }
-
-  const envio = await enviarLink(email, redirectTo)
+  if (!res.ok) return res
   refrescarListas()
-  return envio.ok ? { ok: true } : envio
+  return res.envioError ? { ok: false, error: res.envioError } : { ok: true }
 }
 
 // --- Mantener una pendiente -----------------------------------------------------

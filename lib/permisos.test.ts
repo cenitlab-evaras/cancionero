@@ -136,6 +136,16 @@ describe('lectura del repertorio', () => {
   })
 })
 
+describe('solicitudes del bot', () => {
+  test('resolver_solicitud es solo del admin', () => {
+    expect(puede(admin, 'resolver_solicitud')).toBe(true)
+    expect(puede(director, 'resolver_solicitud')).toBe(false)
+    expect(puede(miembro, 'resolver_solicitud')).toBe(false)
+    expect(puede(sinVinculo, 'resolver_solicitud')).toBe(false)
+    expect(puede({ rol: 'externo', aprobado: true, rolLocal: null }, 'resolver_solicitud')).toBe(false)
+  })
+})
+
 describe('gobierno', () => {
   test('solo el admin crea coros y aprueba perfiles', () => {
     expect(puede(admin, 'crear_coro')).toBe(true)
