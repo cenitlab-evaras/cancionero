@@ -54,6 +54,13 @@ export default async function SolicitudesPage({
           Quienes escribieron al WhatsApp del Cancionero y esperan entrar.
         </p>
 
+        <Link
+          href="/admin/solicitudes/origenes"
+          className="tactil mt-2 -ml-1 inline-flex min-h-11 items-center px-1 text-sm text-acento underline underline-offset-2"
+        >
+          Orígenes del QR
+        </Link>
+
         <Pestanas vista={vista} pendientes={pendientes} />
 
         {filas.length === 0 ? (
