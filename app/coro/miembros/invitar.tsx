@@ -39,40 +39,43 @@ export default function Invitar() {
   return (
     <section className="mt-6">
       <TituloSeccion>Invitar al coro</TituloSeccion>
-      <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-        Le llega un correo con un enlace para entrar y quedar como miembro del coro.
-      </p>
 
-      <form onSubmit={enviar} className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="correo@ejemplo.cl"
-          aria-label="Correo de la persona a invitar"
-          autoComplete="email"
-          disabled={pendiente}
-          className="tactil min-w-0 flex-1 rounded-lg border border-borde-fuerte bg-superficie px-3 text-base placeholder:text-texto-tenue focus:border-acento disabled:opacity-60"
-        />
-        <button
-          type="submit"
-          disabled={pendiente || email.trim() === ''}
-          className={clasesBotonIcono('lleno', 'px-4 text-sm')}
-        >
-          Invitar al coro
-        </button>
-      </form>
+      <div className="mt-2 rounded-[18px] border border-borde bg-superficie p-4">
+        <form onSubmit={enviar} className="flex flex-col gap-2">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="correo@ejemplo.cl"
+            aria-label="Correo de la persona a invitar"
+            autoComplete="email"
+            disabled={pendiente}
+            className="tactil min-w-0 flex-1 rounded-[14px] border border-borde-fuerte bg-superficie px-3.5 text-base placeholder:text-texto-tenue focus:border-acento disabled:opacity-60"
+          />
+          <button
+            type="submit"
+            disabled={pendiente || email.trim() === ''}
+            className={clasesBotonIcono('lleno', 'min-h-12 w-full text-[15px]')}
+          >
+            Invitar miembro
+          </button>
+        </form>
 
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-peligro">
-          {error}
+        <p className="mt-2 max-w-prose text-[12.5px] leading-relaxed text-texto-tenue">
+          Le llega un correo con un enlace para entrar y quedar como miembro del coro.
         </p>
-      )}
-      {enviada && (
-        <p role="status" className="mt-2 text-sm text-texto-tenue">
-          Invitación enviada.
-        </p>
-      )}
+
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-peligro">
+            {error}
+          </p>
+        )}
+        {enviada && (
+          <p role="status" className="mt-2 text-sm text-texto-tenue">
+            Invitación enviada.
+          </p>
+        )}
+      </div>
     </section>
   )
 }

@@ -5,9 +5,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { HERRAMIENTAS, type Herramienta } from '@/lib/motores/herramientas'
-import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
-import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import {
   IconoAcordesLatinos,
@@ -55,27 +53,13 @@ export default async function HerramientasPage() {
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
-  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
-  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
-  const superficie = 'herramientas' as const
-  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
-    return (
-      <PantallaNivel
-        sesion={sesion}
-        minimo={nivelMinimo(superficie, rolLocal)}
-        volverHref="/"
-        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
-      />
-    )
-  }
-
   const { herramientas } = await preferenciasDelPerfil()
   const cargaCantos = !!sesion.coroActivo && puede(sesion.sujeto, 'editar_canto')
 
   return (
     <>
       <Cabecera sesion={sesion} buscador={false} />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
+      <main className="mx-auto w-full max-w-2xl px-5 pt-3 pb-10">
         <h1 className="titulo-pantalla leading-tight">Herramientas</h1>
         <p className="mt-1 max-w-prose text-sm text-texto-tenue">
           Se prenden y se apagan para ti; lo que ven los demás no cambia.

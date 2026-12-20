@@ -27,6 +27,8 @@ export type DatosFila = {
   veces: number  /** 0–100: `veces` contra la canción más cantada del coro. */
   intensidad: number
   autor: string | null
+  /** La tonalidad original, para la meta de la fila (Escenario, 2026-12-18). */
+  tono: string | null
 }
 
 export default function FilaCanto({
@@ -71,8 +73,16 @@ export default function FilaCanto({
           className="tactil group -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2.5 hover:bg-superficie"
         >
           <span className="min-w-0 flex-1">
-            <span className="block truncate">{canto.titulo}</span>
-            {canto.autor && <span className="block truncate text-sm text-texto-tenue">{canto.autor}</span>}
+            <span className="block truncate text-[16px] leading-tight font-semibold">{canto.titulo}</span>
+            {(canto.tono || canto.autor) && (
+              <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-texto-tenue">
+                {canto.tono && (
+                  <span className="font-cifrado text-[13px] font-bold text-acorde">{canto.tono}</span>
+                )}
+                {canto.tono && canto.autor && <span aria-hidden>·</span>}
+                {canto.autor && <span className="truncate">{canto.autor}</span>}
+              </span>
+            )}
             {/* La regleta: cuánto se cantó, contra la más cantada del coro.
                 Solo en las que tienen historia: una vía vacía en cada fila
                 sería una raya más, no un dato. */}

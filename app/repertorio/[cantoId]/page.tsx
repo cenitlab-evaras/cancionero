@@ -5,7 +5,6 @@ import { puede } from '@/lib/permisos'
 import { obtenerCanto, obtenerTransposicion, preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { historialDelCanto, hoyISO } from '@/lib/datos/historial'
 import { historialDeCanto } from '@/lib/motores/historial'
-import { cabeceraEscenario } from '@/lib/motores/navegacion'
 import { misSugerencias } from '@/lib/datos/sugerencias'
 import { contarVersiones } from '@/lib/datos/versiones'
 import { misasDelCoro } from '@/lib/datos/misas'
@@ -20,10 +19,9 @@ import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
-import { nivelDeLectura, textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
+import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
-import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import ConmutadorTema from '@/app/componentes/conmutador-tema'
@@ -89,10 +87,10 @@ export default async function CantoPage({
   // H19-A · sólo se cuenta si esta persona puede abrir el historial.
   const puedeVerVersiones = puede(sesion.sujeto, 'ver_versiones_canto')
   const coroId = sesion.coroActivo?.id ?? ''
-  // Historial, versiones y sugerencias solo se usan en Alta: en Media y Fácil
-  // no se consultan (2026-12-05). El nivel es presentación; esto es solo no
-  // hacer trabajo de lectura que la pantalla no dibuja.
-  const alta = sesion.nivel === 'alta'
+  // Historial, versiones y sugerencias solo se usan para la gestión del
+  // director/admin: el miembro lee limpio (2026-12-18). El nivel se retiró de
+  // la presentación; lo que se ofrece lo decide el rol y `puede()`.
+  const gestion = sesion.sujeto.rolLocal === 'director' || sesion.sujeto.rol === 'admin'
 
   const [canto, transposicion, perfil, historial, mias, misas, versiones, partitura] = await Promise.all([
     obtenerCanto(cantoId),
@@ -101,13 +99,13 @@ export default async function CantoPage({
     // del canto: por eso no llevan `cantoId`.
     preferenciasDelPerfil(),
     // H13 · Cero tablas nuevas: esto lee las misas que armó H6.
-    alta
+    gestion
       ? historialDelCanto(coroId, cantoId)
       : Promise.resolve(historialDeCanto([], hoyISO())),
-    alta && puedeSugerir ? misSugerencias(coroId) : Promise.resolve([]),
-    alta && puedeSugerir ? misasDelCoro(coroId) : Promise.resolve([]),
+    puedeSugerir ? misSugerencias(coroId) : Promise.resolve([]),
+    puedeSugerir ? misasDelCoro(coroId) : Promise.resolve([]),
     // H19-A · cuántas veces se corrigió el cifrado. Se calcula al leer.
-    alta && puedeVerVersiones ? contarVersiones(cantoId) : Promise.resolve(0),
+    gestion && puedeVerVersiones ? contarVersiones(cantoId) : Promise.resolve(0),
     // H23 · la pestaña «Ensayar» existe solo si hay partitura que ver.
     puede(sesion.sujeto, 'ensayar_canto') ? partituraPublicada(cantoId) : Promise.resolve(null),
   ])
@@ -123,11 +121,7 @@ export default async function CantoPage({
   if (!canto) {
     return (
       <>
-        {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
-          <CabeceraEscenario sesion={sesion} />
-        ) : (
-          <Cabecera sesion={sesion} />
-        )}
+        <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-4 py-10">
           <h1 className="text-lg font-semibold text-peligro">No tienes acceso a este canto</h1>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">
@@ -149,7 +143,7 @@ export default async function CantoPage({
     string,
     { tipo: TipoDeLectura; referencia: string; texto: string }[]
   > = {}
-  if (alta && puedeSugerir) {
+  if (puedeSugerir) {
     const mapa = await lecturasDeVariasMis(misasProximas.map((m) => m.id)).catch(
       () => new Map<string, LecturaGuardada[]>(),
     )
@@ -161,15 +155,14 @@ export default async function CantoPage({
   // El cifrado guardado no cambia nunca: la transposición se aplica ACÁ, al
   // leer, sobre los semitonos de la preferencia (PRD decisión 10).
   //
-  // El cifrado no depende de que la superficie sea Fácil: depende de la
-  // preferencia de la persona (2026-12-02). Quien eligió Tocar ve acordes y
-  // tono también en Fácil; quien eligió Leer no los ve en ninguna. Siguen
-  // apagándose en el MOTOR, no con CSS: sin acordes, no salen en el HTML.
+  // El cifrado no depende de ningún nivel: depende de la preferencia de la
+  // persona (2026-12-02). Quien eligió Tocar ve acordes y tono; quien eligió
+  // Leer no los ve. Siguen apagándose en el MOTOR, no con CSS: sin acordes, no
+  // salen en el HTML.
   // El tamaño, si la persona nunca tocó «Aa», arranca en Grande.
-  // Fase 2 Escenario (2026-12-16): para el MIEMBRO el portón `facil` queda
-  // apagado — en su lectura no hay niveles, lee y toca con todo el cifrado. El
-  // director y el admin conservan su nivel como hasta ahora.
-  const facil = sesion.sujeto.rolLocal === 'miembro' ? false : sesion.nivel === 'facil'
+  // Fase 3 Escenario (2026-12-18): el portón `facil` se retiró para TODOS — en
+  // la lectura no hay niveles, se lee y toca con todo el cifrado.
+  const facil = false
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
@@ -194,9 +187,10 @@ export default async function CantoPage({
   // Las «Herramientas» que prendió esta persona (2026-10-17). En Do-Re-Mi solo
   // cambia lo que se LEE: los diagramas y la transposición siguen en americano.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
-  // Una sola regla la comparte con la ejecución de la misa: Fácil apaga las
-  // herramientas, Media deja las de lectura y Alta conserva el marcado.
-  const herramientasLectura = herramientasDeLectura(herramientas, nivelDeLectura(sesion.sujeto, sesion.nivel))
+  // Fase 3 Escenario: sin portón por nivel, la lectura lleva todas las
+  // herramientas que la persona prendió; el marcado de quién canta sigue
+  // saliendo solo para quien puede editar (`herramientasDelCanto` ya lo corta).
+  const herramientasLectura = herramientasDeLectura(herramientas, 'alta')
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   // Sin tonalidad declarada, el primer acorde: casi siempre es el tono.
@@ -304,7 +298,7 @@ export default async function CantoPage({
             // (2026-11-17). Media y Fácil no arrastran; la action lo
             // re-comprueba.
             arrastre={
-              alta && puede(sesion.sujeto, 'editar_canto')
+              puede(sesion.sujeto, 'editar_canto')
                 ? { cantoId: canto.id, vista: cifradoEnPantalla, transposicion }
                 : undefined
             }
@@ -343,11 +337,9 @@ export default async function CantoPage({
               className="flex min-w-0 flex-1 flex-col text-[0.9375rem] font-bold text-texto"
             >
               Sobre este canto
-              {/* El resumen es de Alta: en Media el summary dice solo «Sobre
-                  este canto». El visible no se anuncia; el sr-only lleva su
-                  espacio delante (sin esto se oía «Sobre este canto1
-                  corrección»). */}
-              {alta && (
+              {/* El resumen es de la gestión del director/admin; el miembro ve
+                  solo «Sobre este canto». */}
+              {gestion && (
                 <>
                   <span aria-hidden className="text-sm font-normal text-texto-tenue">
                     {resumenSobreElCanto}
@@ -371,8 +363,8 @@ export default async function CantoPage({
             )}
 
             {/* H13 · cuánto hace que se cantó y cada cuánto vuelve. Las veces
-                que sonó son historial: solo Alta. */}
-            {alta && <HistorialDelCanto historial={historial} anioActual={hoyISO().slice(0, 4)} />}
+                que sonó son historial: solo la gestión. */}
+            {gestion && <HistorialDelCanto historial={historial} anioActual={hoyISO().slice(0, 4)} />}
 
             {/* Las herramientas que tocan el cifrado dicen acá lo que falta
                 (2026-11-17): la crítica los sacó de antes del primer acorde y
@@ -387,7 +379,7 @@ export default async function CantoPage({
                 .
               </p>
             )}
-            {alta && herramientas.marcar ? (
+            {gestion && herramientas.marcar ? (
               <MarcarQuienCanta cantoId={canto.id} cifrado={cifradoEnPantalla} />
             ) : (herramientas.quienCanta || herramientas.resaltarMiCuerda) && !marcado ? (
               <p className="text-sm text-texto-tenue">
@@ -395,9 +387,9 @@ export default async function CantoPage({
               </p>
             ) : null}
 
-            {/* H19-A · solo si hubo correcciones. Lo ve todo el coro: el que
-                toca es el que oye que el acorde cambió. */}
-            {alta && versiones > 0 && (
+            {/* H19-A · solo si hubo correcciones. Lo ve quien gestiona el canto:
+                el que toca es el que oye que el acorde cambió. */}
+            {gestion && versiones > 0 && (
               <Link
                 href={`/repertorio/${canto.id}/versiones`}
                 className="tactil flex items-center text-sm text-texto-tenue underline underline-offset-2 hover:text-texto"
@@ -407,8 +399,9 @@ export default async function CantoPage({
               </Link>
             )}
 
-            {/* H17 · Proponerlo para un momento o una misa. Solo Alta. */}
-            {alta && puedeSugerir && (
+            {/* H17 · Proponerlo para un momento o una misa. Quien puede sugerir
+                (todo el coro) lo ve; proponer no es asignar. */}
+            {puedeSugerir && (
               <Sugerir
                 cantoId={canto.id}
                 momentos={canto.momentos}
@@ -431,11 +424,9 @@ export default async function CantoPage({
         {!facil && acordes.length > 0 && (
           <HojaDiagramas
             pie={
-              // H19-B · Corregir es escribir el canto: solo Alta y solo para
-              // quien puede editarlo. Media ve los diagramas y nada más. La
-              // action y la RLS lo vuelven a decidir; esto solo evita ofrecer
-              // lo que se va a rechazar.
-              alta && puede(sesion.sujeto, 'editar_canto') ? (
+              // H19-B · Corregir es escribir el canto: solo para quien puede
+              // editarlo. La action y la RLS lo vuelven a decidir.
+              puede(sesion.sujeto, 'editar_canto') ? (
                 <CorregirAcorde
                   cantoId={canto.id}
                   cifrado={cifradoEnPantalla}
@@ -474,7 +465,7 @@ export default async function CantoPage({
               <div className="flex items-center gap-1 px-2 pt-1">
                 {!facil && <Notacion latina={herramientas.latina} />}
                 <ConmutadorTema />
-                {alta && puede(sesion.sujeto, 'editar_canto') && (
+                {puede(sesion.sujeto, 'editar_canto') && (
                   <EnlaceIcono href={`/repertorio/${canto.id}/editar`} etiqueta="Editar el canto">
                     <IconoEditar />
                   </EnlaceIcono>

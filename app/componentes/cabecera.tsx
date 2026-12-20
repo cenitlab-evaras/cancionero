@@ -1,97 +1,70 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import type { SesionCantoral } from '@/lib/sesion'
-import { nombreDelRol } from '@/lib/permisos'
 import EscudoCoro from './escudo-coro'
 import BarraNav from './barra-nav'
-import BuscadorGlobal from './buscador-global'
-import ConmutadorTema from './conmutador-tema'
 
 /**
- * La cabecera de las pantallas de gestión, y su barra de navegación abajo.
+ * La cabecera Escenario, en todas las pantallas (2026-12-16 · Fase 3).
  *
- * Rediseño del 2026-10-17. Antes eran dos filas arriba —identidad y destinos—,
- * con los destinos a 40 px y lejos del pulgar, e Historial y Sugerencias
- * escondidos al pie de un repertorio de 4 700 px. Ahora:
+ * Escudo del coro + nombre + acción opcional + avatar/inicial que enlaza a
+ * `/mi-perfil`. Sin etiqueta de rol, sin sol/luna y sin buscador global: el
+ * tema se cambia en Perfil y la búsqueda vive en cada pantalla que la tiene.
  *
- *   · Arriba, una sola fila de 56 px (`h-14`): de quién es esto. El logo del
- *     coro y su nombre, que también llevan a Inicio. Nada más compite ahí,
- *     salvo la acción propia de la pantalla que llega por `acciones` (H31: el
- *     «?» de Hoy, que tiene que quedar fijo al hacer scroll).
- *   · Abajo, la barra fija con cuatro destinos (`barra-nav.tsx`), donde llega
- *     el pulgar.
- *
- * La vista de lectura y la de ejecución NO usan este componente: mientras se
- * toca no hay a dónde ir (DESIGN.md · Layout), y la barra de abajo la ocupa
- * la barra de lectura.
- *
- * Los `sticky` que cuelgan debajo de esta cabecera usan `top-14`: si cambia
- * el alto, cambian con él.
- *
- * Desde el 2026-10-17, a pedido del dueño, la fila fija suma a la derecha el
- * ROL con que se está mirando («Director», «Miembro»…): había quedado como
- * `ajeno@` sin saberlo y una pantalla vacía parecía una falla. Y debajo, fuera
- * de la parte fija, una barra para buscar un canto desde cualquier pantalla,
- * con los resultados apareciendo mientras se escribe (`buscador-global.tsx`).
- * El repertorio la apaga (`buscador`) porque ya tiene la suya, fija bajo esta
- * fila.
+ * El admin sin coro ve el logo de la app y «Cancionero»; su casa está en la
+ * barra (Cuentas y coros · Más). La prop `buscador` queda como no-op para no
+ * romper las llamadas existentes; la acción opcional (p. ej. el «?» de Hoy)
+ * mide 44 px como los demás controles.
  */
 export default function Cabecera({
   sesion,
-  buscador = true,
   acciones,
 }: {
   sesion: SesionCantoral
+  /** No-op desde la Fase 3: la búsqueda global se retiró. */
   buscador?: boolean
   /**
-   * Una acción propia de la pantalla, al final de la fila fija (H31). Es
-   * opcional para no sembrar el «?» de Hoy en todas las pantallas; cada isla
+   * Una acción propia de la pantalla, junto al avatar. Opcional; cada isla
    * que se pase acá tiene que medir 44 px como los demás controles.
    */
   acciones?: ReactNode
 }) {
   const coro = sesion.coroActivo
-  const rol = nombreDelRol(sesion.sujeto)
+  const inicial = (sesion.nombre?.trim() || sesion.email).slice(0, 1).toUpperCase()
 
   return (
     <>
-      <header className="sticky top-0 z-(--z-cabecera) border-b border-borde bg-fondo">
-        <div className="mx-auto flex h-14 w-full max-w-2xl items-center gap-3 px-4">
+      <header className="flex items-center justify-between px-5 pt-5 pb-1">
+        <div className="flex min-w-0 items-center gap-2.5">
           {coro ? (
-            <Link
-              href="/"
-              className="-ml-1 flex min-w-0 items-center gap-2 rounded-lg py-1 pr-2 pl-1"
-            >
-              <EscudoCoro coroId={coro.id} nombre={coro.nombre} />
-              {/* Una línea, siempre: la cabecera es identidad, no un párrafo.
-                  `text-wrap` va inline porque `.titulo-libro` trae balance y
-                  ganaría por orden de cascada sobre `truncate`. */}
-              <span
-                className="titulo-libro min-w-0 truncate text-base"
-                style={{ textWrap: 'nowrap' }}
-              >
-                {coro.nombre}
-              </span>
-            </Link>
+            <EscudoCoro coroId={coro.id} nombre={coro.nombre} tamano={36} />
           ) : (
-            <span className="titulo-libro text-base">Cantoral</span>
+            <Image
+              src="/iconos/icono-192.png"
+              alt=""
+              width={36}
+              height={36}
+              className="shrink-0 rounded-full object-cover"
+              priority
+            />
           )}
+          <p className="truncate text-[13px] font-semibold tracking-wide text-texto">
+            {coro?.nombre ?? 'Cancionero'}
+          </p>
+        </div>
 
-          <ConmutadorTema className="ml-auto" />
+        <div className="flex shrink-0 items-center gap-2">
+          {acciones}
           <Link
-            href="/mas"
-            title={`Entraste como ${sesion.email}`}
-            aria-label={`Entraste como ${rol}, ${sesion.email}. Ver tu cuenta`}
-            className="tactil inline-flex min-h-11 shrink-0 items-center px-1 text-sm text-texto-tenue transition-colors hover:text-texto"
+            href="/mi-perfil"
+            aria-label="Tu perfil"
+            className="tactil grid size-11 shrink-0 place-items-center rounded-full border border-borde-fuerte bg-superficie text-[13px] font-bold text-texto"
           >
-            {rol}
+            {inicial}
           </Link>
-
-          {acciones && <div className="flex shrink-0 items-center">{acciones}</div>}
         </div>
       </header>
-
-      {buscador && sesion.coroActivo && sesion.nivel !== 'facil' && <BuscadorGlobal />}
 
       <BarraNav sesion={sesion} />
     </>

@@ -111,15 +111,31 @@ export default function ListaMiembros({
         En el coro
       </TituloSeccion>
 
-      <ul className="mt-2 divide-y divide-borde border-t border-borde">
-        {enElCoro.map((p) => (
-          <li key={p.id} className="flex min-h-14 items-center gap-3 py-2">
+      <div className="mt-2 rounded-[18px] border border-borde bg-superficie px-4">
+        {enElCoro.map((p, idx) => (
+          <div
+            key={p.id}
+            className={`flex min-h-14 items-center gap-3 py-2.5 ${idx > 0 ? 'border-t border-borde' : ''}`}
+          >
+            <span
+              className={`grid size-10 shrink-0 place-items-center rounded-full font-extrabold ${
+                p.id === yoId
+                  ? 'bg-acento text-sobre-acento'
+                  : 'bg-superficie-alta text-texto-tenue'
+              }`}
+            >
+              {nombreDe(p).slice(0, 1).toUpperCase()}
+            </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate">
                 {nombreDe(p)}
                 {p.id === yoId && <span className="text-sm text-texto-tenue"> (tú)</span>}
               </span>
-              <span className="block truncate text-sm text-texto-tenue">{p.email}</span>
+              <span className="block truncate text-sm text-texto-tenue">
+                {p.rolLocal === 'director' ? 'Director' : 'Miembro'}
+                {' · '}
+                {p.email}
+              </span>
               {resumenFicha(p.id).length > 0 && (
                 <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-texto-tenue">
                   {resumenFicha(p.id).map((dato) => (
@@ -147,9 +163,9 @@ export default function ListaMiembros({
                 Quitar
               </button>
             )}
-          </li>
+          </div>
         ))}
-      </ul>
+      </div>
 
       <TituloSeccion
         className="mt-10"

@@ -6,11 +6,10 @@ import { repertorioPorMomento } from '@/lib/datos/repertorio'
 import { cantosConPartitura } from '@/lib/datos/partitura'
 import { repertorioConHistorial } from '@/lib/datos/historial'
 import { contarEnEnsayo, etiquetaEstado } from '@/lib/motores/estado-canto'
-import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
-import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
+import { IconoAgregar } from '@/app/componentes/iconos'
 import { claveDeTitulo, repetidas } from '@/lib/motores/catalogo'
 import Buscador from './buscador'
 import Atajos from './atajos'
@@ -41,30 +40,53 @@ function hrefDeVista(vista: 'todas' | null, q: string) {
   return qs ? `/repertorio?${qs}` : '/repertorio'
 }
 
-/** «Por momento / Todas»: dos pestañas de texto, 44 px, que conservan `q`. */
-function ConmutadorVista({ vista, q }: { vista: 'todas' | undefined; q: string }) {
-  const activo = 'border-acento font-bold text-texto'
-  const inactivo = 'border-transparent text-texto-tenue hover:text-texto'
+/** «Por momento / Todas / Seleccionar»: el segmento Escenario (2026-12-18). */
+function SegmentoVista({
+  vista,
+  q,
+  modoSeleccion,
+  puedeEditar,
+  hrefConSeleccion,
+}: {
+  vista: 'todas' | undefined
+  q: string
+  modoSeleccion: boolean
+  puedeEditar: boolean
+  hrefConSeleccion: (activa: boolean) => string
+}) {
+  const base =
+    'tactil inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[12.5px] font-bold transition-colors'
+  const activo = 'bg-acento text-sobre-acento'
+  const inactivo = 'text-texto-tenue hover:text-texto'
+  const columnas = puedeEditar ? 'grid-cols-3' : 'grid-cols-2'
   return (
-    <nav aria-label="Cómo ver las canciones" className="flex items-center gap-4">
+    <nav
+      aria-label="Cómo ver las canciones"
+      className={`mt-2 grid ${columnas} gap-1 rounded-full border border-borde-fuerte bg-superficie p-1`}
+    >
       <Link
         href={hrefDeVista(null, q)}
-        aria-current={vista !== 'todas' ? 'page' : undefined}
-        className={`tactil inline-flex min-h-11 items-center border-b-2 text-sm transition-colors ${
-          vista !== 'todas' ? activo : inactivo
-        }`}
+        aria-current={vista !== 'todas' && !modoSeleccion ? 'page' : undefined}
+        className={`${base} ${vista !== 'todas' && !modoSeleccion ? activo : inactivo}`}
       >
         Por momento
       </Link>
       <Link
         href={hrefDeVista('todas', q)}
         aria-current={vista === 'todas' ? 'page' : undefined}
-        className={`tactil inline-flex min-h-11 items-center border-b-2 text-sm transition-colors ${
-          vista === 'todas' ? activo : inactivo
-        }`}
+        className={`${base} ${vista === 'todas' ? activo : inactivo}`}
       >
         Todas
       </Link>
+      {puedeEditar && (
+        <Link
+          href={hrefConSeleccion(!modoSeleccion)}
+          aria-current={modoSeleccion ? 'page' : undefined}
+          className={`${base} ${modoSeleccion ? activo : inactivo}`}
+        >
+          {modoSeleccion ? 'Cancelar' : 'Seleccionar'}
+        </Link>
+      )}
     </nav>
   )
 }
@@ -106,20 +128,6 @@ export default async function RepertorioPage({
           </p>
         </main>
       </>
-    )
-  }
-
-  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
-  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
-  const superficie = 'catalogo' as const
-  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
-    return (
-      <PantallaNivel
-        sesion={sesion}
-        minimo={nivelMinimo(superficie, rolLocal)}
-        volverHref="/"
-        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
-      />
     )
   }
 
@@ -202,6 +210,7 @@ export default async function RepertorioPage({
           veces: cantada,
           intensidad: Math.round((100 * cantada) / maxCantadas),
           autor: c.autor,
+          tono: c.tonalidadOriginal,
         },
       ] as const
     })
@@ -236,30 +245,32 @@ export default async function RepertorioPage({
       <Cabecera sesion={sesion} buscador={false} />
 
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-16">
-        {/* El título con su lupa queda a mano mientras se recorre la lista.
-            Cuelga justo bajo la cabecera, que mide 56 px (`top-14`). El fondo
-            es opaco y sin `backdrop-blur`: con el 95 % de antes las filas se
-            veían pasar en fantasma por detrás. «Nuevo» ya no va acá: cargar
-            un canto se hace desde Herramientas (el dueño, 2026-10-17).
-            Desde el 2026-11-19 el bloque suma el conmutador y los chips. */}
         {/* La `key` remonta el proveedor al entrar o salir del modo: la
             selección no sobrevive a un cambio de modo ni de vista. */}
         <ProveedorSeleccion key={modoSeleccion ? 'seleccion' : 'normal'} habilitado={modoSeleccion}>
-        <div className="sticky top-14 z-(--z-barra) -mx-4 -mt-3 bg-fondo px-4 py-2">
-          <Buscador valorInicial={q} vista={vista} filtros={sp} />
-          <div className="mt-1 flex items-center gap-4">
-            <ConmutadorVista vista={vista} q={q} />
-            {vista !== 'todas' && puedeEditar && (
+        <div className="sticky top-0 z-(--z-barra) -mx-4 -mt-3 bg-fondo px-4 py-2">
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="titulo-pantalla leading-tight">
+              {vista === 'todas' ? 'Todas las canciones' : 'Canciones'}
+            </h1>
+            {puedeEditar && (
               <Link
-                href={hrefConSeleccion(!modoSeleccion)}
-                className={`tactil ml-auto inline-flex min-h-11 items-center text-sm underline underline-offset-2 ${
-                  modoSeleccion ? 'font-bold text-acento' : 'text-texto-tenue hover:text-texto'
-                }`}
+                href="/repertorio/nuevo"
+                className="tactil inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-acento px-3.5 text-sm font-bold text-sobre-acento transition-colors hover:brightness-110"
               >
-                {modoSeleccion ? 'Cancelar' : 'Seleccionar'}
+                <IconoAgregar tamano={16} />
+                Nuevo
               </Link>
             )}
           </div>
+          <Buscador valorInicial={q} vista={vista} filtros={sp} />
+          <SegmentoVista
+            vista={vista}
+            q={q}
+            modoSeleccion={modoSeleccion}
+            puedeEditar={puedeEditar}
+            hrefConSeleccion={hrefConSeleccion}
+          />
           {vista !== 'todas' && <Atajos momentos={momentos} className="mt-1 min-w-0" />}
         </div>
 
@@ -308,7 +319,7 @@ export default async function RepertorioPage({
               <section
                 key={m.codigo}
                 id={`momento-${m.codigo}`}
-                className="scroll-mt-64 pt-6"
+                className="scroll-mt-48 pt-6"
               >
                 {/* El título de sección único de la app (sin mayúsculas
                     espaciadas, que a 13 px y en tenue se leían lento). Sin

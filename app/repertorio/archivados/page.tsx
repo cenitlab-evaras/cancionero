@@ -3,9 +3,7 @@ import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { cantosArchivados } from '@/lib/datos/repertorio'
-import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
-import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import ListaArchivados from './lista'
@@ -45,21 +43,8 @@ export default async function ArchivadosPage() {
     )
   }
 
-  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05). Va
-  // después del acceso, para que negar el permiso no parezca un tema de nivel.
-  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
-  const superficie = 'archivados' as const
-  if (!nivelPermite(sesion.nivel, superficie, rolLocal)) {
-    return (
-      <PantallaNivel
-        sesion={sesion}
-        minimo={nivelMinimo(superficie, rolLocal)}
-        volverHref="/"
-        volverTexto={rolLocal === 'miembro' ? 'Volver a Mi misa' : 'Volver a Hoy'}
-      />
-    )
-  }
-
+  // Portón de acceso, no de nivel: la pantalla no se ofrece, y por URL tampoco
+  // entra si la matriz no concede (2026-12-18).
   const cantos = await cantosArchivados(sesion.coroActivo.id)
 
   return (

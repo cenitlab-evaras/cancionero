@@ -3,20 +3,16 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede, rutaInicial } from '@/lib/permisos'
-import { misasDelCoro, obtenerMisa, type MisaDeLista } from '@/lib/datos/misas'
+import { misasDelCoro, obtenerMisa } from '@/lib/datos/misas'
+import { lecturasDeMisa } from '@/lib/datos/lecturas'
+import { sugerenciasDeMisa } from '@/lib/datos/sugerencias'
 import { hoyISO } from '@/lib/datos/historial'
 import { agruparMisas, misaDeInicio } from '@/lib/motores/agenda'
 import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import MiMisa from './mi-misa'
 import Ayuda from '@/app/componentes/ayuda'
-import { clasesBotonIcono } from '@/app/componentes/boton-icono'
-import {
-  IconoEditar,
-  IconoLista,
-  IconoReproducir,
-  IconoSeguir,
-} from '@/app/componentes/iconos'
+import { IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
 
 export async function generateMetadata(): Promise<Metadata> {
   const sesion = await obtenerSesion()
@@ -28,19 +24,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Hoy: la bandeja de entrada de las misas (rediseño 2026-11-25, maqueta
- * elegida por el dueño; la forma sale de la bandeja del CRM).
+ * Hoy: la bandeja de entrada del director (dirección Escenario, 2026-12-18).
  *
- *   · La próxima misa arriba, con sus acciones: «Empezar» si tiene cantos,
- *     «Armar» si el director todavía no los cargó, y «La misa».
- *   · Las siguientes, como items con la fecha a la izquierda y el estado en el
- *     filo y la píldora: «Sin cantos» pide atención y va en rojo; «Lista» es una
- *     misa con cantos.
- *   · Las pasadas no ocupan la bandeja: quedan en Misas, con una línea para
- *     llegar.
- *
- * La complejidad y el contexto viven en «La misa»; acá no compiten. La raíz
- * sigue repartiendo con `rutaInicial()` (PRD §8.3).
+ * La próxima misa en caja suave con sus acciones («Empezar», «La misa»,
+ * «Armar»), lo que pide atención (inscripciones, lecturas, sugerencias) y una
+ * línea a las ya celebradas del año. La raíz sigue repartiendo con
+ * `rutaInicial()` (PRD §8.3).
  */
 export default async function Hoy() {
   const sesion = await obtenerSesion()
@@ -59,6 +48,7 @@ export default async function Hoy() {
   const coro = sesion.coroActivo
   const hoy = hoyISO()
   const puedeEditarMisa = puede(sesion.sujeto, 'editar_misa')
+  const puedeVerSugerencias = puede(sesion.sujeto, 'ver_sugerencias')
 
   const misas = await misasDelCoro(coro.id)
   const agenda = agruparMisas(misas, hoy)
@@ -67,22 +57,29 @@ export default async function Hoy() {
   const resumen = misaDeInicio(misas, hoy)
   const misa = resumen ? await obtenerMisa(resumen.id) : null
 
-  const restantes = agenda.proximas.filter((m) => m.id !== resumen?.id)
-  const porDelante = (resumen ? 1 : 0) + restantes.length
+  const porDelante = agenda.proximas.length
   // `agruparMisas` cuenta la de hoy como ocurrida (el criterio del historial);
   // en la bandeja, «Ya celebradas» no la incluye.
   const pasadasEsteAnio = agenda.pasadas.filter(
     (m) => m.fecha !== null && m.fecha < hoy && m.fecha.startsWith(hoy.slice(0, 4))
   ).length
 
+  // Lo que pide atención, para la misa que está por delante. Las lecturas y las
+  // propuestas son features aditivos: si fallan, la fila se degrada sin tumbar
+  // la bandeja.
+  const [lecturas, propuestas] = await Promise.all([
+    misa ? lecturasDeMisa(misa.id).catch(() => []) : Promise.resolve([]),
+    misa && puedeVerSugerencias
+      ? sugerenciasDeMisa(misa.id).catch(() => [])
+      : Promise.resolve([]),
+  ])
+
   return (
     <>
       <Cabecera sesion={sesion} acciones={<Ayuda />} />
 
-      <main className="mx-auto w-full max-w-2xl px-4 pt-4 pb-10">
-        <h1 className="text-[2.125rem] leading-[1.05] font-bold tracking-[-0.02em]">
-          Hoy
-        </h1>
+      <main className="mx-auto w-full max-w-2xl px-5 pt-3 pb-10">
+        <h1 className="titulo-pantalla leading-tight">Hoy</h1>
         {porDelante > 0 && (
           <p className="mt-1 text-sm text-texto-tenue">
             {porDelante === 1 ? '1 misa por delante' : `${porDelante} misas por delante`}
@@ -91,62 +88,149 @@ export default async function Hoy() {
 
         {resumen && misa ? (
           <>
-            <h2 className="mt-5 border-t border-borde pt-4 text-[0.9375rem] font-bold text-texto">
-              Bandeja de entrada
-            </h2>
+            <section className="mt-4 rounded-[18px] border border-acento/30 bg-superficie p-4">
+              <div className="flex items-start gap-3.5">
+                <span className="w-11 shrink-0 text-center">
+                  <span className="titulo-libro block text-[26px] leading-none">
+                    {resumen.fecha ? partesDeFecha(resumen.fecha).dia : '—'}
+                  </span>
+                  <span className="block text-[12px] font-bold tracking-[0.1em] text-texto-tenue uppercase">
+                    {resumen.fecha ? partesDeFecha(resumen.fecha).mes : 'sin'}
+                  </span>
+                </span>
 
-            <div className="mt-2 flex flex-col gap-2.5">
-              <article>
-                <Ficha misa={resumen} hoy={hoy} destacada />
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  <Link
-                    href={`/misas/${misa.id}`}
-                    className={clasesBotonIcono('borde', 'px-3 text-sm')}
-                  >
-                    <IconoLista tamano={18} />
-                    La misa
-                  </Link>
-                  {misa.cantos.length > 0 && (
-                    <Link
-                      href={`/misas/${misa.id}/${misa.cantos[0].id}`}
-                      className={clasesBotonIcono('lleno', 'px-3 text-sm')}
-                    >
-                      <IconoReproducir tamano={18} />
-                      Empezar
-                    </Link>
-                  )}
-                  {puedeEditarMisa && misa.cantos.length === 0 && (
-                    <Link
-                      href={`/misas/${misa.id}/editar`}
-                      className={clasesBotonIcono('lleno', 'px-3 text-sm')}
-                    >
-                      <IconoEditar tamano={18} />
-                      Armar
-                    </Link>
-                  )}
-                </div>
-              </article>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    {resumen.fecha && cuantoFalta(resumen.fecha, hoy) && (
+                      <span className="text-[12px] font-bold tracking-[0.12em] text-acento uppercase">
+                        {cuantoFalta(resumen.fecha, hoy)}
+                      </span>
+                    )}
+                    {resumen.fecha === null ? (
+                      <Pill color="suave">Sin fecha</Pill>
+                    ) : resumen.cantidadCantos === 0 ? (
+                      <Pill color="falta">Sin cantos</Pill>
+                    ) : (
+                      <Pill color="lista">Lista</Pill>
+                    )}
+                  </span>
+                  <span className="mt-1 block text-[23px] leading-[1.1] font-extrabold tracking-[-0.02em] text-texto">
+                    {misa.nombre}
+                  </span>
+                  <span className="mt-1 block text-[13px] leading-snug text-texto-tenue">
+                    {[
+                      misa.celebracion ?? misa.lugar,
+                      misa.cantos.length === 1
+                        ? '1 canto'
+                        : `${misa.cantos.length} cantos`,
+                      misa.cantos.length === 0
+                        ? null
+                        : resumen.anotados === 1
+                          ? '1 anotado'
+                          : `${resumen.anotados} anotados`,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
+                </span>
+              </div>
 
-              {restantes.map((m) => (
+              {misa.cantos.length > 0 && (
                 <Link
-                  key={m.id}
-                  href={`/misas/${m.id}`}
-                  className="tactil rounded-[10px] transition-colors hover:bg-superficie-alta"
+                  href={`/misas/${misa.id}/${misa.cantos[0].id}`}
+                  className="tactil mt-4 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-acento px-4 text-[18px] font-extrabold tracking-[-0.01em] text-sobre-acento transition-colors hover:brightness-110"
                 >
-                  <Ficha misa={m} hoy={hoy} conFlecha />
+                  <IconoReproducir tamano={18} />
+                  Empezar
                 </Link>
-              ))}
+              )}
+
+              <div className="mt-2 flex gap-2">
+                <Link
+                  href={`/misas/${misa.id}`}
+                  className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+                >
+                  <IconoLista tamano={16} />
+                  La misa
+                </Link>
+                {puedeEditarMisa && misa.cantos.length === 0 && (
+                  <Link
+                    href={`/misas/${misa.id}/editar`}
+                    className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+                  >
+                    <IconoEditar tamano={16} />
+                    Armar
+                  </Link>
+                )}
+              </div>
+            </section>
+
+            <h2 className="mt-7 text-[12px] font-bold tracking-[0.12em] text-texto-tenue uppercase">
+              Lo que pide atención
+            </h2>
+            <div className="mt-1">
+              <FilaAtencion
+                href={`/misas/${misa.id}`}
+                titulo="Inscripciones abiertas"
+                meta={
+                  resumen.anotados === 0
+                    ? 'Nadie se anotó todavía'
+                    : resumen.anotados === 1
+                      ? '1 anotado'
+                      : `${resumen.anotados} anotados`
+                }
+                pildora={
+                  <Pill color={resumen.anotados === 0 ? 'falta' : 'suave'}>
+                    {resumen.anotados}
+                  </Pill>
+                }
+              />
+              <FilaAtencion
+                href={`/misas/${misa.id}`}
+                titulo="Lecturas de la misa"
+                meta={
+                  lecturas.length === 0
+                    ? 'Sin lecturas cargadas'
+                    : lecturas.length === 1
+                      ? '1 lectura'
+                      : `${lecturas.length} lecturas`
+                }
+                pildora={<Pill color="suave">{lecturas.length === 0 ? 'Cargar' : 'Ver'}</Pill>}
+              />
+              {puedeVerSugerencias && (
+                <FilaAtencion
+                  href="/sugerencias"
+                  titulo="Sugerencias del coro"
+                  meta={
+                    propuestas.length === 0
+                      ? 'Nadie propuso nada'
+                      : propuestas.length === 1
+                        ? '1 propuesta para revisar'
+                        : `${propuestas.length} propuestas para revisar`
+                  }
+                  pildora={<Pill color="suave">Ver</Pill>}
+                />
+              )}
             </div>
 
             {pasadasEsteAnio > 0 && (
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-borde pt-3 text-sm text-texto-tenue">
-                <span>
-                  Ya celebradas este año: {pasadasEsteAnio}
-                </span>
-                <Link href="/misas" className="shrink-0 font-semibold text-acento">
-                  Ver en Misas
+              <>
+                <h2 className="mt-7 text-[12px] font-bold tracking-[0.12em] text-texto-tenue uppercase">
+                  Ya celebradas este año
+                </h2>
+                <Link
+                  href="/misas"
+                  className="tactil flex w-full items-center gap-3 border-b border-borde py-3 text-left"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[17px] leading-tight font-bold text-texto">
+                      {pasadasEsteAnio === 1 ? '1 misa' : `${pasadasEsteAnio} misas`}
+                    </span>
+                    <span className="block text-[13px] text-texto-tenue">Ver en Misas</span>
+                  </span>
+                  <span className="text-[14px] font-bold text-acento">Ver</span>
                 </Link>
-              </div>
+              </>
             )}
           </>
         ) : (
@@ -165,7 +249,7 @@ export default async function Hoy() {
             {puedeEditarMisa && (
               <Link
                 href="/misas/nueva"
-                className={clasesBotonIcono('lleno', 'mt-5 px-5 text-base')}
+                className="tactil mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-acento px-5 text-base font-bold text-sobre-acento"
               >
                 Armar una misa
               </Link>
@@ -177,98 +261,48 @@ export default async function Hoy() {
   )
 }
 
-/** El estado de una misa, tal como se ve en el filo y en la píldora. */
-function estadoDeMisa(misa: MisaDeLista): {
-  texto: string
-  filo: string
-  pildora: string
-} {
-  if (misa.fecha === null) {
-    return {
-      texto: 'Sin fecha',
-      filo: 'border-l-acento',
-      pildora: 'text-acento bg-acento/10',
-    }
-  }
-  if (misa.cantidadCantos === 0) {
-    return {
-      texto: 'Sin cantos',
-      filo: 'border-l-peligro',
-      pildora: 'text-peligro bg-peligro/10',
-    }
-  }
-  return {
-    texto: 'Lista',
-    filo: 'border-l-exito',
-    pildora: 'text-exito bg-exito/10',
-  }
+function FilaAtencion({
+  href,
+  titulo,
+  meta,
+  pildora,
+}: {
+  href: string
+  titulo: string
+  meta: string
+  pildora: React.ReactNode
+}) {
+  return (
+    <Link
+      href={href}
+      className="tactil flex w-full items-center gap-3 border-b border-borde py-3 text-left last:border-b-0"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] leading-tight font-bold text-texto">{titulo}</span>
+        <span className="mt-0.5 block text-[13px] text-texto-tenue">{meta}</span>
+      </span>
+      {pildora}
+      <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
+    </Link>
+  )
 }
 
-/**
- * Una ficha de la bandeja: la fecha en su columna, el tiempo y el estado, el
- * nombre y el detalle; la flecha cuando no lleva acciones debajo.
- *
- * `destacada` es la próxima: superficie alta y tipografía un poco mayor, para
- * que la acción que la acompaña se lea como suya.
- */
-function Ficha({
-  misa,
-  hoy,
-  destacada = false,
-  conFlecha = false,
+function Pill({
+  children,
+  color = 'suave',
 }: {
-  misa: MisaDeLista
-  hoy: string
-  destacada?: boolean
-  conFlecha?: boolean
+  children: React.ReactNode
+  color?: 'lista' | 'falta' | 'suave' | 'acento'
 }) {
-  const estado = estadoDeMisa(misa)
-  const fecha = misa.fecha ? partesDeFecha(misa.fecha) : null
-  const cuando = misa.fecha ? cuantoFalta(misa.fecha, hoy) : null
-  const detalle = [
-    misa.celebracion ?? misa.lugar,
-    misa.cantidadCantos === 1 ? '1 canto' : `${misa.cantidadCantos} cantos`,
-    misa.anotados === 1 ? '1 anotado' : `${misa.anotados} anotados`,
-  ].filter(Boolean)
-
+  const clases = {
+    lista: 'bg-exito/15 text-exito',
+    falta: 'bg-peligro/15 text-peligro',
+    suave: 'bg-superficie-alta text-texto-tenue',
+    acento: 'bg-acento text-sobre-acento',
+  }[color]
   return (
-    <div
-      className={`flex gap-3 rounded-[10px] border border-borde border-l-[3px] px-3.5 py-3 ${estado.filo} ${
-        destacada ? 'bg-superficie-alta' : 'bg-superficie'
-      }`}
-    >
-      <span className="w-[46px] shrink-0 pt-0.5 text-center">
-        <span className="titulo-libro block text-[1.5rem] leading-none">
-          {fecha?.dia ?? '—'}
-        </span>
-        <span className="block text-[0.6875rem] uppercase tracking-[0.06em] text-texto-tenue">
-          {fecha?.mes ?? 'sin'}
-        </span>
-        <span className="block text-[0.6875rem] text-texto-tenue">{fecha?.semana ?? 'fecha'}</span>
-      </span>
-
-      <span className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-2">
-          {cuando && <span className="text-[0.8125rem] font-bold text-acento">{cuando}</span>}
-          <span className={`rounded-full px-2 py-0.5 text-[0.6875rem] font-bold ${estado.pildora}`}>
-            {estado.texto}
-          </span>
-        </span>
-        <span
-          className={`titulo-libro mt-1 block leading-tight text-balance ${
-            destacada ? 'text-[1.125rem]' : 'text-[1.0625rem]'
-          }`}
-        >
-          {misa.nombre}
-        </span>
-        <span className="mt-0.5 block text-[0.8125rem] leading-snug text-texto-tenue">
-          {detalle.join(' · ')}
-        </span>
-      </span>
-
-      {conFlecha && (
-        <IconoSeguir tamano={18} className="shrink-0 self-center text-texto-tenue" />
-      )}
-    </div>
+    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold ${clases}`}>
+      {children}
+    </span>
   )
 }

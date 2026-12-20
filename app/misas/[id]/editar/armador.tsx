@@ -15,7 +15,6 @@ import type { CantoDeMisa } from '@/lib/datos/misas'
 import { recomendar, type Candidato } from '@/lib/motores/recomendacion'
 import { describirAntiguedad } from '@/lib/motores/historial'
 import type { CantoDisponible } from '@/lib/datos/misas'
-import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { BotonIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoAgregar, IconoBajar, IconoQuitar, IconoSubir } from '@/app/componentes/iconos'
 
@@ -182,35 +181,32 @@ export default function Armador({
       {/* La spec pide la celebración y el lugar como texto libre al armar la
           misa; el lápiz del contexto sigue siendo el atajo. Guarda con
           `guardarContextoDeMisa`: un solo zod, una sola RLS. */}
-      <form onSubmit={guardarContexto} className="mt-6 border-b border-borde pb-4">
-        <TituloSeccion>Celebración y lugar</TituloSeccion>
-        <p className="mt-1 text-sm text-texto-tenue">Opcional. Se ve en la misa.</p>
-
-        <label className="mt-3 flex flex-col gap-1.5">
-          <span className="text-sm text-texto-tenue">Celebración</span>
-          <input
-            value={valorCelebracion}
-            onChange={(e) => setValorCelebracion(e.target.value)}
-            maxLength={200}
-            placeholder="Domingo 33 del Tiempo Ordinario"
-            disabled={pendiente}
-            className={CAMPO}
-          />
-        </label>
-
-        <label className="mt-3 flex flex-col gap-1.5">
-          <span className="text-sm text-texto-tenue">Lugar</span>
-          <input
-            value={valorLugar}
-            onChange={(e) => setValorLugar(e.target.value)}
-            maxLength={200}
-            placeholder="Capilla del colegio"
-            disabled={pendiente}
-            className={CAMPO}
-          />
-        </label>
-
-        <div className="mt-4 flex justify-end">
+      <form onSubmit={guardarContexto} className="mt-5 border-b border-borde pb-4">
+        <div className="flex gap-2">
+          <label className="min-w-0 flex-1">
+            <span className="block text-[12px] font-bold text-texto-tenue">Celebración</span>
+            <input
+              value={valorCelebracion}
+              onChange={(e) => setValorCelebracion(e.target.value)}
+              maxLength={200}
+              placeholder="Domingo"
+              disabled={pendiente}
+              className={`${CAMPO} mt-1`}
+            />
+          </label>
+          <label className="min-w-0 flex-1">
+            <span className="block text-[12px] font-bold text-texto-tenue">Lugar</span>
+            <input
+              value={valorLugar}
+              onChange={(e) => setValorLugar(e.target.value)}
+              maxLength={200}
+              placeholder="Capilla"
+              disabled={pendiente}
+              className={`${CAMPO} mt-1`}
+            />
+          </label>
+        </div>
+        <div className="mt-2 flex justify-end">
           <button
             type="submit"
             disabled={pendiente}
@@ -221,13 +217,12 @@ export default function Armador({
         </div>
       </form>
 
-      <TituloSeccion
-        className="mt-6"
-        detalle={asignados.length > 0 ? String(asignados.length) : undefined}
-        detalleHablado={asignados.length === 1 ? '1 canto' : `${asignados.length} cantos`}
-      >
-        En la misa
-      </TituloSeccion>
+      <div className="mt-5 flex items-center justify-between gap-3">
+        <h2 className="text-[13px] font-bold text-texto">
+          En la misa · {asignados.length}
+        </h2>
+        <span className="font-cifrado text-[12px] text-texto-tenue">toca para ordenar</span>
+      </div>
 
       {asignados.length === 0 ? (
         <p className="mt-2 text-sm text-texto-tenue">
@@ -237,17 +232,36 @@ export default function Armador({
         grupos.map((g) => (
           <section key={g.clave} className="mt-4">
             {/* El segmento y cuánto tiene: así se ve cómo se llena la misa. */}
-            <h3 className="text-sm font-semibold text-texto-tenue">
-              {g.nombre} <span className="font-normal">· {g.filas.length}</span>
-            </h3>
-            <ol className="mt-1 divide-y divide-borde border-t border-borde">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 className="text-[12px] font-bold tracking-[0.1em] text-texto-tenue uppercase">
+                {g.nombre} · {g.filas.length}
+              </h3>
+              <a
+                href="#agregar-del-repertorio"
+                aria-label={`Agregar un canto en ${g.nombre}`}
+                className="tactil inline-flex min-h-11 items-center px-1 text-[22px] leading-none font-extrabold text-acento"
+              >
+                +
+              </a>
+            </div>
+            <ol className="mt-1">
               {/* Subir y bajar juntos, de 44 px y con borde; quitar aparte, sin
                   borde y separado por un hueco: antes eran tres glifos de 36 px
                   pegados y el ✕ rojo quedaba a un dedo del ↓. */}
               {g.filas.map((c, i) => (
-                <li key={c.id} className="py-2">
+                <li key={c.id} className="border-b border-borde py-2 last:border-b-0">
                   <div className="flex min-h-11 items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate">{c.titulo}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold">{c.titulo}</span>
+                      <span className="mt-0.5 block text-[13px] text-texto-tenue">
+                        Tono{' '}
+                        <b className="font-cifrado font-bold text-acento">
+                          {tonalidadDeLaFila(c.tonalidadOriginal, c.tonoDeMisa) ?? semitonos(c.tonoDeMisa)}
+                        </b>
+                        {' · '}
+                        {c.tonoDeMisa === null ? 'sin fijar' : 'fijado'}
+                      </span>
+                    </span>
 
                     <BotonIcono
                       etiqueta={`Subir ${c.titulo}`}
@@ -331,7 +345,9 @@ export default function Armador({
         </p>
       )}
 
-      <TituloSeccion className="mt-10">Agregar del repertorio</TituloSeccion>
+      <div id="agregar-del-repertorio" className="mt-10 scroll-mt-4">
+        <h2 className="text-[13px] font-bold text-texto">Agregar del repertorio</h2>
+      </div>
 
       {disponibles.length === 0 ? (
         <p className="mt-2 text-sm text-texto-tenue">

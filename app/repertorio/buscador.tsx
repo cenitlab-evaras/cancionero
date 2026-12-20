@@ -2,21 +2,17 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import TituloConLupa from '@/app/componentes/titulo-con-lupa'
+import { IconoBuscar } from '@/app/componentes/iconos'
 
 /**
  * Búsqueda por título o autor (RF-02). El filtrado real lo hace el motor puro
  * en el servidor, que ignora acentos y mayúsculas; esto solo lleva el término
  * a la URL.
  *
- * Desde el 2026-10-17 es solo una lupa al lado del título (el dueño): el campo
- * aparece al tocarla. «Nuevo» se mudó a Herramientas.
- *
- * Con la unificación (2026-11-19) es el buscador COMPARTIDO de las dos vistas:
- * en «Por momento» escribe `/repertorio?q=…`; en «Todas» mantiene `vista=todas`
- * Y los filtros que ya estaban elegidos (momento, estado, partitura,
- * repetidas, solistas), para que buscar no los limpie, y su título pasa a ser
- * el h1 de esa vista («Todas las canciones»), así cada vista tiene un solo h1.
+ * Dirección Escenario (2026-12-18): el campo queda siempre a la vista, como en
+ * la maqueta, en vez de esconderse detrás de una lupa. En «Por momento»
+ * escribe `/repertorio?q=…`; en «Todas» mantiene `vista=todas` Y los filtros
+ * que ya estaban elegidos.
  */
 export type FiltrosDeTodas = {
   momento?: string
@@ -46,7 +42,6 @@ export default function Buscador({
       const p = new URLSearchParams()
       if (vista === 'todas') {
         p.set('vista', 'todas')
-        // Los filtros son de «Todas»: acá se conservan; en «Por momento» no.
         if (filtros?.momento) p.set('momento', filtros.momento)
         if (filtros?.estado) p.set('estado', filtros.estado)
         if (filtros?.partitura) p.set('partitura', filtros.partitura)
@@ -61,13 +56,19 @@ export default function Buscador({
 
   return (
     <>
-      <TituloConLupa
-        titulo={vista === 'todas' ? 'Todas las canciones' : 'Canciones'}
-        valor={valor}
-        alCambiar={buscar}
-        etiqueta="Buscar en las canciones por título o autor"
-        muestra="Título o autor"
-      />
+      <label className="mt-3 flex h-12 items-center gap-2.5 rounded-2xl border border-borde-fuerte bg-superficie px-3.5">
+        <IconoBuscar tamano={18} className="shrink-0 text-texto-tenue" />
+        {/* `text-base`: con menos de 16 px, Safari de iPhone agranda la página
+            al enfocar. */}
+        <input
+          type="search"
+          value={valor}
+          onChange={(e) => buscar(e.target.value)}
+          placeholder="Buscar por título, autor o número"
+          aria-label="Buscar en las canciones por título, autor o número"
+          className="min-w-0 flex-1 bg-transparent text-base text-texto outline-none placeholder:text-texto-tenue"
+        />
+      </label>
       {pendiente && <span className="sr-only">Buscando…</span>}
     </>
   )

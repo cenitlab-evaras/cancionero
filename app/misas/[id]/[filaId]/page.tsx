@@ -10,7 +10,7 @@ import { fechaLarga } from '@/lib/motores/fecha'
 import { recorrido } from '@/lib/motores/misa'
 import { tonalidadDeLaFila, tonoEnLaMisa } from '@/lib/motores/tono-en-la-misa'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
-import { nivelDeLectura, textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
+import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
@@ -103,12 +103,10 @@ export default async function EjecucionPage({
   ])
   if (!canto) redirect(`/misas/${id}`)
 
-  // El nivel decide la profundidad, no el cifrado (2026-12-05): Fácil con
-  // «Cantar + instrumento» muestra acordes y tono. La tarea es de la persona y
-  // se apaga en el motor: sin acordes, no salen en el HTML.
-  // Fase 2 Escenario (2026-12-16): para el MIEMBRO el portón `facil` queda
-  // apagado — en su ejecución no hay niveles. Director y admin siguen igual.
-  const facil = sesion.sujeto.rolLocal === 'miembro' ? false : sesion.nivel === 'facil'
+  // El cifrado no depende de ningún nivel: depende de la preferencia de la
+  // persona. Fase 3 Escenario (2026-12-18): el portón `facil` se retiró para
+  // TODOS — en la ejecución no hay niveles.
+  const facil = false
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
   // El título del lector suma la fecha para saber de qué misa son las lecturas
@@ -138,9 +136,9 @@ export default async function EjecucionPage({
   // Las «Herramientas», igual que en la ficha del canto (2026-10-17). El tono
   // que se da es el de ESTA misa: el que fijó el director, si lo fijó.
   const herramientas = await herramientasDelCanto(sesion, perfil.herramientas, canto.id)
-  // La misma regla que la lectura del canto: Fácil apaga las herramientas,
-  // Media deja las de lectura y Alta conserva el marcado (2026-12-05).
-  const herramientasLectura = herramientasDeLectura(herramientas, nivelDeLectura(sesion.sujeto, sesion.nivel))
+  // Fase 3 Escenario: sin portón por nivel; el marcado sigue siendo solo de
+  // quien puede editar (`herramientasDelCanto` ya lo corta).
+  const herramientasLectura = herramientasDeLectura(herramientas, 'alta')
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
   const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null

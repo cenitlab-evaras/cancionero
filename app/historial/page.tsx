@@ -3,12 +3,8 @@ import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { repertorioConHistorial } from '@/lib/datos/historial'
 import { describirAntiguedad, estaOlvidado, ordenarPorUso } from '@/lib/motores/historial'
-import { cabeceraEscenario } from '@/lib/motores/navegacion'
 import { MarcaOlvido } from '@/app/componentes/marcas'
-import { nivelMinimo, nivelPermite } from '@/lib/motores/nivel-rutas'
 import Cabecera from '@/app/componentes/cabecera'
-import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
-import PantallaNivel from '@/app/componentes/pantalla-nivel'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { IconoDesplegar } from '@/app/componentes/iconos'
 
@@ -31,11 +27,7 @@ export default async function HistorialPage() {
   if (!sesion.coroActivo) {
     return (
       <>
-        {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
-          <CabeceraEscenario sesion={sesion} />
-        ) : (
-          <Cabecera sesion={sesion} />
-        )}
+        <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
           <h1 className="titulo-pantalla leading-tight">Historial</h1>
           <p className="mt-2 max-w-prose text-base">Todavía no perteneces a ningún coro.</p>
@@ -47,31 +39,13 @@ export default async function HistorialPage() {
     )
   }
 
-  // Portón de nivel: el nivel es presentación, no permiso (2026-12-05).
-  const rolLocal = sesion.sujeto.rolLocal === 'director' ? 'director' : 'miembro'
-  const superficie = 'historial' as const
-  if (rolLocal === 'director' && !nivelPermite(sesion.nivel, superficie, rolLocal)) {
-    return (
-      <PantallaNivel
-        sesion={sesion}
-        minimo={nivelMinimo(superficie, rolLocal)}
-        volverHref="/"
-        volverTexto="Volver a Hoy"
-      />
-    )
-  }
-
   const cantos = ordenarPorUso(await repertorioConHistorial(sesion.coroActivo.id))
   const cantados = cantos.filter((c) => c.historial.veces > 0)
   const nunca = cantos.filter((c) => c.historial.veces === 0)
 
   return (
     <>
-      {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
-          <CabeceraEscenario sesion={sesion} />
-        ) : (
-          <Cabecera sesion={sesion} />
-        )}
+      <Cabecera sesion={sesion} />
 
       {/* Destino de primer nivel (se llega desde «Más»): sin flecha de volver. */}
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-16">

@@ -59,7 +59,7 @@ export default async function AdminPerfilesPage() {
 
       {/* Es la casa del admin sin coro (2026-12-02): destino de primer nivel,
           sin flecha de volver. */}
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-6 pb-10">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-3 pb-10">
         <h1 className="titulo-pantalla leading-tight">Cuentas y coros</h1>
         <p className="mt-2 max-w-prose text-sm text-texto-tenue">
           Quién entra, con qué rol y a qué coro pertenece.

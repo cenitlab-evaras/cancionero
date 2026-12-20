@@ -80,7 +80,10 @@ export default async function MisaPage({
     )
   }
 
-  const facil = sesion.nivel === 'facil'
+  // Fase 3 Escenario (2026-12-18): el portón `facil` se retiró para TODOS — el
+  // detalle de la misa muestra el contexto y los pedidos a cualquiera que la
+  // pueda ver.
+  const facil = false
   const puedeEditar = puede(sesion.sujeto, 'editar_misa')
   const puedeQuitar = puede(sesion.sujeto, 'quitar_canto_misa')
   const puedeVerQuienVa = puede(sesion.sujeto, 'ver_inscripciones')
@@ -178,34 +181,31 @@ export default async function MisaPage({
           {misa.fecha ? fechaLarga(misa.fecha) : 'Sin fecha'} · {cantos}
         </p>
 
-        {/* H31 · la fila de la maqueta: el ícono manda y la etiqueta solo
-            acompaña. La misma acción entra al primer canto; en una misa que ya
-            pasó dice «Repasar», no «Empezar» (el criterio de `yaPaso` es el
-            mismo del archivar). «Editar» abre el armado completo (la
-            celebración y el lugar se editan ahí o desde el lápiz del
-            contexto). El ancho de las cajas está calculado para que a 360 px
-            entren las dos acciones y los cuatro íconos del contexto. */}
-        <div className="mt-4 flex items-start justify-between gap-1">
+        {/* Fase 3 Escenario: las acciones en botones de 44 px, en su propia
+            fila; el contexto baja para no competir con «Empezar». */}
+        <div className="mt-4 flex items-center gap-2">
           {misa.cantos.length > 0 && (
-            <AccionMisa
+            <Link
               href={`/misas/${misa.id}/${misa.cantos[0].id}`}
-              etiqueta={yaPaso ? 'Repasar la misa' : 'Empezar la misa'}
-              texto={yaPaso ? 'Repasar' : 'Empezar'}
-              primaria
-              icono={<IconoReproducir tamano={22} />}
-            />
+              className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] bg-acento px-4 text-[14px] font-bold text-sobre-acento transition-colors hover:brightness-110"
+            >
+              <IconoReproducir tamano={18} />
+              {yaPaso ? 'Repasar' : 'Empezar'}
+            </Link>
           )}
           {puedeEditar && (
-            <AccionMisa
+            <Link
               href={`/misas/${misa.id}/editar`}
-              etiqueta="Editar la misa"
-              texto="Editar"
-              icono={<IconoEditar tamano={22} />}
-            />
+              className="tactil inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+            >
+              <IconoEditar tamano={18} />
+              Editar
+            </Link>
           )}
-          {/* En Fácil no hay complejidad, celebración, lugar ni lápiz: la
-              persona vino a ver a qué misa va y qué se canta (2026-11-25). */}
-          {!facil && (
+        </div>
+
+        {!facil && (
+          <div className="mt-3">
             <ContextoMisa
               misaId={misa.id}
               coro={coroNombre}
@@ -215,8 +215,8 @@ export default async function MisaPage({
               puedeEditar={puedeEditar}
               onGuardarContexto={guardarContextoDeMisa}
             />
-          )}
-        </div>
+          </div>
+        )}
 
         {/* H30 · Las lecturas, antes de los cantos: van primero en la liturgia.
             El lector y el editor viven dentro del bloque; acá solo se pasa lo
@@ -413,51 +413,5 @@ export default async function MisaPage({
         {yaPaso && puedeEditar && <ArchivarMisa misaId={misa.id} />}
       </main>
     </>
-  )
-}
-
-/**
- * Una de las acciones de la cabecera de la misa: el ícono en su caja y la
- * etiqueta debajo, como `.accion-icono` de la maqueta y `AccionHoy`.
- *
- * La caja mide 46 px y la etiqueta 10,5 px para que «Empezar», «Editar» y los
- * cuatro íconos del contexto entren en una fila a 360 px sin scroll horizontal.
- */
-function AccionMisa({
-  href,
-  etiqueta,
-  texto,
-  icono,
-  primaria = false,
-}: {
-  href: string
-  etiqueta: string
-  texto: string
-  icono: React.ReactNode
-  primaria?: boolean
-}) {
-  return (
-    <Link
-      href={href}
-      aria-label={etiqueta}
-      className="flex w-[46px] shrink-0 flex-col items-center gap-1.5"
-    >
-      <span
-        className={`grid h-[46px] w-[46px] place-items-center rounded-[14px] border transition-colors ${
-          primaria
-            ? 'border-acento bg-acento text-sobre-acento hover:brightness-110 active:brightness-95'
-            : 'border-borde-fuerte bg-transparent text-texto hover:bg-superficie'
-        }`}
-      >
-        {icono}
-      </span>
-      <span
-        className={`text-[10.5px] font-bold whitespace-nowrap ${
-          primaria ? 'text-acento' : 'text-texto-tenue'
-        }`}
-      >
-        {texto}
-      </span>
-    </Link>
   )
 }

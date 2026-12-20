@@ -1,11 +1,9 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
-import { cabeceraEscenario } from '@/lib/motores/navegacion'
 import { favoritosDelCoro } from '@/lib/datos/favoritos'
 import { buscarCantos } from '@/lib/datos/repertorio'
 import Cabecera from '@/app/componentes/cabecera'
-import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoBuscar, IconoVolver } from '@/app/componentes/iconos'
 import BotonFavorito from './boton-favorito'
@@ -40,11 +38,7 @@ export default async function FavoritasPage({
   if (!coro) {
     return (
       <>
-        {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
-          <CabeceraEscenario sesion={sesion} />
-        ) : (
-          <Cabecera sesion={sesion} buscador={false} />
-        )}
+        <Cabecera sesion={sesion} buscador={false} />
         <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
           <h1 className="titulo-pantalla leading-tight">Tus favoritas</h1>
           <p className="mt-2 max-w-prose text-texto-tenue">
@@ -66,11 +60,7 @@ export default async function FavoritasPage({
 
   return (
     <>
-      {cabeceraEscenario(sesion.sujeto, !!sesion.coroActivo) ? (
-          <CabeceraEscenario sesion={sesion} />
-        ) : (
-          <Cabecera sesion={sesion} buscador={false} />
-        )}
+      <Cabecera sesion={sesion} buscador={false} />
 
       <main className="mx-auto w-full max-w-2xl px-4 pt-2 pb-10">
         <div className="-ml-3 pt-2">

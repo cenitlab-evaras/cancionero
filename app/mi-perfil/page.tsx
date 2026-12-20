@@ -12,6 +12,7 @@ import {
   IconoAdmin,
   IconoCambiar,
   IconoCoro,
+  IconoFavorito,
   IconoHistorial,
   IconoMisas,
   IconoMezcla,
@@ -149,6 +150,9 @@ export default async function PerfilPage() {
 
         <Seccion>Tu cuenta</Seccion>
         <div className="mt-1 divide-y divide-borde border-b border-borde">
+          {coro && puede(sesion.sujeto, 'ver_repertorio') && (
+            <FilaEnlace href="/favoritas" icono={<IconoFavorito />} texto="Tus favoritas" />
+          )}
           {puedeEditarFicha && (
             <FilaEnlace href="/mi-perfil/ficha" icono={<IconoPerfil />} texto="Mi ficha" />
           )}

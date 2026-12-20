@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react'
-import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import Cabecera from '@/app/componentes/cabecera'
 import BotonSalir from '@/app/componentes/boton-salir'
-import Opciones, { type Fila, type Seccion } from './opciones'
-import SelectorTema from '@/app/componentes/selector-tema'
-import { COOKIE_TEMA, esTema } from '@/app/componentes/tema'
+import Opciones, { type Fila } from './opciones'
 import {
   IconoArchivo,
   IconoCambiar,
@@ -23,14 +20,15 @@ import {
 export const metadata = { title: 'Más · Cancionero' }
 
 /**
- * Lo que no entra en la barra de abajo, por nivel y por rol (2026-12-05).
+ * Lo que no entra en la barra de abajo, por rol y capacidades (Fase 3,
+ * 2026-12-18).
  *
- * El nivel es presentación, no permiso: cada fila se decide con la matriz de
- * `puede` y el nivel solo elige cuánta profundidad se promociona. En Fácil y
- * Media es una lista plana; en Alta se agrupa por tarea —El coro, Tu cuenta y,
- * para el admin, Administración—. El admin que dirige conserva «Cuentas y
- * coros» en todos los niveles; el admin sin coro solo ve Mi perfil, porque su
- * casa ya está en la barra. El nivel se cambia en Mi perfil, no acá.
+ * Ya no hay ramas por nivel: el nivel se retiró de la presentación y cada fila
+ * se decide con la matriz de `puede`. El director ve Miembros, Historial,
+ * Sugerencias, Cantos archivados, Tus favoritas, Mi perfil, Herramientas y
+ * Cuentas y coros si le corresponde; el miembro (que llega acá por URL, no por
+ * la barra) ve lo suyo; el admin sin coro ve Mi perfil y Salir. El tema se
+ * cambia en Perfil, no acá.
  */
 export default async function MasPage() {
   const sesion = await obtenerSesion()
@@ -38,32 +36,32 @@ export default async function MasPage() {
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
   const s = sesion.sujeto
-  const nivel = sesion.nivel
   const conCoro = !!sesion.coroActivo
-
-  // El tema vive en la cookie y lo pinta el layout; acá solo se lee para que
-  // el selector arranque en el que está puesto de verdad.
-  const temaCrudo = (await cookies()).get(COOKIE_TEMA)?.value
-  const tema = esTema(temaCrudo) ? temaCrudo : 'oscuro'
 
   const perfil: Fila = { href: '/mi-perfil', texto: 'Mi perfil', icono: <IconoPerfil /> }
   const favoritas: Fila = { href: '/favoritas', texto: 'Tus favoritas', icono: <IconoFavorito /> }
   const tusCoros: Fila = { href: '/coros', texto: 'Tus coros', icono: <IconoCambiar /> }
   const miembros: Fila = { href: '/coro/miembros', texto: 'Miembros', icono: <IconoMiembros /> }
+  const historial: Fila = { href: '/historial', texto: 'Historial', icono: <IconoHistorial /> }
+  const sugerencias: Fila = {
+    href: '/sugerencias',
+    texto: 'Sugerencias',
+    icono: <IconoSugerencias />,
+  }
+  const archivados: Fila = {
+    href: '/repertorio/archivados',
+    texto: 'Cantos archivados',
+    icono: <IconoArchivo />,
+  }
+  const herramientas: Fila = { href: '/herramientas', texto: 'Herramientas', icono: <IconoMezcla /> }
   const cuentas: Fila = {
     href: '/admin/perfiles',
     texto: 'Cuentas y coros',
     icono: <IconoUsuarios />,
   }
 
-  const conFavoritas = puede(s, 'ver_repertorio') ? [favoritas] : []
-  const conMiembros = puede(s, 'ver_ficha_del_coro') ? [miembros] : []
-  const conTusCoros = sesion.coros.length > 1 ? [tusCoros] : []
-  const conCuentas = puede(s, 'aprobar_perfil') ? [cuentas] : []
-
-  // Sin coro no hay superficie de coro: el admin suelto ve Mi perfil y su casa
-  // (Cuentas y coros) vive en la barra; un usuario sin coro ve lo mismo que
-  // puede cargar de su cuenta.
+  // Sin coro no hay superficie de coro: el admin suelto ve Mi perfil (su casa
+  // —Cuentas y coros— ya vive en la barra); un usuario sin coro ve lo mismo.
   if (!conCoro) {
     return (
       <Marco sesion={sesion}>
@@ -71,80 +69,47 @@ export default async function MasPage() {
           filas={[perfil]}
           salir={<BotonSalir />}
           arriba={<Correo email={sesion.email} />}
-          acciones={<SelectorTema actual={tema} />}
         />
       </Marco>
     )
   }
 
-  // Alta: los grupos completos que el rol permite. Los guards de capacidad
-  // dejan la lista justa para cada rol —el miembro no ve Miembros ni Archivados,
-  // el director sí— sin ramas paralelas que se desincronicen.
-  if (nivel === 'alta') {
-    const elCoro: Fila[] = [
-      ...conMiembros,
-      { href: '/historial', texto: 'Historial', icono: <IconoHistorial /> },
-      ...(puede(s, 'ver_sugerencias')
-        ? [{ href: '/sugerencias', texto: 'Sugerencias', icono: <IconoSugerencias /> }]
-        : []),
-      ...(puede(s, 'archivar_canto')
-        ? [{ href: '/repertorio/archivados', texto: 'Cantos archivados', icono: <IconoArchivo /> }]
-        : []),
-      ...conTusCoros,
-    ]
-
-    const tuCuenta: Fila[] = [
-      ...conFavoritas,
+  // El miembro ya no llega acá por la barra (Mi misa · Buscar · Perfil), pero
+  // la URL sigue siendo válida: lo cotidiano, sin la profundidad del director.
+  if (s.rolLocal === 'miembro') {
+    const filas: Fila[] = [
+      ...(puede(s, 'ver_repertorio') ? [favoritas] : []),
       perfil,
-      { href: '/herramientas', texto: 'Herramientas', icono: <IconoMezcla /> },
+      ...(sesion.coros.length > 1 ? [tusCoros] : []),
     ]
-
-    const secciones: Seccion[] = [
-      { titulo: 'El coro', filas: elCoro },
-      { titulo: 'Tu cuenta', filas: tuCuenta },
-      { titulo: 'Administración', filas: conCuentas },
-    ]
-
     return (
       <Marco sesion={sesion}>
-        <Opciones
-          secciones={secciones}
-          salir={<BotonSalir />}
-          arriba={<Correo email={sesion.email} />}
-          acciones={<SelectorTema actual={tema} />}
-        />
+        <Opciones filas={filas} salir={<BotonSalir />} arriba={<Correo email={sesion.email} />} />
       </Marco>
     )
   }
 
-  // El admin que dirige usa la lista de director de su nivel, más Cuentas y
-  // coros al final: su tarea de instalación no la esconde el nivel. La fila
-  // sale de `conCuentas`, la misma fuente que usa Alta.
-  const comoDirector = s.rol === 'admin' || s.rolLocal === 'director'
-
-  let filas: Fila[]
-  if (!comoDirector) {
-    // Miembro en Fácil y Media: lo cotidiano, sin el coro profundo.
-    filas = [...conFavoritas, perfil, ...conTusCoros]
-  } else if (nivel === 'media') {
-    filas = [...conMiembros, ...conFavoritas, perfil, ...conTusCoros, ...conCuentas]
-  } else {
-    filas = [perfil, ...conTusCoros, ...conCuentas]
-  }
+  // Director (o admin que dirige): todo lo que su rol permite, en una lista.
+  const filas: Fila[] = [
+    ...(puede(s, 'ver_ficha_del_coro') ? [miembros] : []),
+    historial,
+    ...(puede(s, 'ver_sugerencias') ? [sugerencias] : []),
+    ...(puede(s, 'archivar_canto') ? [archivados] : []),
+    ...(sesion.coros.length > 1 ? [tusCoros] : []),
+    ...(puede(s, 'ver_repertorio') ? [favoritas] : []),
+    perfil,
+    herramientas,
+    ...(puede(s, 'aprobar_perfil') ? [cuentas] : []),
+  ]
 
   return (
     <Marco sesion={sesion}>
-      <Opciones
-        filas={filas}
-        salir={<BotonSalir />}
-        arriba={<Correo email={sesion.email} />}
-        acciones={<SelectorTema actual={tema} />}
-      />
+      <Opciones filas={filas} salir={<BotonSalir />} arriba={<Correo email={sesion.email} />} />
     </Marco>
   )
 }
 
-/** Cabecera y columna comunes a todas las variantes del menú. */
+/** Cabecera y columna comunes. */
 function Marco({
   sesion,
   children,
@@ -155,7 +120,7 @@ function Marco({
   return (
     <>
       <Cabecera sesion={sesion} buscador={false} />
-      <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">{children}</main>
+      <main className="mx-auto w-full max-w-2xl px-5 pt-3 pb-10">{children}</main>
     </>
   )
 }
