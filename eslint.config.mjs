@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Copias de node_modules (scripts/copiar-vendor.mjs) y archivos del CLI de Supabase.
     "public/vendor/**",
     "supabase/.temp/**",
+    // Prototipos de diseño locales (sin versionar, con su propio build).
+    ".maqueta/**",
   ]),
 ]);
 

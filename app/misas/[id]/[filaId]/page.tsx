@@ -268,7 +268,7 @@ export default async function EjecucionPage({
             </HojaDiagramas>
           )}
 
-          {/* Fase 2 Escenario: la barra inferior reemplaza a `BarraLector` (el
+          {/* Fase 2 Escenario: la barra inferior reemplaza a la vieja barra del lector (el
               «anterior» se alcanza con la HojaPartes de la barra de arriba).
               El panel conserva el auto-scroll y deja de dibujar Aa y tono, que
               ya están en la barra: no se duplican. */}

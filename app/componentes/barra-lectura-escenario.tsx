@@ -21,7 +21,7 @@ import { IconoAgregar, IconoDesplegar, IconoQuitar, IconoSeguir } from './iconos
  * Delgada y siempre visible, al alcance del pulgar: **Tono −/+**, **Aa** que
  * cicla los presets, **Acordes** (el mismo interruptor de Perfil) y, en la
  * misa, **Siguiente con el nombre del próximo canto**. Reemplaza a la manija
- * del panel y a la `BarraLector`: el panel de controles (auto-scroll,
+ * del panel y a la vieja barra del lector: el panel de controles (auto-scroll,
  * notación, tema, editar) se abre con su botón «Controles» y NO se desmonta —
  * el auto-scroll sigue corriendo con el panel plegado.
  *

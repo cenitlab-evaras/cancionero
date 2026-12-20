@@ -3,19 +3,10 @@
 import { useRouter } from 'next/navigation'
 import { useEffect, useOptimistic, useState, useTransition } from 'react'
 import { normalizarSemitonos } from '@/lib/motores/transponer'
-import { BotonIcono, EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
-import {
-  IconoAcordes,
-  IconoAgregar,
-  IconoListo,
-  IconoPausa,
-  IconoQuitar,
-  IconoReproducir,
-  IconoSeguir,
-  IconoVolver,
-} from '@/app/componentes/iconos'
+import { BotonIcono } from '@/app/componentes/boton-icono'
+import { IconoAgregar, IconoPausa, IconoQuitar, IconoReproducir } from '@/app/componentes/iconos'
 import HojaTamano from '@/app/componentes/hoja-tamano'
-import { guardarMostrarAcordes, guardarTransposicion } from './acciones'
+import { guardarTransposicion } from './acciones'
 import { cambiarTono } from '@/app/misas/acciones'
 import { Velocidad, useAutoScroll } from './auto-scroll'
 
@@ -240,135 +231,6 @@ export default function Controles({
           </div>
         )}
       </div>
-    </div>
-  )
-}
-
-/**
- * El interruptor de acordes de la barra del lector (H11), en ícono.
- *
- * `SoloLetra` —el de la lectura del repertorio— lleva su texto «Acordes» al
- * lado; en la barra de la ejecución no entra con los otros tres íconos. Misma
- * preferencia y misma acción (`guardarMostrarAcordes`), así que se alterna desde
- * cualquiera de las dos pantallas. El tachado dice «solo letra» sin depender
- * del color.
- */
-export function BotonAcordes({ mostrarAcordes }: { mostrarAcordes: boolean }) {
-  const router = useRouter()
-  const [, iniciarTransicion] = useTransition()
-  const [optimista, aplicarOptimista] = useOptimistic(mostrarAcordes)
-
-  function alternar() {
-    iniciarTransicion(async () => {
-      aplicarOptimista(!optimista)
-      await guardarMostrarAcordes(!optimista)
-      // Se vuelve a leer siempre: si el guardado falló, el ícono regresa al
-      // estado real en vez de quedarse mintiendo.
-      router.refresh()
-    })
-  }
-
-  return (
-    <BotonIcono
-      // El nombre dice el ESTADO, no la acción, igual que `SoloLetra`: con
-      // `aria-pressed`, el lector anuncia «Ver acordes, activado/desactivado».
-      etiqueta="Ver acordes"
-      apariencia={optimista ? 'activo' : 'plano'}
-      aria-pressed={optimista}
-      onClick={alternar}
-    >
-      <span className="relative">
-        <IconoAcordes />
-        {!optimista && (
-          <span
-            aria-hidden
-            className="absolute top-1/2 left-1/2 h-[1.75px] w-7 -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded bg-current"
-          />
-        )}
-      </span>
-    </BotonIcono>
-  )
-}
-
-/**
- * La barra fija del lector de una tarea (H31): anterior · Aa · auto · siguiente.
- *
- * Es la única barra que se usa de pie, con el pulgar, a mitad de la misa: los
- * cuatro controles son de 44 px y no hay scroll horizontal a 360. El
- * auto-scroll es el MISMO hook de `auto-scroll.tsx` (`useAutoScroll`); con el
- * desplazamiento andando aparece arriba su velocidad, para no perder el control
- * que antes vivía en el panel.
- *
- * El panel (`PanelLectura`) sigue existiendo para transponer, y por eso
- * `Controles` se monta con `sinAutoScroll` y `sinTamano`: acá no se duplica
- * ningún control.
- */
-export function BarraLector({
-  misaId,
-  anterior,
-  siguiente,
-  tamanoLetra,
-}: {
-  misaId: string
-  anterior: string | null
-  siguiente: string | null
-  tamanoLetra: number
-}) {
-  const scroll = useAutoScroll()
-  const [hoja, setHoja] = useState(false)
-
-  return (
-    <div className="border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
-      {scroll.andando && (
-        <div className="mx-auto flex w-full max-w-2xl items-center gap-2 px-4 pt-1">
-          <Velocidad velocidad={scroll.velocidad} setVelocidad={scroll.setVelocidad} />
-        </div>
-      )}
-
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1">
-        {anterior ? (
-          <EnlaceIcono href={`/misas/${misaId}/${anterior}`} etiqueta="Canto anterior">
-            <IconoVolver />
-          </EnlaceIcono>
-        ) : (
-          <span aria-hidden className={clasesBotonIcono('plano', 'opacity-30')}>
-            <IconoVolver />
-          </span>
-        )}
-
-        <BotonIcono
-          etiqueta={`Tamaño de letra, ahora en ${tamanoLetra} píxeles`}
-          aria-haspopup="dialog"
-          aria-expanded={hoja}
-          onClick={() => setHoja(true)}
-          className="px-2"
-        >
-          <span aria-hidden className="text-base font-bold">
-            Aa
-          </span>
-        </BotonIcono>
-
-        <BotonIcono
-          etiqueta={scroll.andando ? 'Pausar el desplazamiento' : 'Desplazar solo'}
-          apariencia={scroll.andando ? 'activo' : 'plano'}
-          aria-pressed={scroll.andando}
-          onClick={scroll.alternar}
-        >
-          {scroll.andando ? <IconoPausa /> : <IconoReproducir />}
-        </BotonIcono>
-
-        {siguiente ? (
-          <EnlaceIcono href={`/misas/${misaId}/${siguiente}`} etiqueta="Siguiente canto">
-            <IconoSeguir />
-          </EnlaceIcono>
-        ) : (
-          <EnlaceIcono href={`/misas/${misaId}`} etiqueta="Terminar la misa">
-            <IconoListo />
-          </EnlaceIcono>
-        )}
-      </div>
-
-      <HojaTamano abierto={hoja} onCerrar={() => setHoja(false)} actual={tamanoLetra} />
     </div>
   )
 }
