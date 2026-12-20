@@ -191,9 +191,16 @@ export default function ListaMiembros({
               className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3"
             >
               <span className="min-w-0 flex-1">
-                <span className="block truncate">{inv.email}</span>
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className="truncate">{inv.email}</span>
+                  {inv.vencida && (
+                    <span className="shrink-0 rounded-full bg-peligro/15 px-2 py-0.5 text-[12px] font-bold text-peligro">
+                      Vencida
+                    </span>
+                  )}
+                </span>
                 <span className="block truncate text-sm text-texto-tenue">
-                  vence el {fechaDeVencimiento(inv.expiraEn)}
+                  {inv.vencida ? 'venció' : 'vence'} el {fechaDeVencimiento(inv.expiraEn)}
                 </span>
               </span>
               <span className="flex flex-wrap items-center gap-2">

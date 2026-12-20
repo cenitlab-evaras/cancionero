@@ -254,9 +254,14 @@ export default function PanelAdmin({
                   <span className="shrink-0 rounded-full border border-borde-fuerte px-2 py-0.5 text-[12px] font-bold text-texto-tenue">
                     {inv.rolLocal === 'director' ? 'Director' : 'Miembro'}
                   </span>
+                  {inv.vencida && (
+                    <span className="shrink-0 rounded-full bg-peligro/15 px-2 py-0.5 text-[12px] font-bold text-peligro">
+                      Vencida
+                    </span>
+                  )}
                 </span>
                 <span className="block truncate text-sm text-texto-tenue">
-                  {nombreDelCoro.get(inv.coroId) ?? 'Coro no disponible'} · vence el{' '}
+                  {nombreDelCoro.get(inv.coroId) ?? 'Coro no disponible'} · {inv.vencida ? 'venció' : 'vence'} el{' '}
                   {fechaDeVencimiento(inv.expiraEn)}
                 </span>
               </span>

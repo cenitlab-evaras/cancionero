@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { hashToken } from '@/lib/invitacion/token'
 import { ROLES_LOCALES, type RolLocal } from '@/lib/permisos'
+import { estaVencida } from '@/lib/motores/invitacion'
 
 /**
  * Invitaciones (2026-11-25).
@@ -18,6 +19,8 @@ export type InvitacionPendiente = {
   coroId: string
   expiraEn: string
   creadaEn: string
+  /** Calculado al leer: ya no se puede aceptar, pero se puede reenviar (renueva el plazo). */
+  vencida: boolean
 }
 
 /**
@@ -43,6 +46,7 @@ export async function invitacionesPendientes(
 
   if (error) throw error
 
+  const ahora = new Date()
   return (data ?? []).map((fila) => ({
     id: fila.id as string,
     email: fila.email as string,
@@ -50,6 +54,7 @@ export async function invitacionesPendientes(
     coroId: fila.coro_id as string,
     expiraEn: fila.expira_en as string,
     creadaEn: fila.created_at as string,
+    vencida: estaVencida(fila.expira_en as string, ahora),
   }))
 }
 

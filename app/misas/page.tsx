@@ -4,7 +4,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { misasDelCoro, type MisaDeLista } from '@/lib/datos/misas'
 import { hoyISO } from '@/lib/datos/historial'
-import { agruparMisas } from '@/lib/motores/agenda'
+import { agendaDeLaLista } from '@/lib/motores/agenda'
 import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import { IconoAgregar, IconoSeguir } from '@/app/componentes/iconos'
@@ -65,7 +65,7 @@ export default async function MisasPage() {
 
   const hoy = hoyISO()
   const misas = await misasDelCoro(sesion.coroActivo.id)
-  const agenda = agruparMisas(misas, hoy)
+  const agenda = agendaDeLaLista(misas, hoy)
 
   // Próximas agrupadas por mes, en orden ascendente (la más cercana primero).
   const porMes: { mes: string; misas: MisaDeLista[] }[] = []
