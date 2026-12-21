@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { agregarCorreo, crearCoroDesdeSolicitud, descartarSolicitud, sumarComoMiembro } from '../acciones'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 
 type Donde = 'sumar' | 'crear' | 'descartar' | 'correo'
+type Salida = 'sumar' | 'crear' | 'descartar'
 
 type Resultado = { ok: true; aviso?: string } | { ok: false; error: string }
 
@@ -19,8 +20,9 @@ const campo =
  * que el resultado (o el aviso de que el correo no salió) siga a la vista
  * después del refresco.
  *
- * La acción que calza con el rol declarado va primero y llena: quien dirige un
- * coro suele querer uno propio; los demás, sumarse a uno.
+ * Un selector muestra una salida a la vez (a 360 px, tres formularios seguidos
+ * obligaban a bajar mucho). Viene elegida la que calza con el rol declarado:
+ * quien dirige un coro suele querer uno propio; los demás, sumarse a uno.
  */
 export default function AccionesSolicitud({
   solicitudId,
@@ -31,6 +33,7 @@ export default function AccionesSolicitud({
   coroPorDefecto,
   coroNombre,
   parroquia: parroquiaInicial,
+  nombrePersona,
 }: {
   solicitudId: string
   pendiente: boolean
@@ -40,6 +43,7 @@ export default function AccionesSolicitud({
   coroPorDefecto: string
   coroNombre: string
   parroquia: string
+  nombrePersona: string
 }) {
   const router = useRouter()
   const [ocupado, empezar] = useTransition()
@@ -53,6 +57,8 @@ export default function AccionesSolicitud({
   const [parroquia, setParroquia] = useState(parroquiaInicial)
   const [nota, setNota] = useState('')
   const [correo, setCorreo] = useState('')
+  const [salida, setSalida] = useState<Salida>(rolDeclarado === 'director' ? 'crear' : 'sumar')
+  const [confirmando, setConfirmando] = useState(false)
 
   function correr(donde: Donde, accion: () => Promise<Resultado>, listo: string) {
     setError(null)
@@ -88,30 +94,35 @@ export default function AccionesSolicitud({
 
   const coroElegido = coros.some((c) => c.id === coroId) ? coroId : (coros[0]?.id ?? '')
   const nombreElegido = coros.find((c) => c.id === coroElegido)?.nombre ?? ''
-  const primeroCrear = rolDeclarado === 'director'
+
+  /** Bajo un botón desactivado por falta de correo: dice por qué. */
+  const faltaCorreo = !tieneCorreo && (
+    <p id="falta-correo-motivo" className="text-sm text-texto-tenue">
+      Primero agrega el correo, arriba.
+    </p>
+  )
 
   const sumar = (
-    <section key="sumar" aria-labelledby="sumar-titulo" className="mt-8">
-      <TituloSeccion id="sumar-titulo">Sumar como miembro</TituloSeccion>
-      <p className="mt-1 max-w-prose text-sm text-texto-tenue">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        correr(
+          'sumar',
+          () => sumarComoMiembro({ solicitudId, coroId: coroElegido }),
+          `Listo: invitación de miembro enviada para ${nombreElegido}.`
+        )
+      }}
+      className="flex flex-col gap-3"
+    >
+      <p className="max-w-prose text-sm text-texto-tenue">
         Le llega una invitación para entrar como miembro del coro que elijas.
       </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          correr(
-            'sumar',
-            () => sumarComoMiembro({ solicitudId, coroId: coroElegido }),
-            `Listo: invitación de miembro enviada para ${nombreElegido}.`
-          )
-        }}
-        className="mt-3 flex flex-col gap-2"
-      >
+      <Campo id="sumar-coro" etiqueta="Coro">
         <select
+          id="sumar-coro"
           value={coroElegido}
           onChange={(e) => setCoroId(e.target.value)}
           disabled={ocupado || coros.length === 0}
-          aria-label="Coro al que se suma"
           className={`${campo} cursor-pointer disabled:cursor-default`}
         >
           {coros.map((c) => (
@@ -120,70 +131,148 @@ export default function AccionesSolicitud({
             </option>
           ))}
         </select>
-        <button
-          type="submit"
-          disabled={ocupado || !tieneCorreo || !coroElegido}
-          className={clasesBotonIcono(primeroCrear ? 'borde' : 'lleno', 'w-full text-sm')}
-        >
-          Sumar como miembro
-        </button>
-        {errorEn('sumar')}
-      </form>
-    </section>
+      </Campo>
+      <button
+        type="submit"
+        disabled={ocupado || !tieneCorreo || !coroElegido}
+        aria-describedby={tieneCorreo ? undefined : 'falta-correo-motivo'}
+        className={clasesBotonIcono('lleno', 'w-full text-sm')}
+      >
+        Sumar como miembro
+      </button>
+      {faltaCorreo}
+      {errorEn('sumar')}
+    </form>
   )
 
   const crear = (
-    <section key="crear" aria-labelledby="crear-titulo" className="mt-8">
-      <TituloSeccion id="crear-titulo">Crear coro nuevo</TituloSeccion>
-      <p className="mt-1 max-w-prose text-sm text-texto-tenue">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        correr(
+          'crear',
+          () => crearCoroDesdeSolicitud({ solicitudId, nombre, parroquia }),
+          `Listo: se creó ${nombre.trim()} e invitamos a su director.`
+        )
+      }}
+      className="flex flex-col gap-3"
+    >
+      <p className="max-w-prose text-sm text-texto-tenue">
         Se crea el coro y le llega una invitación para entrar como su director.
       </p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          correr(
-            'crear',
-            () => crearCoroDesdeSolicitud({ solicitudId, nombre, parroquia }),
-            `Listo: se creó ${nombre.trim()} e invitamos a su director.`
-          )
-        }}
-        className="mt-3 flex flex-col gap-2"
-      >
+      <Campo id="crear-nombre" etiqueta="Nombre del coro">
         <input
+          id="crear-nombre"
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
           disabled={ocupado}
-          placeholder="Nombre del coro"
-          aria-label="Nombre del coro nuevo"
           className={campo}
         />
+      </Campo>
+      <Campo id="crear-parroquia" etiqueta="Parroquia" opcional>
         <input
+          id="crear-parroquia"
           value={parroquia}
           onChange={(e) => setParroquia(e.target.value)}
           disabled={ocupado}
-          placeholder="Parroquia (opcional)"
-          aria-label="Parroquia del coro nuevo"
           className={campo}
         />
+      </Campo>
+      <button
+        type="submit"
+        disabled={ocupado || !tieneCorreo || nombre.trim() === ''}
+        aria-describedby={tieneCorreo ? undefined : 'falta-correo-motivo'}
+        className={clasesBotonIcono('lleno', 'w-full text-sm')}
+      >
+        Crear coro e invitar
+      </button>
+      {faltaCorreo}
+      {errorEn('crear')}
+    </form>
+  )
+
+  const descartar = (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        // Dos pasos: descartar cierra la solicitud y no tiene vuelta atrás.
+        if (!confirmando) {
+          setConfirmando(true)
+          return
+        }
+        correr('descartar', () => descartarSolicitud({ solicitudId, nota }), 'Solicitud descartada.')
+      }}
+      className="flex flex-col gap-3"
+    >
+      <p className="max-w-prose text-sm text-texto-tenue">
+        Se cierra sin invitar. No se le avisa a la persona.
+      </p>
+      <Campo id="descartar-nota" etiqueta="Nota para ti" opcional>
+        <textarea
+          id="descartar-nota"
+          value={nota}
+          onChange={(e) => setNota(e.target.value)}
+          disabled={ocupado}
+          rows={2}
+          maxLength={500}
+          className={`${campo} py-2.5`}
+        />
+      </Campo>
+      {confirmando ? (
+        <div role="alert" className="flex flex-col gap-2 rounded-[14px] border border-peligro/50 p-3">
+          <p className="text-sm text-texto">
+            ¿Descartar la solicitud de {nombrePersona}? No se puede deshacer.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmando(false)}
+              disabled={ocupado}
+              className={clasesBotonIcono('borde', 'w-full text-sm')}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={ocupado}
+              className={clasesBotonIcono('borde', 'w-full text-sm !border-peligro/60 !text-peligro')}
+            >
+              Sí, descartar
+            </button>
+          </div>
+        </div>
+      ) : (
         <button
           type="submit"
-          disabled={ocupado || !tieneCorreo || nombre.trim() === ''}
-          className={clasesBotonIcono(primeroCrear ? 'lleno' : 'borde', 'w-full text-sm')}
+          disabled={ocupado}
+          className={clasesBotonIcono('borde', 'w-full text-sm !text-peligro')}
         >
-          Crear coro e invitar
+          Descartar solicitud
         </button>
-        {errorEn('crear')}
-      </form>
-    </section>
+      )}
+      {errorEn('descartar')}
+    </form>
   )
+
+  const paneles: Record<Salida, { etiqueta: string; contenido: ReactNode }> = {
+    crear: { etiqueta: 'Crear coro', contenido: crear },
+    sumar: { etiqueta: 'Sumar a un coro', contenido: sumar },
+    descartar: { etiqueta: 'Descartar', contenido: descartar },
+  }
+  const orden: Salida[] = rolDeclarado === 'director' ? ['crear', 'sumar', 'descartar'] : ['sumar', 'crear', 'descartar']
 
   return (
     <div className={ocupado ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       {mensajes}
 
       {!tieneCorreo && (
-        <section aria-labelledby="correo-titulo" className="mt-6">
-          <TituloSeccion id="correo-titulo">Falta el correo</TituloSeccion>
+        <section
+          aria-labelledby="correo-titulo"
+          className="mt-5 rounded-[18px] border border-acento/50 bg-superficie p-4"
+        >
+          <h2 id="correo-titulo" className="text-base font-bold text-texto">
+            Falta el correo
+          </h2>
           <p className="mt-1 max-w-prose text-sm text-texto-tenue">
             Dijo que no tiene. Pídeselo por WhatsApp y agrégalo para poder invitarlo.
           </p>
@@ -203,19 +292,21 @@ export default function AccionesSolicitud({
                 router.refresh()
               })
             }}
-            className="mt-3 flex flex-col gap-2"
+            className="mt-3 flex flex-col gap-3"
           >
-            <input
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              value={correo}
-              onChange={(e) => setCorreo(e.target.value)}
-              disabled={ocupado}
-              placeholder="correo@ejemplo.com"
-              aria-label="Correo de la persona"
-              className={campo}
-            />
+            <Campo id="correo-persona" etiqueta="Correo">
+              <input
+                id="correo-persona"
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                disabled={ocupado}
+                placeholder="correo@ejemplo.com"
+                className={campo}
+              />
+            </Campo>
             <button
               type="submit"
               disabled={ocupado || correo.trim() === ''}
@@ -228,40 +319,60 @@ export default function AccionesSolicitud({
         </section>
       )}
 
-      {primeroCrear ? [crear, sumar] : [sumar, crear]}
-
-      <section aria-labelledby="descartar-titulo" className="mt-8 border-t border-borde pt-6">
-        <TituloSeccion id="descartar-titulo">Descartar</TituloSeccion>
-        <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-          No se le avisa a la persona. La nota es solo para ti.
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            correr('descartar', () => descartarSolicitud({ solicitudId, nota }), 'Solicitud descartada.')
-          }}
-          className="mt-3 flex flex-col gap-2"
+      <section aria-labelledby="salida-titulo" className="mt-8">
+        <TituloSeccion id="salida-titulo">Qué hacer</TituloSeccion>
+        <div
+          role="group"
+          aria-label="Qué hacer con la solicitud"
+          className="mt-3 grid grid-cols-3 gap-1 rounded-full border border-borde-fuerte bg-superficie p-1"
         >
-          <textarea
-            value={nota}
-            onChange={(e) => setNota(e.target.value)}
-            disabled={ocupado}
-            rows={2}
-            maxLength={500}
-            placeholder="Nota (opcional)"
-            aria-label="Nota para descartar"
-            className={`${campo} py-2.5`}
-          />
-          <button
-            type="submit"
-            disabled={ocupado}
-            className={clasesBotonIcono('borde', 'w-full text-sm !text-peligro')}
-          >
-            Descartar solicitud
-          </button>
-          {errorEn('descartar')}
-        </form>
+          {orden.map((o) => (
+            <button
+              key={o}
+              type="button"
+              aria-pressed={salida === o}
+              onClick={() => {
+                setSalida(o)
+                setError(null)
+                setConfirmando(false)
+              }}
+              className={`tactil inline-flex min-h-11 items-center justify-center rounded-full px-2 text-[12.5px] font-bold transition-colors ${
+                salida === o
+                  ? o === 'descartar'
+                    ? 'bg-peligro/15 text-peligro'
+                    : 'bg-acento text-sobre-acento'
+                  : 'text-texto-tenue hover:text-texto'
+              }`}
+            >
+              {paneles[o].etiqueta}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4">{paneles[salida].contenido}</div>
       </section>
+    </div>
+  )
+}
+
+/** Un campo con su etiqueta visible arriba (el placeholder desaparece al escribir). */
+function Campo({
+  id,
+  etiqueta,
+  opcional,
+  children,
+}: {
+  id: string
+  etiqueta: string
+  opcional?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={id} className="text-sm text-texto-tenue">
+        {etiqueta}
+        {opcional && <span className="text-texto-tenue/70"> · opcional</span>}
+      </label>
+      {children}
     </div>
   )
 }

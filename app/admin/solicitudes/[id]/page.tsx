@@ -5,7 +5,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { origenes, solicitud } from '@/lib/datos/solicitudes'
 import { corosDeLaInstalacion } from '@/lib/datos/gobierno'
-import { haceCuanto } from '@/lib/motores/fecha'
+import { fechaEnZona, fechaLarga, haceCuanto } from '@/lib/motores/fecha'
 import { leerRespuesta } from '@/lib/motores/solicitud'
 import Cabecera from '@/app/componentes/cabecera'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
@@ -69,12 +69,18 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
           </EnlaceIcono>
         </div>
 
-        <h1 className="titulo-pantalla mt-1 leading-tight break-words">
-          {s.nombre ?? `+${s.telefono}`}
-        </h1>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h1 className="titulo-pantalla min-w-0 leading-tight break-words">
+            {s.nombre ?? `+${s.telefono}`}
+          </h1>
+          {pendiente ? (
+            <EtiquetaPendiente sinCorreo={!s.email} />
+          ) : (
+            <EtiquetaEstado estado={s.estado} />
+          )}
+        </div>
         <p className="mt-2 text-sm text-texto-tenue">
-          Llegó {haceCuanto(s.creadaEn, ahora)}
-          {origen ? ` desde ${origen}` : ''}
+          Llegó {haceCuanto(s.creadaEn, ahora)} · {fechaLarga(fechaEnZona(new Date(s.creadaEn)))}
         </p>
 
         <dl className="mt-5 rounded-[18px] border border-borde bg-superficie px-4">
@@ -113,8 +119,7 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
           <>
             <TituloSeccion className="mt-8">Resolución</TituloSeccion>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-texto-tenue">
-              <EtiquetaEstado estado={s.estado} />
-              {s.resueltaEn && <span>{haceCuanto(s.resueltaEn, ahora)}</span>}
+              {s.resueltaEn && <span>Resuelta {haceCuanto(s.resueltaEn, ahora)}</span>}
               {s.coroId && <span>· {nombreDelCoro.get(s.coroId) ?? 'Coro no disponible'}</span>}
             </div>
             {s.nota && <p className="mt-2 max-w-prose text-sm break-words">{s.nota}</p>}
@@ -130,6 +135,7 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
           coroPorDefecto={coroPorDefecto}
           coroNombre={s.coroNombre ?? ''}
           parroquia={s.parroquia ?? ''}
+          nombrePersona={s.nombre ?? `+${s.telefono}`}
         />
       </main>
     </>
@@ -142,6 +148,19 @@ function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
       <dt className="text-sm text-texto-tenue">{titulo}</dt>
       <dd className="min-w-0">{children}</dd>
     </div>
+  )
+}
+
+/** Pendiente; en oro si falta el correo, que es lo primero que hay que resolver. */
+function EtiquetaPendiente({ sinCorreo }: { sinCorreo: boolean }) {
+  return (
+    <span
+      className={`shrink-0 rounded-full border px-2 py-0.5 text-[12px] font-bold ${
+        sinCorreo ? 'border-acento/60 text-acento' : 'border-borde-fuerte text-texto'
+      }`}
+    >
+      {sinCorreo ? 'Falta el correo' : 'Pendiente'}
+    </span>
   )
 }
 
