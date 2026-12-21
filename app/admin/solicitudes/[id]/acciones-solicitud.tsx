@@ -2,11 +2,11 @@
 
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { crearCoroDesdeSolicitud, descartarSolicitud, sumarComoMiembro } from '../acciones'
+import { agregarCorreo, crearCoroDesdeSolicitud, descartarSolicitud, sumarComoMiembro } from '../acciones'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 
-type Donde = 'sumar' | 'crear' | 'descartar'
+type Donde = 'sumar' | 'crear' | 'descartar' | 'correo'
 
 type Resultado = { ok: true; aviso?: string } | { ok: false; error: string }
 
@@ -52,6 +52,7 @@ export default function AccionesSolicitud({
   const [nombre, setNombre] = useState(coroNombre)
   const [parroquia, setParroquia] = useState(parroquiaInicial)
   const [nota, setNota] = useState('')
+  const [correo, setCorreo] = useState('')
 
   function correr(donde: Donde, accion: () => Promise<Resultado>, listo: string) {
     setError(null)
@@ -181,9 +182,50 @@ export default function AccionesSolicitud({
       {mensajes}
 
       {!tieneCorreo && (
-        <p className="mt-6 max-w-prose text-sm text-peligro">
-          La solicitud no tiene correo: no se puede invitar. Solo puedes descartarla.
-        </p>
+        <section aria-labelledby="correo-titulo" className="mt-6">
+          <TituloSeccion id="correo-titulo">Falta el correo</TituloSeccion>
+          <p className="mt-1 max-w-prose text-sm text-texto-tenue">
+            Dijo que no tiene. Pídeselo por WhatsApp y agrégalo para poder invitarlo.
+          </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              // Sin `correr`: guardar el correo no resuelve la solicitud, las
+              // demás acciones siguen a la vista tras el refresco.
+              setError(null)
+              empezar(async () => {
+                const r = await agregarCorreo({ solicitudId, email: correo })
+                if (!r.ok) {
+                  setError({ donde: 'correo', texto: r.error })
+                  return
+                }
+                setCorreo('')
+                router.refresh()
+              })
+            }}
+            className="mt-3 flex flex-col gap-2"
+          >
+            <input
+              type="email"
+              inputMode="email"
+              autoComplete="off"
+              value={correo}
+              onChange={(e) => setCorreo(e.target.value)}
+              disabled={ocupado}
+              placeholder="correo@ejemplo.com"
+              aria-label="Correo de la persona"
+              className={campo}
+            />
+            <button
+              type="submit"
+              disabled={ocupado || correo.trim() === ''}
+              className={clasesBotonIcono('lleno', 'w-full text-sm')}
+            >
+              Guardar correo
+            </button>
+            {errorEn('correo')}
+          </form>
+        </section>
       )}
 
       {primeroCrear ? [crear, sumar] : [sumar, crear]}

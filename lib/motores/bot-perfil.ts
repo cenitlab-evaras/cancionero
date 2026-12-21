@@ -54,6 +54,9 @@ const CODIGO_QR = /CANCIONERO-[A-Z0-9-]{2,30}/i
 
 const correoValido = z.email()
 
+/** «0», «no», «no tengo (correo)», «sin correo», «saltar»: la persona no tiene correo. */
+const SIN_CORREO = /^(0|no|saltar|(no tengo|sin)( (correo|email|mail|e-?mail))?)$/
+
 type CampoOpciones = keyof typeof GUION.opciones
 
 function opcionesDe(paso: Campo): readonly OpcionGuion[] | null {
@@ -108,7 +111,7 @@ export function preguntaDe(estado: EstadoBot, ctx: CtxPregunta): string {
     case 'fin':
       // Reemplazo con función y en una pasada: el texto de la persona va
       // literal (un `$&` o un `{dueno}` en su nombre no se interpretan).
-      return GUION.cierre.replace(/\{(nombre|dueno)\}/g, (_, clave: string) =>
+      return (respuestas.email ? GUION.cierre : GUION.cierreSinCorreo).replace(/\{(nombre|dueno)\}/g, (_, clave: string) =>
         clave === 'nombre' ? (respuestas.nombre ?? '') : ctx.nombreDueno,
       )
   }
@@ -149,6 +152,8 @@ function leer(paso: Campo, texto: string): Lectura {
   }
   const limpio = texto.trim()
   if (paso === 'email') {
+    // Sin correo la solicitud llega igual: el admin lo pide por WhatsApp y lo agrega.
+    if (SIN_CORREO.test(normalizarBusqueda(limpio))) return { guardar: null }
     const correo = normalizarEmail(texto)
     return correoValido.safeParse(correo).success ? { guardar: correo } : null
   }

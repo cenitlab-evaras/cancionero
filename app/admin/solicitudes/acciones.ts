@@ -40,6 +40,11 @@ const Descartar = z.object({
   nota: z.string().trim().max(500, 'La nota es muy larga.').optional(),
 })
 
+const AgregarCorreo = z.object({
+  solicitudId: Id,
+  email: z.string().trim().pipe(z.email('Ese correo no parece válido.')),
+})
+
 const YaResuelta = 'Esta solicitud ya fue resuelta.'
 
 async function exigirAdmin() {
@@ -207,6 +212,39 @@ export async function sumarComoMiembro(raw: unknown): Promise<Resultado> {
   refrescar(datos.data.solicitudId)
   if (!cierre.ok) return cierre
   return inv.envioError ? { ok: true, aviso: inv.envioError } : { ok: true }
+}
+
+// --- Agregar correo ---------------------------------------------------------------
+
+/**
+ * Quien no tenía correo al hablar con el bot (respondió «0») llega sin él: el
+ * admin se lo pide por WhatsApp y lo agrega acá. Solo a una solicitud pendiente
+ * y que siga sin correo: no pisa uno que ya esté.
+ */
+export async function agregarCorreo(raw: unknown): Promise<Resultado> {
+  const datos = AgregarCorreo.safeParse(raw)
+  if (!datos.success) {
+    return { ok: false, error: datos.error.issues[0]?.message ?? 'Revisa los datos.' }
+  }
+  const quien = await exigirAdmin()
+  if (!quien.ok) return quien
+
+  const supabase = await createClient()
+  const pendiente = await leerPendiente(supabase, datos.data.solicitudId)
+  if (!pendiente.ok) return pendiente
+  if (pendiente.email) return { ok: false, error: 'Esta solicitud ya tiene correo.' }
+
+  const { data, error } = await supabase
+    .from('solicitud')
+    .update({ email: normalizarEmail(datos.data.email) })
+    .eq('id', datos.data.solicitudId)
+    .eq('estado', 'pendiente')
+    .is('email', null)
+    .select('id')
+  if (error) return { ok: false, error: 'No pudimos guardar el correo.' }
+  if (!data || data.length === 0) return { ok: false, error: 'La solicitud cambió mientras tanto. Recarga la página.' }
+  refrescar(datos.data.solicitudId)
+  return { ok: true }
 }
 
 // --- Descartar --------------------------------------------------------------------

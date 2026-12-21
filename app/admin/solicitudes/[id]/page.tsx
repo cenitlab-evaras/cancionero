@@ -81,7 +81,16 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
           <Dato titulo="Correo">
             {s.email ? <span className="[overflow-wrap:anywhere]">{s.email}</span> : <Falta>Sin correo</Falta>}
           </Dato>
-          <Dato titulo="WhatsApp">+{s.telefono}</Dato>
+          <Dato titulo="WhatsApp">
+            <a
+              href={`https://wa.me/${s.telefono}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-acento underline underline-offset-2"
+            >
+              +{s.telefono}
+            </a>
+          </Dato>
           <Dato titulo="Rol">{rol ? <Respuesta r={rol} /> : <Falta>Sin rol</Falta>}</Dato>
           <Dato titulo="Coro">{s.coroNombre ?? <Falta>sin coro</Falta>}</Dato>
           <Dato titulo="Parroquia">{s.parroquia ?? <Falta>No la dio</Falta>}</Dato>

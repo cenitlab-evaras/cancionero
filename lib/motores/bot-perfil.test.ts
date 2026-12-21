@@ -133,6 +133,34 @@ describe('bot-perfil · guion', () => {
     expect(ok.estado.reintentos).toBe(0)
   })
 
+  test('sin correo: «0» o «no tengo» terminan sin guardar correo', () => {
+    for (const texto of ['0', 'no tengo', 'No tengo correo', 'sin correo', 'NO']) {
+      const r = correr(conPerfilYOrigen, ['1', '4', texto])
+      expect(r.terminado, texto).toBe(true)
+      expect(r.estado.paso, texto).toBe('fin')
+      expect(r.estado.respuestas.email, texto).toBeUndefined()
+    }
+  })
+
+  test('sin correo y sin origen sigue a «cómo llegaste»', () => {
+    const r = correr(sinPerfilNiOrigen, ['Ana', '4', '0'])
+    expect(r.estado.paso).toBe('como_llego')
+    expect(r.estado.respuestas.email).toBeUndefined()
+  })
+
+  test('el cierre sin correo no promete un correo', () => {
+    const r = correr(conPerfilYOrigen, ['1', '4', '0'])
+    const cierre = r.responder.join('\n')
+    expect(cierre).toContain(`Ya le avisé a ${DUENO}`)
+    expect(cierre).not.toMatch(/te llegará un correo/)
+    expect(cierre).toMatch(/WhatsApp/)
+  })
+
+  test('la pregunta del correo dice cómo saltarla', () => {
+    const r = correr(conPerfilYOrigen, ['1', '4'])
+    expect(r.responder.join('\n')).toMatch(/0/)
+  })
+
   test('el correo se normaliza', () => {
     const r = correr(conPerfilYOrigen, ['1', '4', ' Maria@Gmail.com '])
     expect(r.estado.respuestas.email).toBe('maria@gmail.com')

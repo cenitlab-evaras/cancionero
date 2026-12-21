@@ -21,16 +21,18 @@ export const GUION = {
   parroquia: '¿De qué parroquia o comunidad es? Si no tiene o prefieres no decirlo, responde 0.',
   ciudad: '¿En qué ciudad está?',
   integrantes: '¿Cuántas personas son más o menos en el coro?',
-  email: '¿A qué correo te enviamos la invitación para entrar?',
+  email: '¿A qué correo te enviamos la invitación para entrar? Si no tienes, responde 0.',
   comoLlego: '¿Cómo llegaste al Cancionero?',
 
   /** `{nombre}` y `{dueno}`. */
   cierre: '¡Gracias, {nombre}! Ya le avisé a {dueno}; te llegará un correo para entrar cuando esté listo 🙌',
+  /** Igual que `cierre`, para quien no dejó correo: el dueño le escribe por acá. */
+  cierreSinCorreo: '¡Gracias, {nombre}! Ya le avisé a {dueno}; te escribirá por este WhatsApp para ver cómo darte acceso 🙌',
   yaTenemos: 'Ya tenemos tu solicitud; te escribimos pronto',
 
   respondeConNumero: 'Responde con el número 🙂',
   textoInvalido: 'Escríbelo con palabras, por favor 🙂',
-  correoInvalido: 'Ese correo no parece válido. Revísalo y escríbelo de nuevo 🙂',
+  correoInvalido: 'Ese correo no parece válido. Revísalo y escríbelo de nuevo, o responde 0 si no tienes 🙂',
 
   opciones: {
     confirmar_nombre: [
