@@ -42,7 +42,7 @@ describe('bot-perfil · guion', () => {
     const estado = estadoInicial(sinPerfilNiOrigen)
     expect(estado.paso).toBe('nombre')
     expect(preguntaDe(estado, { nombrePerfil: null, nombreDueno: DUENO })).toBe(
-      '¡Hola! 🎶 Soy el asistente del Cancionero, la app de cantos para coros. ¿Cómo te llamas?',
+      '¡Hola! 🎶 Soy el asistente del Cancionero, la app de cantos para coros. Te hago unas preguntas rápidas para sumarte. ¿Cómo te llamas?',
     )
   })
 
@@ -197,11 +197,11 @@ describe('bot-perfil · guion', () => {
     expect(r.responder[0]).toContain('ciudad')
   })
 
-  test('estado fin responde "Ya tenemos tu solicitud; te escribimos pronto"', () => {
+  test('estado fin responde "Ya tenemos tu solicitud 🙌 Te escribimos pronto."', () => {
     const fin = correr(conPerfilYOrigen, ['1', '4', 'a@b.cl'])
     expect(fin.estado.paso).toBe('fin')
     const r = avanzar(fin.estado, 'hola otra vez', { ...conPerfilYOrigen, nombreDueno: DUENO })
-    expect(r.responder).toEqual(['Ya tenemos tu solicitud; te escribimos pronto'])
+    expect(r.responder).toEqual(['Ya tenemos tu solicitud 🙌 Te escribimos pronto.'])
     expect(r.estado).toEqual(fin.estado)
     // ya terminó antes: no vuelve a pedir crear la solicitud
     expect(r.terminado).toBe(false)

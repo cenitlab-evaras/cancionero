@@ -11,12 +11,12 @@
 export type OpcionGuion = { valor: string; etiqueta: string }
 
 export const GUION = {
-  saludo: '¡Hola! 🎶 Soy el asistente del Cancionero, la app de cantos para coros.',
+  saludo: '¡Hola! 🎶 Soy el asistente del Cancionero, la app de cantos para coros. Te hago unas preguntas rápidas para sumarte.',
 
   /** `{nombre}` es el nombre de perfil de WhatsApp. */
   confirmarNombre: '¿Te llamo {nombre}?',
   nombre: '¿Cómo te llamas?',
-  rol: '¿Cuál es tu rol en el coro?',
+  rol: '¿Qué haces en el coro?',
   coroNombre: '¿Cómo se llama tu coro?',
   parroquia: '¿De qué parroquia o comunidad es? Si no tiene o prefieres no decirlo, responde 0.',
   ciudad: '¿En qué ciudad está?',
@@ -28,10 +28,10 @@ export const GUION = {
   cierre: '¡Gracias, {nombre}! Ya le avisé a {dueno}; te llegará un correo para entrar cuando esté listo 🙌',
   /** Igual que `cierre`, para quien no dejó correo: el dueño le escribe por acá. */
   cierreSinCorreo: '¡Gracias, {nombre}! Ya le avisé a {dueno}; te escribirá por este WhatsApp para ver cómo darte acceso 🙌',
-  yaTenemos: 'Ya tenemos tu solicitud; te escribimos pronto',
+  yaTenemos: 'Ya tenemos tu solicitud 🙌 Te escribimos pronto.',
 
   respondeConNumero: 'Responde con el número 🙂',
-  textoInvalido: 'Escríbelo con palabras, por favor 🙂',
+  textoInvalido: 'No te entendí 🙂 ¿Me lo escribes de nuevo?',
   correoInvalido: 'Ese correo no parece válido. Revísalo y escríbelo de nuevo, o responde 0 si no tienes 🙂',
 
   opciones: {
