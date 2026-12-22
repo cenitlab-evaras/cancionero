@@ -9,6 +9,8 @@ import { normalizarEmail } from '@/lib/motores/invitacion'
 import { decidirSumar } from '@/lib/motores/solicitud'
 import { crearInvitacion } from '@/lib/invitacion/crear'
 import { insertarCoro } from '@/lib/coro/crear'
+import { textoAvisoDescarte, ventanaWhatsApp } from '@/lib/motores/aviso-descarte'
+import { avisarPorWhatsApp } from '@/lib/bot/avisar'
 
 /**
  * Resolver una solicitud del bot — spec 2026-12-20-qr-bot-solicitudes §5.
@@ -20,7 +22,10 @@ import { insertarCoro } from '@/lib/coro/crear'
  * en `crearInvitacion`, la excepción ya aprobada.
  */
 
-type Resultado = { ok: true; aviso?: string } | { ok: false; error: string }
+/** `whatsapp`: solo al descartar; si se le avisó a la persona, si falló o si no se pidió. */
+type Resultado =
+  | { ok: true; aviso?: string; whatsapp?: 'enviado' | 'fallo' | 'no' }
+  | { ok: false; error: string }
 
 const Id = z.string().uuid('Esa solicitud no es válida.')
 
@@ -38,6 +43,7 @@ const Sumar = z.object({
 const Descartar = z.object({
   solicitudId: Id,
   nota: z.string().trim().max(500, 'La nota es muy larga.').optional(),
+  avisar: z.boolean().default(false),
 })
 
 const AgregarCorreo = z.object({
@@ -267,6 +273,37 @@ export async function descartarSolicitud(raw: unknown): Promise<Resultado> {
     resueltaPor: quien.sesion.usuarioId,
     nota: datos.data.nota,
   })
+  if (!cierre.ok) {
+    refrescar(datos.data.solicitudId)
+    return cierre
+  }
+  // El descarte ya quedó hecho: el aviso es aparte y nunca lo deshace. Como
+  // `cerrar` solo cierra una vez, un doble clic no avisa dos veces.
+  const whatsapp = datos.data.avisar ? await avisarDescarte(supabase, datos.data.solicitudId) : 'no'
   refrescar(datos.data.solicitudId)
-  return cierre.ok ? { ok: true } : cierre
+  return { ok: true, whatsapp }
+}
+
+/**
+ * Le avisa por WhatsApp a quien se descartó, si la ventana de 24 h sigue
+ * abierta (spec 2026-12-22-aviso-al-descartar). Si sale, registra cuándo.
+ */
+async function avisarDescarte(supabase: Supabase, id: string): Promise<'enviado' | 'fallo'> {
+  const { data } = await supabase
+    .from('solicitud')
+    .select('telefono, nombre, bot_conversacion(updated_at)')
+    .eq('id', id)
+    .maybeSingle()
+  if (!data) return 'fallo'
+  const conv = data.bot_conversacion as { updated_at?: string } | { updated_at?: string }[] | null
+  const ultimo = (Array.isArray(conv) ? conv[0] : conv)?.updated_at ?? null
+  if (!ventanaWhatsApp(ultimo, new Date()).abierta) return 'fallo'
+
+  const envio = await avisarPorWhatsApp(data.telefono as string, textoAvisoDescarte(data.nombre as string | null))
+  if (!envio.ok) {
+    console.warn('[solicitudes] no salió el aviso de descarte:', envio.motivo)
+    return 'fallo'
+  }
+  await supabase.from('solicitud').update({ aviso_descarte_en: new Date().toISOString() }).eq('id', id)
+  return 'enviado'
 }
