@@ -10,8 +10,8 @@ describe('destinosDeNav', () => {
     expect(destinosDeNav(miembro, true)).toEqual(['mi-misa', 'buscar', 'perfil'])
   })
 
-  test('director con coro: Hoy · Misas · Perfil', () => {
-    expect(destinosDeNav(director, true)).toEqual(['hoy', 'misas', 'perfil'])
+  test('director con coro: Hoy · Cantar · Misas · Perfil', () => {
+    expect(destinosDeNav(director, true)).toEqual(['hoy', 'cantar', 'misas', 'perfil'])
   })
 
   test('admin sin coro conserva Cuentas y coros · Más', () => {

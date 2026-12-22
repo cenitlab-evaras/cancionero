@@ -3,7 +3,7 @@
  *
  * El miembro tiene tres pestañas —Mi misa · Buscar · Perfil— y ninguna depende
  * del nivel: los niveles dejaron de mostrarse en su interfaz. El director
- * conserva su casa (Hoy) y Misas; los dos comparten Perfil. El admin sin coro
+ * conserva su casa (Hoy), Cantar (las canciones, 2026-12-21) y Misas; los dos comparten Perfil. El admin sin coro
  * no usa el shell del coro: Cuentas y coros · Más, como siempre.
  *
  * Es una función pura: entra el sujeto y si hay coro activo, sale la lista de
@@ -14,6 +14,7 @@ import { puede, type Sujeto } from '../permisos'
 export type DestinoNavId =
   | 'mi-misa'
   | 'hoy'
+  | 'cantar'
   | 'buscar'
   | 'misas'
   | 'perfil'
@@ -25,7 +26,7 @@ export function destinosDeNav(sujeto: Sujeto, conCoro: boolean): DestinoNavId[] 
   if (conCoro && puede(sujeto, 'ver_repertorio')) {
     return sujeto.rolLocal === 'miembro'
       ? ['mi-misa', 'buscar', 'perfil']
-      : ['hoy', 'misas', 'perfil']
+      : ['hoy', 'cantar', 'misas', 'perfil']
   }
   return ['mas']
 }

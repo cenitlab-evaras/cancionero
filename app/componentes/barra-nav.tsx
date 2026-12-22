@@ -7,6 +7,7 @@ import {
   IconoMas,
   IconoMisas,
   IconoPerfil,
+  IconoRepertorio,
 } from './iconos'
 import DestinosNav, { type DestinoNav } from './destinos-nav'
 
@@ -15,7 +16,7 @@ import DestinosNav, { type DestinoNav } from './destinos-nav'
  *
  * El miembro tiene tres pestañas —Mi misa · Buscar · Perfil— y ninguna depende
  * del nivel: el nivel dejó de mostrarse en su interfaz. El director conserva
- * Hoy · Misas · Perfil; el admin sin coro, Cuentas y coros · Más.
+ * Hoy · Cantar · Misas · Perfil; el admin sin coro, Cuentas y coros · Más.
  *
  * Qué destinos van lo decide `destinosDeNav` (motor puro con tests); acá solo
  * se les pone ícono, texto y href. La seguridad no la decide esto: la deciden
@@ -31,6 +32,8 @@ const DESTINOS: Record<DestinoNavId, DestinoNav> = {
     tambien: ['/misas'],
   },
   hoy: { href: '/', texto: 'Hoy', icono: <IconoInicio />, exacto: true },
+  // Las canciones del coro, a un toque (pedido del dueño, 2026-12-21).
+  cantar: { href: '/repertorio', texto: 'Cantar', icono: <IconoRepertorio /> },
   buscar: { href: '/buscar', texto: 'Buscar', icono: <IconoBuscar /> },
   misas: { href: '/misas', texto: 'Misas', icono: <IconoMisas /> },
   perfil: {
