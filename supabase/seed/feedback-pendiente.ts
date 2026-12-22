@@ -12,7 +12,7 @@
  */
 import { createClient } from '@supabase/supabase-js'
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve, isAbsolute, basename } from 'node:path'
+import { dirname, join, relative, resolve, isAbsolute, basename, sep } from 'node:path'
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL
 const SECRET = process.env.SUPABASE_SECRET_KEY
@@ -39,7 +39,7 @@ function rutaReal(ruta: string): string {
 
 function adentro(base: string, ruta: string): boolean {
   const r = relative(base, ruta)
-  return r === '' || (!r.startsWith('..') && !isAbsolute(r))
+  return r === '' || (r !== '..' && !r.startsWith('..' + sep) && !isAbsolute(r))
 }
 
 function leerArgumentos(argv: string[]): { salida: string; todos: boolean } {

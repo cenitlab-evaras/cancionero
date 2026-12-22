@@ -68,7 +68,7 @@ export default async function PerfilPage() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[18px] leading-tight font-bold text-texto">
-          {nombre}
+          {sesion.nombre?.trim() ? nombre : <span data-privado>{nombre}</span>}
         </span>
         <span className="block truncate text-[13px] text-texto-tenue">
           {coro?.nombre ?? 'Sin coro'}

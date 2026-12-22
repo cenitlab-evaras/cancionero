@@ -2303,6 +2303,16 @@ async function main() {
         .from('feedback')
         .insert({ texto: 'rls-prueba nacido revisado', estado: 'revisado' })
       comprobar('musico@ NO inserta uno ya «revisado»', !!errNacRev, errNacRev ? 'la RLS lo rechazó' : 'SE ESCRIBIÓ')
+      const { error: errRutaMala } = await musico
+        .from('feedback')
+        .insert({ texto: 'rls-prueba imagen con ..', imagen: `${idMusico}/../x` })
+      comprobar('musico@ NO inserta imagen con «..» en la ruta', !!errRutaMala, errRutaMala ? 'la RLS lo rechazó' : 'SE ESCRIBIÓ')
+      const { error: errImagenUpd } = await admin.from('feedback').update({ imagen: `${idMusico}/1700000000000.jpg` }).eq('id', idFb)
+      comprobar(
+        'admin@ NO puede update de imagen (fuera del grant)',
+        !!errImagenUpd,
+        errImagenUpd ? errImagenUpd.message : 'SE ESCRIBIÓ'
+      )
       const { error: errTexto } = await musico.from('feedback').insert({ texto: '   ' })
       comprobar('texto en blanco rechazado', !!errTexto, errTexto ? 'el check lo rechazó' : 'SE ESCRIBIÓ')
       const { error: errLargo } = await musico.from('feedback').insert({ texto: 'x'.repeat(2001) })

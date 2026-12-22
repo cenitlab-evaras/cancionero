@@ -143,5 +143,7 @@ function Marco({
 }
 
 function Correo({ email }: { email: string }) {
-  return <p className="mt-1 text-sm text-texto-tenue">{email}</p>
+  return <p className="mt-1 text-sm text-texto-tenue">
+      <span data-privado>{email}</span>
+    </p>
 }

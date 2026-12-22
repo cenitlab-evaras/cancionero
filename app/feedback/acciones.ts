@@ -40,10 +40,15 @@ export type EstadoEnvio = {
 const SIN_SESION = 'Tu sesión expiró. Vuelve a entrar.'
 const NO_ENVIO = 'No pudimos enviar tu comentario. Inténtalo de nuevo.'
 
-/** Cuántos comentarios le quedan hoy a quien tiene la sesión (el día corta en Santiago). */
-export async function cuantosQuedanHoy(): Promise<number> {
+/**
+ * Cuántos comentarios le quedan hoy a quien tiene la sesión (el día corta en
+ * Santiago); `null` si no se pudo saber. Un error de la base NUNCA es «0»: eso
+ * mostraría la pantalla de tope y bloquearía el envío por una falla pasajera
+ * (el trigger sigue haciendo cumplir el tope).
+ */
+export async function cuantosQuedanHoy(): Promise<number | null> {
   const sesion = await obtenerSesion()
-  if (!sesion) return 0
+  if (!sesion) return null
   const supabase = await createClient()
   // El mismo corte que el trigger `feedback_tope_diario`, calculado en el servidor.
   const { count, error } = await supabase
@@ -53,7 +58,7 @@ export async function cuantosQuedanHoy(): Promise<number> {
     .gte('created_at', inicioDelDia(new Date()).toISOString())
   if (error) {
     console.error('feedback: no se pudo contar los de hoy', error.message)
-    return 0
+    return null
   }
   return quedanHoy(count ?? 0)
 }
@@ -98,7 +103,8 @@ export async function enviarFeedback(previo: EstadoEnvio, formData: FormData): P
 
   // Sin cupo no se sube nada: el trigger rechazaría el insert y habría que deshacer la subida.
   const quedaAntes = await cuantosQuedanHoy()
-  if (quedaAntes <= 0) return falla('Llegaste a 5 comentarios hoy.', 0)
+  // `null` = no se pudo contar: se intenta igual, el trigger decide.
+  if (quedaAntes !== null && quedaAntes <= 0) return falla('Llegaste a 5 comentarios hoy.', 0)
 
   const supabase = await createClient()
   const usuarioId = sesion.usuarioId

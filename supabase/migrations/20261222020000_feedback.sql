@@ -93,11 +93,12 @@ alter table public.feedback enable row level security;
 
 -- Privilegios mínimos: sin delete para nadie; insert solo de las columnas que
 -- escribe la persona (no id, estado, revisado_en ni created_at); update solo de
--- tres columnas, y solo el admin pasa la política.
+-- dos columnas (la `imagen` solo la anula el servidor al purgar, con la clave de
+-- servicio), y solo el admin pasa la política.
 revoke all on public.feedback from anon, authenticated;
 grant select on public.feedback to authenticated;
 grant insert (autor_id, tipo, texto, ruta, contexto, imagen) on public.feedback to authenticated;
-grant update (estado, revisado_en, imagen) on public.feedback to authenticated;
+grant update (estado, revisado_en) on public.feedback to authenticated;
 
 create policy feedback_select on public.feedback
   for select to authenticated
@@ -111,7 +112,7 @@ create policy feedback_insert on public.feedback
     autor_id = auth.uid()
     and estado = 'nuevo'
     and revisado_en is null
-    and (imagen is null or imagen like autor_id::text || '/%')
+    and (imagen is null or imagen ~ ('^' || autor_id::text || '/[0-9]{13}\.jpg$'))
     and exists (select 1 from public.perfiles p where p.id = auth.uid() and p.aprobado)
   );
 
