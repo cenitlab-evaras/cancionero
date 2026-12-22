@@ -19,7 +19,7 @@ import { intervaloParaTransponer, semitonosDeLaPartitura } from '@/lib/motores/t
 import { normalizarSemitonos, transponerAcorde } from '@/lib/motores/transponer'
 import { guardarTransposicion } from '../acciones'
 import { BotonIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
-import { IconoDesplegar, IconoMezcla, IconoPausa, IconoRepetir, IconoReproducir } from '@/app/componentes/iconos'
+import { IconoMezcla, IconoPausa, IconoRepetir, IconoReproducir } from '@/app/componentes/iconos'
 import {
   momentoBajoElToque,
   moverMarca,
@@ -143,9 +143,9 @@ export default function Reproductor({
     setPistas((p) => ({ ...p, [c]: { ...p[c], volumen, silenciada: false } }))
   }
   const fondo = delCoro.filter((c) => !marcadas.includes(c))
-  // Los volúmenes se pliegan con su flecha (pedido del dueño, 2026-10-17):
-  // ocupan una línea por cuerda y tapaban la partitura.
-  const [volumenesAbiertos, setVolumenesAbiertos] = useState(true)
+  // Los ajustes (cuerda, volumen, estrofas) viven en una hoja: arriba queda
+  // solo el resumen, para que la partitura ocupe la pantalla.
+  const [hojaAbierta, setHojaAbierta] = useState(false)
 
   const prendidas = eleccion?.tipo === 'estrofas' ? eleccion.estrofas : []
   function alternarEstrofa(c: Cuerda) {
@@ -154,6 +154,27 @@ export default function Reproductor({
       estrofas: prendidas.includes(c) ? prendidas.filter((x) => x !== c) : [...prendidas, c],
     })
   }
+  // El resumen de la línea de arriba: qué se ensaya y cómo suena el resto.
+  const insignia =
+    marcadas.length === 1 ? nombreDeCuerda(marcadas[0]).charAt(0) : marcadas.length > 1 ? marcadas.length : '♪'
+  const titular =
+    marcadas.length > 0
+      ? `Ensayas ${marcadas.map(nombreDeCuerda).join(' y ')}`
+      : prendidas.length > 0
+        ? prendidas.map(nombreDeCuerda).join(' y ')
+        : eleccion?.tipo === 'coro'
+          ? 'Coro completo'
+          : 'Mezcla a mano'
+  const detalle =
+    marcadas.length > 0 && fondo.length > 0
+      ? `Resto del coro al ${Math.round((pistas[fondo[0]]?.volumen ?? 0) * 100)} %`
+      : null
+  useEffect(() => {
+    if (!hojaAbierta) return
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setHojaAbierta(false)
+    document.addEventListener('keydown', tecla)
+    return () => document.removeEventListener('keydown', tecla)
+  }, [hojaAbierta])
   function ajustar(c: Cuerda, cambio: Partial<Pista>) {
     setEleccion(null)
     setPistas((p) => ({ ...p, [c]: { ...p[c], ...cambio } }))
@@ -682,95 +703,118 @@ export default function Reproductor({
 
   return (
     <>
-      <div className="flex flex-col gap-3 px-4 pt-3">
-        {/* «Mi cuerda», no «Mi voz» (§18-22): la palabra del coro para la sección.
-            Es lo único arriba: cambia lo que se ve en la partitura. En el
-            teléfono la fila se desliza de lado en vez de ocupar dos líneas. */}
-        <Fila titulo="Mi cuerda">
-          {delCoro.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={marcadas.includes(c)}
-              onClick={() => alternarMiCuerda(c)}
-              className={chip(marcadas.includes(c))}
-            >
-              {nombreDeCuerda(c)}
-            </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={eleccion?.tipo === 'coro'}
-            onClick={() => elegir({ tipo: 'coro' })}
-            className={chip(eleccion?.tipo === 'coro')}
+      {/* Opción B de las maquetas (2026-12-21): arriba, una sola línea que dice
+          cómo se está ensayando; los ajustes viven en una hoja que sube desde
+          abajo. La partitura ocupa la pantalla. «Mi cuerda», no «Mi voz»
+          (§18-22): la palabra del coro para la sección. */}
+      <div className="px-4 pt-3">
+        <button
+          type="button"
+          onClick={() => setHojaAbierta(true)}
+          aria-haspopup="dialog"
+          aria-expanded={hojaAbierta}
+          className="tactil flex w-full max-w-xl items-center gap-3 rounded-2xl border border-borde p-3 text-left transition-colors hover:bg-superficie"
+        >
+          <span
+            aria-hidden
+            className="grid size-11 shrink-0 place-items-center rounded-xl bg-texto text-lg font-bold text-fondo"
           >
-            Coro
-          </button>
-        </Fila>
-
-        {/* El volumen de cada cuerda marcada, ahí mismo, y el del resto del coro.
-            Plegado queda una línea con los valores. */}
-        {marcadas.length > 0 && (
-          <div className="flex max-w-xl flex-col gap-1">
-            <button
-              type="button"
-              aria-expanded={volumenesAbiertos}
-              aria-controls="volumenes"
-              onClick={() => setVolumenesAbiertos((a) => !a)}
-              className="tactil -ml-1 flex min-w-0 items-center gap-1.5 self-start rounded-lg pr-2 pl-1 text-sm text-texto-tenue hover:text-texto"
-            >
-              <IconoDesplegar
-                tamano={18}
-                className={`shrink-0 transition-transform duration-150 motion-reduce:transition-none ${volumenesAbiertos ? 'rotate-180' : ''}`}
-              />
-              <span className="font-semibold text-texto">Volumen</span>
-              {!volumenesAbiertos && (
-                <span className="truncate tabular-nums">
-                  {[
-                    ...marcadas.map((c) => `${nombreDeCuerda(c)} ${Math.round((pistas[c]?.volumen ?? 1) * 100)}`),
-                    ...(fondo.length > 0 ? [`resto ${Math.round((pistas[fondo[0]]?.volumen ?? 0) * 100)}`] : []),
-                  ].join(', ')}
-                </span>
-              )}
-            </button>
-            <div id="volumenes" hidden={!volumenesAbiertos} className="flex flex-col gap-1">
-            {marcadas.map((c) => (
-              <Volumen
-                key={c}
-                nombre={nombreDeCuerda(c)}
-                valor={pistas[c]?.volumen ?? 1}
-                cambiar={(v) => volumenDe(c, v)}
-              />
-            ))}
-            {fondo.length > 0 && (
-              <Volumen
-                nombre="El resto del coro"
-                tenue
-                valor={pistas[fondo[0]]?.volumen ?? 0}
-                cambiar={(v) => fondo.forEach((c) => volumenDe(c, v))}
-              />
-            )}
-            </div>
-          </div>
-        )}
-
-        {estrofas.length > 0 && (
-          // Se combinan entre sí, sobre el coro de fondo; sin ninguna vuelve el coro.
-          <Fila titulo="Estrofas">
-            {estrofas.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={prendidas.includes(c)}
-                onClick={() => alternarEstrofa(c)}
-                className={chip(prendidas.includes(c))}
-              >
-                {nombreDeCuerda(c)}
-              </button>
-            ))}
-          </Fila>
-        )}
+            {insignia}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold text-texto">{titular}</span>
+            {detalle && <span className="block truncate text-sm text-texto-tenue">{detalle}</span>}
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-texto">Ajustar</span>
+        </button>
       </div>
+
+      {hojaAbierta && (
+        <div
+          className="fixed inset-0 z-(--z-modal) flex flex-col justify-end bg-black/40"
+          onPointerDown={(e) => e.target === e.currentTarget && setHojaAbierta(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Ajustes del ensayo"
+            className="mx-auto flex max-h-[85vh] w-full max-w-xl flex-col gap-5 overflow-y-auto rounded-t-3xl border-t border-borde bg-fondo px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
+          >
+            <div aria-hidden className="mx-auto h-1 w-10 shrink-0 rounded-full bg-borde" />
+
+            <div role="group" aria-label="Mi cuerda">
+              <p className="mb-2 text-sm font-semibold text-texto-tenue">Mi cuerda · puedes marcar varias</p>
+              <div className="grid grid-cols-2 gap-2">
+                {delCoro.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={marcadas.includes(c)}
+                    onClick={() => alternarMiCuerda(c)}
+                    className={chip(marcadas.includes(c))}
+                  >
+                    {nombreDeCuerda(c)}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  aria-pressed={eleccion?.tipo === 'coro'}
+                  onClick={() => elegir({ tipo: 'coro' })}
+                  className={`col-span-2 ${chip(eleccion?.tipo === 'coro')}`}
+                >
+                  Coro completo
+                </button>
+              </div>
+            </div>
+
+            {marcadas.length > 0 && (
+              <div role="group" aria-label="Volumen" className="flex flex-col gap-1">
+                <p className="mb-1 text-sm font-semibold text-texto-tenue">Volumen</p>
+                {marcadas.map((c) => (
+                  <Volumen
+                    key={c}
+                    nombre={nombreDeCuerda(c)}
+                    valor={pistas[c]?.volumen ?? 1}
+                    cambiar={(v) => volumenDe(c, v)}
+                  />
+                ))}
+                {fondo.length > 0 && (
+                  <Volumen
+                    nombre="El resto del coro"
+                    tenue
+                    valor={pistas[fondo[0]]?.volumen ?? 0}
+                    cambiar={(v) => fondo.forEach((c) => volumenDe(c, v))}
+                  />
+                )}
+              </div>
+            )}
+
+            {estrofas.length > 0 && (
+              // Se combinan entre sí, sobre el coro de fondo; sin ninguna vuelve el coro.
+              <div role="group" aria-label="Estrofas">
+                <p className="mb-2 text-sm font-semibold text-texto-tenue">Estrofas</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {estrofas.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={prendidas.includes(c)}
+                      onClick={() => alternarEstrofa(c)}
+                      className={chip(prendidas.includes(c))}
+                    >
+                      {nombreDeCuerda(c)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <BotonIcono etiqueta="Listo" texto="Listo" apariencia="lleno" className="w-full" onClick={() => setHojaAbierta(false)}>
+              {null}
+            </BotonIcono>
+          </div>
+        </div>
+      )}
 
       {/* La partitura en papel claro dentro del marco oscuro (§21.8). Es lo que
           se mira mientras se canta: en una pantalla ancha sale de la columna de
@@ -1063,21 +1107,6 @@ function Volumen({
       />
       <span className="w-9 shrink-0 text-right text-texto-tenue tabular-nums">{Math.round(valor * 100)}</span>
     </label>
-  )
-}
-
-/**
- * Una fila de botones con su nombre al lado, no encima: ocupa una sola línea.
- * Si no caben (un teléfono, seis cuerdas y «Coro»), se desliza de lado.
- */
-function Fila({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return (
-    <div role="group" aria-label={titulo} className="flex min-w-0 items-center gap-3">
-      <p className="shrink-0 text-sm font-semibold text-texto">{titulo}</p>
-      <div className="-my-1 -mr-4 flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 pr-4 [scrollbar-width:none]">
-        {children}
-      </div>
-    </div>
   )
 }
 
