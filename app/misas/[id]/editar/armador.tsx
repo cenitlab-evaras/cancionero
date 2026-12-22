@@ -13,10 +13,20 @@ import { cambiarTonoDeMisa, tonalidadDeLaFila } from '@/lib/motores/tono-en-la-m
 import type { CantoDeMisa } from '@/lib/datos/misas'
 
 import { recomendar, type Candidato } from '@/lib/motores/recomendacion'
+import { coincideBusqueda } from '@/lib/motores/busqueda'
+import { avisoDelCambio, comoDeshacer, type CambioDelArmado } from '@/lib/motores/deshacer-armado'
 import { describirAntiguedad } from '@/lib/motores/historial'
 import type { CantoDisponible } from '@/lib/datos/misas'
 import { BotonIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
-import { IconoAgregar, IconoBajar, IconoQuitar, IconoSubir } from '@/app/componentes/iconos'
+import {
+  IconoAgregar,
+  IconoBajar,
+  IconoBuscar,
+  IconoCerrar,
+  IconoListo,
+  IconoQuitar,
+  IconoSubir,
+} from '@/app/componentes/iconos'
 
 type Disponible = CantoDisponible
 
@@ -58,15 +68,50 @@ export default function Armador({
   // se puede guardar una sola sin borrar la otra.
   const [valorCelebracion, setValorCelebracion] = useState(celebracion ?? '')
   const [valorLugar, setValorLugar] = useState(lugar ?? '')
+  // Piloto (P16 del grilling, 2026-12-22): buscar en vez de abrir segmentos, y
+  // deshacer el último agregar o quitar sin tener que buscarlo de nuevo.
+  const [termino, setTermino] = useState('')
+  const [cambio, setCambio] = useState<CambioDelArmado | null>(null)
 
-  function correr(accion: () => Promise<{ ok: boolean; error?: string }>) {
+  /**
+   * `hecho` es lo que se podrá deshacer si la acción sale bien; cualquier otro
+   * cambio (mover, tono, contexto, el propio deshacer) lo olvida: «Deshacer»
+   * siempre habla del último cambio, nunca de uno de más atrás.
+   */
+  function correr(
+    accion: () => Promise<{ ok: boolean; error?: string }>,
+    hecho: CambioDelArmado | null = null
+  ) {
     setError(null)
+    setCambio(null)
     empezar(async () => {
       const r = await accion()
       if (!r.ok) setError(r.error ?? 'No pudimos guardar el cambio.')
+      else setCambio(hecho)
       router.refresh()
     })
   }
+
+  const reversion = cambio ? comoDeshacer(cambio, asignados) : null
+
+  function deshacer() {
+    if (!reversion) return
+    correr(() =>
+      reversion.tipo === 'quitar'
+        ? quitarCanto({ misaId, filaId: reversion.filaId })
+        : agregarCanto({
+            misaId,
+            cantoId: reversion.cantoId,
+            momentoId: reversion.momentoId,
+            transposicion: reversion.transposicion,
+          })
+    )
+  }
+
+  const buscando = termino.trim() !== ''
+  const encontrados = buscando
+    ? disponibles.filter((c) => coincideBusqueda(c, termino))
+    : []
 
   function guardarContexto(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -154,13 +199,22 @@ export default function Armador({
         <button
           type="button"
           onClick={() =>
-            correr(() => agregarCanto({ misaId, cantoId: c.id, momentoId: c.momentoId }))
+            correr(() => agregarCanto({ misaId, cantoId: c.id, momentoId: c.momentoId }), {
+              tipo: 'agregado',
+              cantoId: c.id,
+              titulo: c.titulo,
+              momentoNombre: c.momentoNombre,
+            })
           }
           disabled={pendiente}
           aria-label={`Agregar ${c.titulo} en ${c.momentoNombre}`}
           className="tactil -mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-superficie disabled:opacity-40"
         >
-          <span className="min-w-0 flex-1 truncate">{c.titulo}</span>
+          <span className="min-w-0 flex-1 truncate">
+            {c.titulo}
+            {/* Buscando, la lista ya no está agrupada: el momento va en la fila. */}
+            {buscando && <span className="text-texto-tenue"> · {c.momentoNombre}</span>}
+          </span>
           {/* H18 · el dato que el director NO puede calcular de memoria, y
               la razón por la que el orden es el que es. */}
           {cuando && <span className="shrink-0 text-sm text-texto-tenue">{cuando}</span>}
@@ -169,6 +223,9 @@ export default function Armador({
       </li>
     )
   }
+
+  // Buscando se lista en el orden del repertorio, con el «hace cuánto» de H18.
+  const cuandoDe = new Map(ordenados(encontrados).cantados.map((x) => [x.canto.id, x.cuando]))
 
   return (
     <div className={pendiente ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
@@ -285,7 +342,16 @@ export default function Armador({
                     </BotonIcono>
                     <BotonIcono
                       etiqueta={`Quitar ${c.titulo} de la misa`}
-                      onClick={() => correr(() => quitarCanto({ misaId, filaId: c.id }))}
+                      onClick={() =>
+                        correr(() => quitarCanto({ misaId, filaId: c.id }), {
+                          tipo: 'quitado',
+                          cantoId: c.cantoId,
+                          momentoId: c.momentoId,
+                          titulo: c.titulo,
+                          momentoNombre: c.momentoNombre,
+                          tonoDeMisa: c.tonoDeMisa,
+                        })
+                      }
                       disabled={pendiente}
                       // La única acción destructiva del producto tiene el único color
                       // de peligro (PRD §11.1). Quitar de una misa no borra el
@@ -347,9 +413,35 @@ export default function Armador({
 
       <div id="agregar-del-repertorio" className="mt-10 scroll-mt-4">
         <h2 className="text-[13px] font-bold text-texto">Agregar del repertorio</h2>
+        {disponibles.length > 0 && (
+          <label className="mt-2 flex h-12 items-center gap-2.5 rounded-2xl border border-borde-fuerte bg-superficie px-3.5">
+            <IconoBuscar tamano={18} className="shrink-0 text-texto-tenue" />
+            {/* `text-base`: con menos de 16 px, Safari de iPhone agranda la página. */}
+            <input
+              type="search"
+              value={termino}
+              onChange={(e) => setTermino(e.target.value)}
+              placeholder="Buscar por título, autor o número"
+              aria-label="Buscar un canto para agregar, por título, autor o número"
+              className="min-w-0 flex-1 bg-transparent text-base text-texto outline-none placeholder:text-texto-tenue"
+            />
+          </label>
+        )}
       </div>
 
-      {disponibles.length === 0 ? (
+      {buscando ? (
+        encontrados.length === 0 ? (
+          <p className="mt-3 text-sm text-texto-tenue">
+            Ningún canto disponible coincide con «{termino.trim()}».
+          </p>
+        ) : (
+          <ul className="mt-3 divide-y divide-borde border-t border-borde">
+            {encontrados.map((canto) =>
+              filaDisponible({ canto, cuando: cuandoDe.get(canto.id) ?? null })
+            )}
+          </ul>
+        )
+      ) : disponibles.length === 0 ? (
         <p className="mt-2 text-sm text-texto-tenue">
           Todos los cantos del repertorio ya están en esta misa.
         </p>
@@ -384,6 +476,38 @@ export default function Armador({
           )
         })
       )}
+
+      {/* El aviso con «Deshacer», sobre la barra de abajo. La región vive
+          siempre en la página: así el lector de pantalla lo anuncia. */}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-4 bottom-[calc(var(--alto-barra-nav)+0.75rem)] z-(--z-modal) flex justify-center"
+      >
+        {cambio && (
+          <div className="pointer-events-auto flex w-full max-w-md items-center gap-2.5 rounded-[14px] bg-texto py-0.5 pr-2 pl-3.5 text-[15px] leading-snug text-fondo shadow-lg">
+            <IconoListo tamano={20} className="shrink-0" />
+            <span className="min-w-0 flex-1 py-2.5">{avisoDelCambio(cambio)}</span>
+            {reversion && (
+              <button
+                type="button"
+                onClick={deshacer}
+                disabled={pendiente}
+                className="tactil flex shrink-0 items-center rounded-lg px-2 font-bold underline underline-offset-3 disabled:opacity-50"
+              >
+                Deshacer
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setCambio(null)}
+              aria-label="Cerrar el aviso"
+              className="tactil grid size-11 shrink-0 place-items-center rounded-lg"
+            >
+              <IconoCerrar tamano={18} />
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

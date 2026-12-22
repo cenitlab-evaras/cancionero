@@ -7,7 +7,7 @@ import {
   tragarElClicQueSigue,
   useDisparadorFeedback,
 } from './feedback/disparador-feedback'
-import { IconoBandeja, IconoComentario, IconoPerfil } from './iconos'
+import { IconoBandeja, IconoComentario, IconoLista, IconoPerfil } from './iconos'
 
 /**
  * El menú del avatar (comentarios con captura, 2026-12-22; maqueta v3, panel 1).
@@ -26,6 +26,8 @@ export default function MenuCuenta({
   nombre,
   linea,
   nuevos,
+  solicitudes = 0,
+  verSolicitudes = false,
   esAdmin,
 }: {
   inicial: string
@@ -34,8 +36,15 @@ export default function MenuCuenta({
   linea: string
   /** Comentarios nuevos (0 para quien no es admin). */
   nuevos: number
+  /** Solicitudes del QR/bot que esperan (0 para quien no las resuelve). */
+  solicitudes?: number
+  verSolicitudes?: boolean
   esAdmin: boolean
 }) {
+  const avisos = [
+    nuevos > 0 ? `${nuevos} ${nuevos === 1 ? 'comentario nuevo' : 'comentarios nuevos'}` : null,
+    solicitudes > 0 ? `${solicitudes} ${solicitudes === 1 ? 'solicitud esperando' : 'solicitudes esperando'}` : null,
+  ].filter(Boolean)
   const [abierto, setAbierto] = useState(false)
   const avatar = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
@@ -106,15 +115,11 @@ export default function MenuCuenta({
         aria-haspopup="menu"
         aria-expanded={abierto}
         aria-controls={abierto ? menuId : undefined}
-        aria-label={
-          nuevos === 0
-            ? 'Tu cuenta'
-            : `Tu cuenta. Hay ${nuevos} ${nuevos === 1 ? 'comentario nuevo' : 'comentarios nuevos'}`
-        }
+        aria-label={avisos.length === 0 ? 'Tu cuenta' : `Tu cuenta. Hay ${avisos.join(' y ')}`}
         className="tactil relative grid size-11 shrink-0 place-items-center rounded-full border border-borde-fuerte bg-superficie text-[13px] font-bold text-texto"
       >
         {inicial}
-        {nuevos > 0 && (
+        {avisos.length > 0 && (
           <span
             aria-hidden
             className="absolute top-0.5 right-0.5 size-2.5 rounded-full bg-acento outline-2 outline-fondo"
@@ -173,6 +178,24 @@ export default function MenuCuenta({
                     <span className="ml-auto rounded-full bg-acento px-2 py-px text-[13px] font-bold text-sobre-acento tabular-nums">
                       {nuevos}
                       <span className="sr-only">{nuevos === 1 ? ' nuevo' : ' nuevos'}</span>
+                    </span>
+                  )}
+                </Link>
+              )}
+              {verSolicitudes && (
+                <Link
+                  href="/admin/solicitudes"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={() => setAbierto(false)}
+                  className={opcion}
+                >
+                  <IconoLista tamano={20} className="shrink-0 text-texto-tenue" />
+                  Solicitudes
+                  {solicitudes > 0 && (
+                    <span className="ml-auto rounded-full bg-acento px-2 py-px text-[13px] font-bold text-sobre-acento tabular-nums">
+                      {solicitudes}
+                      <span className="sr-only">{' esperando'}</span>
                     </span>
                   )}
                 </Link>

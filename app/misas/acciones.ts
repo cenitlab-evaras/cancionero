@@ -76,6 +76,8 @@ const Agregar = z.object({
   misaId: z.string().uuid(),
   cantoId: z.string().uuid(),
   momentoId: z.string().uuid(),
+  // Solo lo manda «Deshacer» de un quitado: el canto vuelve con su tono fijado.
+  transposicion: z.unknown().refine(esTonoDeMisa).optional(),
 })
 
 /**
@@ -122,6 +124,7 @@ export async function agregarCanto(raw: unknown): Promise<Resultado> {
     // índice único antes de la renumeración de abajo.
     orden: misa.cantos.length + 1000,
     coro_id: misa.coroId,
+    transposicion: (datos.data.transposicion as number | null | undefined) ?? null,
   })
 
   if (errInsert) {

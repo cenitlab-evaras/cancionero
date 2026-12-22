@@ -39,6 +39,8 @@ export type CantoDeMisa = {
   cantoId: string
   titulo: string
   autor: string | null
+  /** Para volver a ponerlo en su momento al deshacer un «Quitar» (piloto). */
+  momentoId: string
   tonalidadOriginal: string | null
   fuenteNumero: number | null
   momentoNombre: string
@@ -66,6 +68,7 @@ export type MisaCompleta = {
 type FilaCanto = {
   id: string
   canto_id: string
+  momento_id: string
   orden: number
   transposicion: number | null
   momentos_liturgicos: { nombre: string; orden: number } | null
@@ -156,7 +159,7 @@ export async function obtenerMisa(misaId: string): Promise<MisaCompleta | null> 
   const { data, error } = await supabase
     .from('misas')
     .select(
-      'id, nombre, fecha, celebracion, lugar, coro_id, misa_cantos(id, canto_id, orden, transposicion, momentos_liturgicos(nombre, orden), cantos(titulo, tonalidad_original, fuente_numero, autores(nombre)))'
+      'id, nombre, fecha, celebracion, lugar, coro_id, misa_cantos(id, canto_id, momento_id, orden, transposicion, momentos_liturgicos(nombre, orden), cantos(titulo, tonalidad_original, fuente_numero, autores(nombre)))'
     )
     .eq('id', misaId)
     .maybeSingle()
@@ -181,6 +184,7 @@ export async function obtenerMisa(misaId: string): Promise<MisaCompleta | null> 
         cantoId: f.canto_id,
         titulo: f.cantos?.titulo ?? '(canto no disponible)',
         autor: f.cantos?.autores?.nombre ?? null,
+        momentoId: f.momento_id,
         tonalidadOriginal: f.cantos?.tonalidad_original ?? null,
         fuenteNumero: f.cantos?.fuente_numero ?? null,
         momentoNombre: f.momentos_liturgicos?.nombre ?? '—',
@@ -201,6 +205,9 @@ export async function obtenerMisa(misaId: string): Promise<MisaCompleta | null> 
 export type CantoDisponible = {
   id: string
   titulo: string
+  /** Para buscar en el armador como en el repertorio: autor y número del cancionero. */
+  autor: string | null
+  numero: number | null
   momentoId: string
   momentoNombre: string
   momentoOrden: number
@@ -226,7 +233,7 @@ export async function cantosDisponibles(
   const [{ data, error }, { data: sonadas }] = await Promise.all([
     supabase
       .from('canto_momentos')
-      .select('canto_id, momento_id, cantos(titulo, estado), momentos_liturgicos(nombre, orden)')
+      .select('canto_id, momento_id, cantos(titulo, estado, fuente_numero, autores(nombre)), momentos_liturgicos(nombre, orden)')
       .eq('coro_id', coroId),
     supabase
       .from('misa_cantos')
@@ -250,11 +257,18 @@ export async function cantosDisponibles(
 
   return (data ?? [])
     .map((f) => {
-      const canto = f.cantos as unknown as { titulo: string; estado: string } | null
+      const canto = f.cantos as unknown as {
+        titulo: string
+        estado: string
+        fuente_numero: number | null
+        autores: { nombre: string } | null
+      } | null
       const momento = f.momentos_liturgicos as unknown as { nombre: string; orden: number } | null
       return {
         id: f.canto_id as string,
         titulo: canto?.titulo ?? '',
+        autor: canto?.autores?.nombre ?? null,
+        numero: canto?.fuente_numero ?? null,
         momentoId: f.momento_id as string,
         momentoNombre: momento?.nombre ?? '—',
         momentoOrden: momento?.orden ?? 0,

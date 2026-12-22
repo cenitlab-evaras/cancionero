@@ -2,6 +2,8 @@ import Image from 'next/image'
 import type { ReactNode } from 'react'
 import type { SesionCantoral } from '@/lib/sesion'
 import { contarNuevos } from '@/lib/datos/feedback'
+import { contarPendientes } from '@/lib/datos/solicitudes'
+import { puede } from '@/lib/permisos'
 import EscudoCoro from './escudo-coro'
 import BarraNav from './barra-nav'
 import MenuCuenta from './menu-cuenta'
@@ -13,7 +15,8 @@ import { BotonEnviarComentario } from './feedback/disparador-feedback'
  * Escudo del coro + nombre + acción opcional + «Enviar comentario» (ícono
  * siempre a la vista, como en crm-mj y el ERP) + avatar/inicial que abre el
  * menú de la cuenta (Mi perfil · Enviar comentario · y, para el admin,
- * Comentarios recibidos con un punto si hay nuevos — 2026-12-22). Sin
+ * Comentarios recibidos y Solicitudes, con un punto si hay algo nuevo —
+ * 2026-12-22). Sin
  * etiqueta de rol, sin sol/luna y sin buscador global: el tema se cambia en
  * Perfil y la búsqueda vive en cada pantalla que la tiene.
  *
@@ -40,7 +43,13 @@ export default async function Cabecera({
   const inicial = nombre.slice(0, 1).toUpperCase()
   const esAdmin = sesion.sujeto.rol === 'admin' && sesion.sujeto.aprobado
   // 0 para quien no es admin, sin consultar (`contarNuevos` lo corta).
-  const nuevos = esAdmin ? await contarNuevos() : 0
+  // Solicitudes del QR/bot que esperan (piloto, 2026-12-22): el mismo punto del
+  // avatar avisa. Un fallo al contar no rompe la cabecera: se muestra 0.
+  const verSolicitudes = puede(sesion.sujeto, 'resolver_solicitud')
+  const [nuevos, solicitudes] = await Promise.all([
+    esAdmin ? contarNuevos() : Promise.resolve(0),
+    verSolicitudes ? contarPendientes().catch(() => 0) : Promise.resolve(0),
+  ])
   const rol =
     coro?.rolLocal === 'director'
       ? 'Director'
@@ -81,6 +90,8 @@ export default async function Cabecera({
             nombre={nombre}
             linea={linea}
             nuevos={nuevos}
+            solicitudes={solicitudes}
+            verSolicitudes={verSolicitudes}
             esAdmin={esAdmin}
           />
         </div>
