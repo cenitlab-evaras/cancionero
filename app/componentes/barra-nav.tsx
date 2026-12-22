@@ -14,7 +14,7 @@ import DestinosNav, { type DestinoNav } from './destinos-nav'
 /**
  * La barra de navegación de abajo (dirección Escenario, 2026-12-16).
  *
- * El miembro tiene tres pestañas —Mi misa · Buscar · Perfil— y ninguna depende
+ * El miembro tiene cuatro pestañas —Mi misa · Cantar · Buscar · Perfil— y ninguna depende
  * del nivel: el nivel dejó de mostrarse en su interfaz. El director conserva
  * Hoy · Cantar · Misas · Perfil; el admin sin coro, Cuentas y coros · Más.
  *

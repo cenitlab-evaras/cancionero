@@ -6,8 +6,8 @@ const director = { rol: 'usuario' as const, aprobado: true, rolLocal: 'director'
 const admin = { rol: 'admin' as const, aprobado: true, rolLocal: null }
 
 describe('destinosDeNav', () => {
-  test('miembro con coro: Mi misa · Buscar · Perfil', () => {
-    expect(destinosDeNav(miembro, true)).toEqual(['mi-misa', 'buscar', 'perfil'])
+  test('miembro con coro: Mi misa · Cantar · Buscar · Perfil', () => {
+    expect(destinosDeNav(miembro, true)).toEqual(['mi-misa', 'cantar', 'buscar', 'perfil'])
   })
 
   test('director con coro: Hoy · Cantar · Misas · Perfil', () => {
