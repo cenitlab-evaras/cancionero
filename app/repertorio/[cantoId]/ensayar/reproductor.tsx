@@ -57,11 +57,11 @@ const SONIDOS: Record<Sonido, string> = {
 const ALTO_CABECERA = 56
 
 /**
- * DIAGNÓSTICO TEMPORAL (2026-12-21, audio entrecortado en el iPhone solo con
- * la partitura visible). `?diag=` apaga una pieza a la vez para encontrar cuál
+ * Modo de diagnóstico (2026-12-21, nació por el audio entrecortado en el
+ * iPhone con la partitura visible). `?diag=` apaga piezas para aislar cuál
  * corta el audio: `notas` (pintar notas y franja), `seguir` (desplazar la
- * página tras el cursor), `webaudio` (el grafo de Web Audio). Se quita al
- * encontrar la causa.
+ * página tras el cursor), `webaudio` (el grafo de Web Audio); se combinan con
+ * comas. Queda activo a pedido del dueño: sin `?diag=` no cambia nada.
  */
 const DIAG: ReadonlySet<string> = new Set(
   typeof window === 'undefined' ? [] : (new URLSearchParams(location.search).get('diag') ?? '').split(',')
