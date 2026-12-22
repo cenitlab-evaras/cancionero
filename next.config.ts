@@ -26,6 +26,20 @@ const nextConfig: NextConfig = {
 
   ...(allowedDevOrigins?.length ? { allowedDevOrigins } : {}),
 
+  // El service worker del respaldo sin señal (piloto, 2026-12-22): que el
+  // navegador nunca lo tome de su caché, para que un despliegue lo actualice.
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+        ],
+      },
+    ];
+  },
+
   async rewrites() {
     if (!supabaseDevProxy) return [];
     return [

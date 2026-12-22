@@ -35,6 +35,8 @@ import { IconoEditar, IconoReproducir, IconoVolver } from '@/app/componentes/ico
 import Inscripcion from './inscripcion'
 import BloqueLecturas from './lecturas/bloque'
 import ArchivarMisa from './archivar'
+import GuardarMisaSinConexion from '@/app/componentes/sin-conexion/guardar-misa'
+import { esMisaParaGuardar } from '@/lib/motores/sin-conexion'
 import { guardarContextoDeMisa } from '../acciones'
 
 export const metadata = { title: 'Misa · Cancionero' }
@@ -180,6 +182,11 @@ export default async function MisaPage({
         <p className="mt-1 text-base text-texto-tenue">
           {misa.fecha ? fechaLarga(misa.fecha) : 'Sin fecha'} · {cantos}
         </p>
+        {/* Piloto (P17): la misa de hoy o la que viene queda guardada en el
+            teléfono para leerla sin señal. */}
+        {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
+          <GuardarMisaSinConexion misaId={misa.id} />
+        )}
 
         {/* Fase 3 Escenario: las acciones en botones de 44 px, en su propia
             fila; el contexto baja para no competir con «Empezar». */}

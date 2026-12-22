@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+import { olvidarMisas } from '@/lib/sin-conexion-almacen'
 import { IconoSalir } from './iconos'
 
 /**
@@ -27,6 +28,8 @@ export default function BotonSalir({
 
   async function salir() {
     setSaliendo(true)
+    // Las misas guardadas para leer sin señal no se quedan en el teléfono.
+    olvidarMisas()
     const supabase = createClient()
     await supabase.auth.signOut({ scope: 'local' })
     router.replace('/entrar')
