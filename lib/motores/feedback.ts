@@ -1,0 +1,140 @@
+/**
+ * Los comentarios con captura (2026-12-22): lo que se valida antes de guardar
+ * y lo que se purga después. La interfaz dice «comentario»; el código, `feedback`.
+ *
+ * Motor puro: sin Supabase, sin red y sin reloj (el «ahora» entra como
+ * parámetro). La RLS y el `check` de la tabla vuelven a decidir; esto existe
+ * para devolver un mensaje claro y para no confiar en el `Content-Type` que
+ * declara el navegador.
+ */
+
+export const BUCKET_FEEDBACK = 'feedback'
+export const TOPE_TEXTO = 2000
+export const TOPE_IMAGEN = 1_048_576
+export const TOPE_DIARIO = 5
+export const DIAS_CAPTURA_REVISADA = 30
+/** Desde este largo el formulario muestra el contador de caracteres. */
+export const AVISO_CONTADOR = 1800
+
+const TOPE_RUTA = 500
+const TOPE_CADENA_CONTEXTO = 120
+const DIA_MS = 24 * 60 * 60 * 1000
+
+export type TipoFeedback = 'falla' | 'idea'
+
+export type Contexto = {
+  pantalla?: string
+  titulo?: string
+  misa?: string
+  tono?: string
+  letra?: number
+  acordes?: boolean
+  tema?: string
+  ancho?: number
+  alto?: number
+  navegador?: string
+  version?: string
+}
+
+export type Revision =
+  | { ok: true; texto: string; tipo: TipoFeedback | null; ruta: string | null; contexto: Contexto; conImagen: boolean }
+  | { ok: false; mensaje: string }
+
+const CLAVES_TEXTO = ['pantalla', 'titulo', 'misa', 'tono', 'tema', 'navegador', 'version'] as const
+const CLAVES_NUMERO = ['letra', 'ancho', 'alto'] as const
+
+/** ¿Empieza con la firma de un JPEG (`FF D8 FF`)? El tipo declarado no basta. */
+export function esJpeg(bytes: Uint8Array): boolean {
+  return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+}
+
+function rutaInterna(ruta: unknown): string | null {
+  if (typeof ruta !== 'string') return null
+  // Un solo «/» al inicio: ni «//host» (esquema relativo) ni «https:…».
+  if (!ruta.startsWith('/') || ruta.startsWith('//')) return null
+  return ruta.slice(0, TOPE_RUTA)
+}
+
+function contextoConocido(contexto: unknown): Contexto {
+  if (typeof contexto !== 'object' || contexto === null || Array.isArray(contexto)) return {}
+  const entrada = contexto as Record<string, unknown>
+  const salida: Contexto = {}
+  for (const clave of CLAVES_TEXTO) {
+    const valor = entrada[clave]
+    if (typeof valor === 'string') salida[clave] = valor.slice(0, TOPE_CADENA_CONTEXTO)
+  }
+  for (const clave of CLAVES_NUMERO) {
+    const valor = entrada[clave]
+    if (typeof valor === 'number' && Number.isFinite(valor)) salida[clave] = valor
+  }
+  if (typeof entrada.acordes === 'boolean') salida.acordes = entrada.acordes
+  return salida
+}
+
+export function revisarFeedback(e: {
+  texto: unknown
+  tipo?: unknown
+  ruta?: unknown
+  contexto?: unknown
+  imagen?: { bytes: Uint8Array; mime: string } | null
+}): Revision {
+  const texto = typeof e.texto === 'string' ? e.texto.trim() : ''
+  if (texto.length === 0) return { ok: false, mensaje: 'Cuéntanos qué pasó o qué te gustaría.' }
+  if (texto.length > TOPE_TEXTO) {
+    return { ok: false, mensaje: 'El comentario puede tener hasta 2.000 caracteres.' }
+  }
+
+  if (e.imagen) {
+    const { bytes, mime } = e.imagen
+    if (bytes.length > TOPE_IMAGEN) {
+      return { ok: false, mensaje: 'La captura pesa más de 1 MB.' }
+    }
+    if (mime !== 'image/jpeg' || !esJpeg(bytes)) {
+      return { ok: false, mensaje: 'La captura no es válida.' }
+    }
+  }
+
+  return {
+    ok: true,
+    texto,
+    tipo: e.tipo === 'falla' || e.tipo === 'idea' ? e.tipo : null,
+    ruta: rutaInterna(e.ruta),
+    contexto: contextoConocido(e.contexto),
+    conImagen: Boolean(e.imagen),
+  }
+}
+
+/** Dónde vive la captura en el bucket: la carpeta es el autor (la RLS de Storage lo exige). */
+export function rutaDeCaptura(autorId: string, ahoraMs: number): string {
+  return `${autorId}/${ahoraMs}.jpg`
+}
+
+/**
+ * Las capturas que ya cumplieron su plazo: comentarios `revisado` con imagen
+ * cuya revisión fue hace 30 días o más. Los `nuevo` no se tocan nunca. Una
+ * fecha ausente o ilegible tampoco: ante la duda, la captura se queda.
+ */
+export function capturasParaBorrar(
+  filas: { id: string; imagen: string | null; estado: string; revisadoEn: string | null }[],
+  ahora: Date
+): { id: string; imagen: string }[] {
+  const salida: { id: string; imagen: string }[] = []
+  for (const fila of filas) {
+    if (fila.estado !== 'revisado' || !fila.imagen || !fila.revisadoEn) continue
+    const revisado = Date.parse(fila.revisadoEn)
+    if (Number.isNaN(revisado)) continue
+    if (ahora.getTime() - revisado >= DIAS_CAPTURA_REVISADA * DIA_MS) {
+      salida.push({ id: fila.id, imagen: fila.imagen })
+    }
+  }
+  return salida
+}
+
+/** Cuántos comentarios le quedan hoy a quien ya envió `enviadosHoy`. */
+export function quedanHoy(enviadosHoy: number): number {
+  return Math.max(0, TOPE_DIARIO - enviadosHoy)
+}
+
+export function mostrarContador(largo: number): boolean {
+  return largo >= AVISO_CONTADOR
+}
