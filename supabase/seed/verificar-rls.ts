@@ -2213,6 +2213,152 @@ async function main() {
     }
   }
 
+  // --- Acto 22: comentarios con captura (2026-12-22) ------------------------
+  // `feedback` + bucket privado `feedback`. Cada uno ve lo suyo, el admin ve y
+  // revisa todo, nadie borra. Tope de 5 por autor por día (America/Santiago).
+  //
+  // Limpieza: los usuarios NO pueden borrar (no hay política de delete), así que
+  // las filas y los objetos de prueba se sacan con la clave de servicio, antes
+  // (por si una corrida anterior se cortó) y después. Sin ella el tope de 5 haría
+  // fallar las corridas repetidas el mismo día, por eso el caso la exige.
+  {
+    const SECRETA = process.env.SUPABASE_SECRET_KEY
+    if (!SECRETA) {
+      comprobar('feedback: hay clave de servicio para limpiar', false, 'falta SUPABASE_SECRET_KEY')
+    } else {
+      const servicio = createClient(URL, SECRETA, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      })
+      const bucketFb = (c: typeof musico) => c.storage.from('feedback')
+      const rutaMusico = `${idMusico}/rls-prueba.jpg`
+      const rutaDirector = `${idDirector}/rls-prueba.jpg`
+      const limpiar = async () => {
+        await servicio.from('feedback').delete().in('autor_id', [idMusico, idDirector])
+        await servicio.storage
+          .from('feedback')
+          .remove([rutaMusico, rutaDirector, `${idMusico}/rls-prueba.png`, `${idMusico}/rls-grande.jpg`])
+      }
+      await limpiar()
+
+      // Una imagen mínima: lo que importa es el tipo y el tamaño, no el contenido.
+      const imagen = (bytes: number, type = 'image/jpeg') =>
+        new Blob([new Uint8Array(bytes)], { type })
+      const jpg = (bytes: number) => imagen(bytes)
+
+      // Tabla.
+      const { data: creado, error: errCrea } = await musico
+        .from('feedback')
+        .insert({ texto: 'rls-prueba 1', tipo: 'falla', ruta: '/cantos' })
+        .select('id, autor_id, estado, revisado_en')
+        .single()
+      comprobar(
+        'musico@ inserta un comentario (autor = él, estado nuevo)',
+        !errCrea && creado?.autor_id === idMusico && creado?.estado === 'nuevo' && creado?.revisado_en === null,
+        errCrea?.message ?? 'insertado'
+      )
+      const idFb = creado?.id as string
+
+      const { data: leeMusicoFb } = await musico.from('feedback').select('id')
+      comprobar('musico@ lee su comentario', leeMusicoFb?.some((f) => f.id === idFb) === true, `${leeMusicoFb?.length ?? 0} filas`)
+
+      const { data: leeDirectorFb } = await director.from('feedback').select('id').eq('autor_id', idMusico)
+      comprobar('director@ NO ve el comentario del músico', (leeDirectorFb?.length ?? 0) === 0, `${leeDirectorFb?.length ?? 0} filas`)
+
+      const { data: leeAdminFb } = await admin.from('feedback').select('id').eq('id', idFb)
+      comprobar('admin@ ve el comentario del músico', (leeAdminFb?.length ?? 0) === 1, `${leeAdminFb?.length ?? 0} filas`)
+
+      const { data: revisado, error: errRev } = await admin
+        .from('feedback')
+        .update({ estado: 'revisado', revisado_en: new Date().toISOString() })
+        .eq('id', idFb)
+        .select('estado, revisado_en')
+      comprobar(
+        'admin@ lo marca revisado',
+        !errRev && revisado?.length === 1 && revisado[0].estado === 'revisado' && !!revisado[0].revisado_en,
+        errRev?.message ?? `${revisado?.length ?? 0} filas`
+      )
+
+      // El músico no puede tocar nada: ni su propio comentario.
+      const { data: actMusico } = await musico.from('feedback').update({ estado: 'revisado' }).eq('id', idFb).select('id')
+      comprobar('musico@ NO puede update (0 filas)', (actMusico?.length ?? 0) === 0, `${actMusico?.length ?? 0} filas`)
+      const { data: delMusico } = await musico.from('feedback').delete().eq('id', idFb).select('id')
+      const { data: sigue } = await servicio.from('feedback').select('id').eq('id', idFb)
+      comprobar(
+        'musico@ NO puede delete (la fila sigue)',
+        (delMusico?.length ?? 0) === 0 && sigue?.length === 1,
+        `${delMusico?.length ?? 0} borradas, ${sigue?.length ?? 0} en la base`
+      )
+      const { data: delAdmin } = await admin.from('feedback').delete().eq('id', idFb).select('id')
+      comprobar('admin@ tampoco puede delete', (delAdmin?.length ?? 0) === 0, `${delAdmin?.length ?? 0} filas`)
+
+      // Lo que se inserta tiene que nacer «nuevo» y del propio autor.
+      const { error: errAjeno } = await musico
+        .from('feedback')
+        .insert({ texto: 'rls-prueba a nombre de otro', autor_id: idDirector })
+      comprobar('musico@ NO inserta a nombre de otro', !!errAjeno, errAjeno ? 'la RLS lo rechazó' : 'SE ESCRIBIÓ')
+      const { error: errNacRev } = await musico
+        .from('feedback')
+        .insert({ texto: 'rls-prueba nacido revisado', estado: 'revisado' })
+      comprobar('musico@ NO inserta uno ya «revisado»', !!errNacRev, errNacRev ? 'la RLS lo rechazó' : 'SE ESCRIBIÓ')
+      const { error: errTexto } = await musico.from('feedback').insert({ texto: '   ' })
+      comprobar('texto en blanco rechazado', !!errTexto, errTexto ? 'el check lo rechazó' : 'SE ESCRIBIÓ')
+      const { error: errLargo } = await musico.from('feedback').insert({ texto: 'x'.repeat(2001) })
+      comprobar('texto de 2001 caracteres rechazado', !!errLargo, errLargo ? 'el check lo rechazó' : 'SE ESCRIBIÓ')
+
+      const { error: errPend } = await pendiente.from('feedback').insert({ texto: 'rls-prueba pendiente' })
+      comprobar('pendiente@ (no aprobado) NO inserta', !!errPend, errPend ? 'la RLS lo rechazó' : 'SE ESCRIBIÓ')
+
+      // Tope: 5 por autor por día. Ya hay 1; entran 4 más y la 6.ª falla.
+      let entraron = 1
+      for (let i = 2; i <= 5; i++) {
+        const { error } = await musico.from('feedback').insert({ texto: `rls-prueba ${i}` })
+        if (!error) entraron++
+      }
+      const { error: errSexta } = await musico.from('feedback').insert({ texto: 'rls-prueba 6' })
+      comprobar(
+        'musico@: los primeros 5 del día entran y el 6.º falla con «5»',
+        entraron === 5 && !!errSexta && errSexta.message.includes('5'),
+        `entraron ${entraron}; 6.º: ${errSexta?.message ?? 'SE ESCRIBIÓ'}`
+      )
+      const { count: total } = await servicio
+        .from('feedback')
+        .select('id', { count: 'exact', head: true })
+        .eq('autor_id', idMusico)
+      comprobar('el 6.º no quedó escrito (5 filas del músico)', total === 5, `${total ?? 0} filas`)
+      // El tope es por autor: el director no queda bloqueado por el músico.
+      const { error: errDir } = await director.from('feedback').insert({ texto: 'rls-prueba director' })
+      comprobar('el tope es por autor (director@ sí inserta)', !errDir, errDir?.message ?? 'insertado')
+
+      // Storage: bucket privado, una carpeta por autor.
+      const { error: errSube } = await bucketFb(musico).upload(rutaMusico, jpg(2048), { contentType: 'image/jpeg' })
+      comprobar('musico@ sube a su carpeta', !errSube, errSube?.message ?? 'subido')
+      const { error: errSubeAjena } = await bucketFb(musico).upload(rutaDirector, jpg(2048), { contentType: 'image/jpeg' })
+      comprobar('musico@ NO sube a la carpeta de otro', !!errSubeAjena, errSubeAjena ? 'la RLS lo rechazó' : 'SE SUBIÓ')
+      const { error: errPng } = await bucketFb(musico).upload(`${idMusico}/rls-prueba.png`, imagen(2048, 'image/png'), { contentType: 'image/png' })
+      comprobar('el bucket solo acepta image/jpeg', !!errPng, errPng ? 'el bucket lo rechazó' : 'SE SUBIÓ')
+      const { error: errGrande } = await bucketFb(musico).upload(`${idMusico}/rls-grande.jpg`, jpg(1048576 + 1024), { contentType: 'image/jpeg' })
+      comprobar('el bucket rechaza más de 1 MB', !!errGrande, errGrande ? 'el bucket lo rechazó' : 'SE SUBIÓ')
+      const { error: errPend2 } = await bucketFb(pendiente).upload(`${(await pendiente.auth.getUser()).data.user!.id}/rls-prueba.jpg`, jpg(2048), { contentType: 'image/jpeg' })
+      comprobar('pendiente@ NO sube capturas', !!errPend2, errPend2 ? 'la RLS lo rechazó' : 'SE SUBIÓ')
+
+      const { data: firmaMusico } = await bucketFb(musico).createSignedUrl(rutaMusico, 60)
+      comprobar('musico@ firma su propia captura', !!firmaMusico?.signedUrl, firmaMusico ? 'firmada' : 'sin firma')
+      const { data: firmaAdmin } = await bucketFb(admin).createSignedUrl(rutaMusico, 60)
+      comprobar('admin@ firma la captura del músico', !!firmaAdmin?.signedUrl, firmaAdmin ? 'firmada' : 'sin firma')
+      const { data: firmaDir } = await bucketFb(director).createSignedUrl(rutaMusico, 60)
+      comprobar('director@ NO firma la captura del músico', !firmaDir?.signedUrl, firmaDir?.signedUrl ? 'FIRMÓ: la política está mal' : 'sin acceso')
+      const { error: errBorraObj } = await bucketFb(musico).remove([rutaMusico])
+      const { data: sigueObj } = await servicio.storage.from('feedback').list(idMusico)
+      comprobar(
+        'musico@ NO borra su captura (el objeto sigue)',
+        (sigueObj ?? []).some((o) => o.name === 'rls-prueba.jpg'),
+        errBorraObj?.message ?? 'remove sin error, sin efecto'
+      )
+
+      await limpiar()
+    }
+  }
+
   const fallidos = resultados.filter((r) => !r.ok)
   console.log(`\n${resultados.length - fallidos.length}/${resultados.length} comprobaciones en verde`)
   if (fallidos.length > 0) process.exit(1)
