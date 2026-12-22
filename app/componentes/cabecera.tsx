@@ -5,11 +5,13 @@ import { contarNuevos } from '@/lib/datos/feedback'
 import EscudoCoro from './escudo-coro'
 import BarraNav from './barra-nav'
 import MenuCuenta from './menu-cuenta'
+import { BotonEnviarComentario } from './feedback/disparador-feedback'
 
 /**
  * La cabecera Escenario, en todas las pantallas (2026-12-16 · Fase 3).
  *
- * Escudo del coro + nombre + acción opcional + avatar/inicial que abre el
+ * Escudo del coro + nombre + acción opcional + «Enviar comentario» (ícono
+ * siempre a la vista, como en crm-mj y el ERP) + avatar/inicial que abre el
  * menú de la cuenta (Mi perfil · Enviar comentario · y, para el admin,
  * Comentarios recibidos con un punto si hay nuevos — 2026-12-22). Sin
  * etiqueta de rol, sin sol/luna y sin buscador global: el tema se cambia en
@@ -72,6 +74,8 @@ export default async function Cabecera({
 
         <div className="flex shrink-0 items-center gap-2">
           {acciones}
+          {/* Comentario siempre a la vista, al lado del avatar (patrón de crm-mj y el ERP). */}
+          <BotonEnviarComentario />
           <MenuCuenta
             inicial={inicial}
             nombre={nombre}

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import {
   createContext,
   useCallback,
@@ -257,9 +258,15 @@ export function FilaEnviarComentario() {
   )
 }
 
-/** El ícono «Enviar comentario» de las barras sin panel (el ensayo). */
+/**
+ * El ícono «Enviar comentario»: en las barras sin panel (el ensayo) y, siempre
+ * a la vista, al lado del avatar de la cabecera — el mismo patrón de crm-mj y
+ * del ERP (dueño, 2026-12-22). No aparece en las propias páginas de comentarios.
+ */
 export function BotonEnviarComentario() {
+  const ruta = usePathname() ?? ''
   const manejadores = useDisparadorFeedback()
+  if (ruta === '/feedback' || ruta.startsWith('/feedback/')) return null
   return (
     <button
       type="button"
