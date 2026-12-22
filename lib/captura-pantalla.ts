@@ -102,8 +102,20 @@ export async function capturarPantalla(opciones: { cargar?: Cargador } = {}): Pr
         pixelRatio: 1,
         type: 'image/jpeg',
         quality,
-        // El documento se desplaza: se corre la copia para que la foto sea lo visible.
-        style: { transform: `translate(${-window.scrollX}px, ${-window.scrollY}px)` },
+        // El documento se desplaza: se corre la copia para que la foto sea lo
+        // visible. Con márgenes y no con `transform`: un transform en el body
+        // ataría la barra `fixed` de abajo al body corrido (salía a mitad de
+        // pantalla o no salía), y la cinta y la barra `sticky` de la lectura
+        // quedaban en su lugar del flujo. Con el margen, la copia se pinta
+        // como un documento desplazado: lo fijo y lo pegado quedan donde se
+        // veían. El alto vuelve a `auto` (html-to-image lo fija al de la
+        // pantalla): con un body de 740 px, lo `sticky` de abajo no pasaba de
+        // su borde, que con el margen quedaba arriba.
+        style: {
+          marginTop: `${-window.scrollY}px`,
+          marginLeft: `${-window.scrollX}px`,
+          height: 'auto',
+        },
         filter: filtro,
         imagePlaceholder: PIXEL,
         // El JPEG no tiene transparencia: sin fondo, lo transparente sale negro.

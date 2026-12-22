@@ -110,18 +110,21 @@ describe('capturarPantalla', () => {
       pixelRatio: 1,
       type: 'image/jpeg',
       quality: 0.8,
-      style: { transform: 'translate(0px, -120px)' },
+      // Se corre con márgenes, no con transform: así lo `fixed` y lo `sticky`
+      // quedan donde se veían (un transform los ataría al body desplazado).
+      style: { marginTop: '-120px', marginLeft: '0px', height: 'auto' },
       backgroundColor: 'rgb(20, 17, 13)',
     })
     expect(typeof opciones.imagePlaceholder).toBe('string')
   })
 
-  test('con scroll negativo (rebote de iOS) el translate sigue siendo válido', async () => {
+  test('con scroll negativo (rebote de iOS) el desplazamiento sigue siendo válido', async () => {
     fingirPantalla(UA_SAFARI_IOS, { scrollY: -8 })
     const toBlob = vi.fn(async () => blobJpeg())
     await capturarPantalla({ cargar: async () => ({ toBlob }) })
-    const opciones = (toBlob.mock.calls[0] as unknown as [unknown, { style: { transform: string } }])[1]
-    expect(opciones.style.transform).toBe('translate(0px, 8px)')
+    const opciones = (toBlob.mock.calls[0] as unknown as [unknown, { style: Record<string, string> }])[1]
+    expect(opciones.style.marginTop).toBe('8px')
+    expect(opciones.style.transform).toBeUndefined()
   })
 
   test('sin getComputedStyle no pasa backgroundColor y la captura sigue', async () => {
