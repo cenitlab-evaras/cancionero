@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  acotarContexto,
   capturasParaBorrar,
   esJpeg,
   mostrarContador,
@@ -67,9 +68,22 @@ describe('revisarFeedback (tipo, ruta, contexto)', () => {
     expect(ruta('https://x')).toBeNull()
     expect(ruta('javascript:alert(1)')).toBeNull()
     expect(ruta('misas')).toBeNull()
+    // Los navegadores leen «\» como «/» y descartan tab y salto de línea:
+    // estas rutas terminarían como «//evil» en un href.
+    expect(ruta('/\\evil')).toBeNull()
+    expect(ruta('/\tevil')).toBeNull()
+    expect(ruta('/\n/evil')).toBeNull()
+    expect(ruta('/\t/evil')).toBeNull()
+    expect(ruta('/\r/evil')).toBeNull()
+    expect(ruta('/a\u0000b')).toBeNull()
+    expect(ruta('/a\u007fb')).toBeNull()
     expect(ruta(undefined)).toBeNull()
     expect(ruta(5)).toBeNull()
     expect(ruta('/' + 'a'.repeat(700))).toHaveLength(500)
+    // Cortar a 500 no parte un emoji en dos mitades.
+    const cortada = ruta('/' + 'a'.repeat(498) + '😀😀') as string
+    expect(Array.from(cortada)).toHaveLength(500)
+    expect(cortada.endsWith('😀')).toBe(true)
   })
   test('contexto: descarta claves desconocidas y valores de otro tipo; corta strings a 120', () => {
     const r = revisarFeedback({
@@ -108,11 +122,40 @@ describe('revisarFeedback (tipo, ruta, contexto)', () => {
     })
     expect(r.ok && r.contexto).toEqual({})
   })
+  test('contexto: cortar a 120 no parte un emoji (código por código, no por unidad UTF-16)', () => {
+    const r = revisarFeedback({ texto: 'hola', contexto: { titulo: 'a'.repeat(119) + '😀😀' } })
+    expect(r.ok && r.contexto.titulo).toBe('a'.repeat(119) + '😀')
+    const sinHuerfanas = (s: string) => s === s.toWellFormed()
+    expect(r.ok && sinHuerfanas(r.contexto.titulo as string)).toBe(true)
+  })
+  test('contexto: quita caracteres de control y sustitutos sueltos', () => {
+    const r = revisarFeedback({
+      texto: 'hola',
+      contexto: { titulo: 'Abre\u0000 tu\n jardín\u007f\u0085', misa: 'a\ud83db', tono: 'x\ude00y' },
+    })
+    expect(r.ok && r.contexto).toEqual({ titulo: 'Abre tu jardín', misa: 'ab', tono: 'xy' })
+  })
   test('contexto que no es un objeto: vacío', () => {
     for (const c of [undefined, null, 'x', 7, ['a']]) {
       const r = revisarFeedback({ texto: 'hola', contexto: c })
       expect(r.ok && r.contexto).toEqual({})
     }
+  })
+})
+
+describe('acotarContexto (tope de bytes de la columna)', () => {
+  test('dentro del tope se queda; pasado el tope se vacía', () => {
+    const contexto = { titulo: 'a'.repeat(100) }
+    expect(acotarContexto(contexto, 4000)).toEqual(contexto)
+    expect(acotarContexto(contexto, 50)).toEqual({})
+  })
+  test('el tope se mide en bytes UTF-8, no en caracteres', () => {
+    const contexto = { titulo: '😀'.repeat(10) } // 10 caracteres, 40 bytes + el JSON
+    expect(acotarContexto(contexto, 45)).toEqual({})
+    expect(acotarContexto(contexto, 200)).toEqual(contexto)
+  })
+  test('por defecto el tope es 4.000 bytes (el check de la tabla)', () => {
+    expect(acotarContexto({ titulo: 'x' })).toEqual({ titulo: 'x' })
   })
 })
 

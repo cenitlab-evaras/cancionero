@@ -18,6 +18,8 @@ export const AVISO_CONTADOR = 1800
 
 const TOPE_RUTA = 500
 const TOPE_CADENA_CONTEXTO = 120
+/** El `check` de la tabla: `octet_length(contexto::text) <= 4000`. */
+export const TOPE_CONTEXTO_BYTES = 4000
 const DIA_MS = 24 * 60 * 60 * 1000
 
 export type TipoFeedback = 'falla' | 'idea'
@@ -48,11 +50,25 @@ export function esJpeg(bytes: Uint8Array): boolean {
   return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
 }
 
+/** Control (C0, DEL y C1): en un JSON de Postgres cada uno ocupa hasta 6 bytes. */
+const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
+const CONTROL_G = /[\u0000-\u001f\u007f-\u009f]/g
+/** Mitades de emoji sin su pareja: Postgres rechaza el jsonb que las lleva. */
+const SUSTITUTO_SUELTO = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g
+
+/** Corta por caracteres (códigos Unicode), no por unidades UTF-16: no parte un emoji. */
+function cortar(texto: string, tope: number): string {
+  return Array.from(texto.replace(SUSTITUTO_SUELTO, '')).slice(0, tope).join('')
+}
+
 function rutaInterna(ruta: unknown): string | null {
   if (typeof ruta !== 'string') return null
   // Un solo «/» al inicio: ni «//host» (esquema relativo) ni «https:…».
   if (!ruta.startsWith('/') || ruta.startsWith('//')) return null
-  return ruta.slice(0, TOPE_RUTA)
+  // Los navegadores leen «\» como «/» y descartan tab y saltos de línea:
+  // «/\evil.com» o «/<TAB>/evil.com» se resuelven como «//evil.com».
+  if (ruta.includes('\\') || CONTROL.test(ruta)) return null
+  return cortar(ruta, TOPE_RUTA)
 }
 
 function contextoConocido(contexto: unknown): Contexto {
@@ -61,14 +77,22 @@ function contextoConocido(contexto: unknown): Contexto {
   const salida: Contexto = {}
   for (const clave of CLAVES_TEXTO) {
     const valor = entrada[clave]
-    if (typeof valor === 'string') salida[clave] = valor.slice(0, TOPE_CADENA_CONTEXTO)
+    if (typeof valor === 'string') salida[clave] = cortar(valor.replace(CONTROL_G, ''), TOPE_CADENA_CONTEXTO)
   }
   for (const clave of CLAVES_NUMERO) {
     const valor = entrada[clave]
     if (typeof valor === 'number' && Number.isFinite(valor)) salida[clave] = valor
   }
   if (typeof entrada.acordes === 'boolean') salida.acordes = entrada.acordes
-  return salida
+  return acotarContexto(salida)
+}
+
+/**
+ * Última red: si el contexto pasa el tope de la columna (bytes UTF-8 de su
+ * JSON), se descarta entero. Un contexto de más no debe hacer fallar el envío.
+ */
+export function acotarContexto(contexto: Contexto, tope: number = TOPE_CONTEXTO_BYTES): Contexto {
+  return new TextEncoder().encode(JSON.stringify(contexto)).length > tope ? {} : contexto
 }
 
 export function revisarFeedback(e: {
