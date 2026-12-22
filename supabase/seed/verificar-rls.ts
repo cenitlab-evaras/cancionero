@@ -2230,13 +2230,16 @@ async function main() {
         auth: { autoRefreshToken: false, persistSession: false },
       })
       const bucketFb = (c: typeof musico) => c.storage.from('feedback')
-      const rutaMusico = `${idMusico}/rls-prueba.jpg`
-      const rutaDirector = `${idDirector}/rls-prueba.jpg`
+      // Nombres con la forma exigida: <uid>/<13 dígitos>.jpg
+      const objeto = (uid: string, n: number) => `${uid}/17000000000${String(n).padStart(2, '0')}.jpg`
+      const rutaMusico = objeto(idMusico, 1)
+      const rutaDirector = objeto(idDirector, 1)
       const limpiar = async () => {
         await servicio.from('feedback').delete().in('autor_id', [idMusico, idDirector])
+        const propios = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => objeto(idMusico, n))
         await servicio.storage
           .from('feedback')
-          .remove([rutaMusico, rutaDirector, `${idMusico}/rls-prueba.png`, `${idMusico}/rls-grande.jpg`])
+          .remove([...propios, rutaDirector, `${idMusico}/rls-prueba.jpg`])
       }
       await limpiar()
 
@@ -2308,17 +2311,64 @@ async function main() {
       const { error: errPend } = await pendiente.from('feedback').insert({ texto: 'rls-prueba pendiente' })
       comprobar('pendiente@ (no aprobado) NO inserta', !!errPend, errPend ? 'la RLS lo rechazó' : 'SE ESCRIBIÓ')
 
-      // Tope: 5 por autor por día. Ya hay 1; entran 4 más y la 6.ª falla.
+      // `created_at` lo fija el servidor: ni con fecha pasada se salta el tope.
+      const hace3Dias = new Date(Date.now() - 3 * 86400_000).toISOString()
+      const { error: errFecha } = await musico
+        .from('feedback')
+        .insert({ texto: 'rls-prueba fecha pasada', created_at: hace3Dias })
+      comprobar(
+        'musico@ NO puede fijar created_at (el grant de insert no lo incluye)',
+        !!errFecha,
+        errFecha ? errFecha.message : 'SE ESCRIBIÓ con fecha elegida'
+      )
+      // Defensa en profundidad: aun con un grant más amplio (la clave de
+      // servicio sí puede escribir la columna), el trigger la pisa con now().
+      const { data: conFecha, error: errConFecha } = await servicio
+        .from('feedback')
+        .insert({ autor_id: idDirector, texto: 'rls-prueba trigger fecha', created_at: hace3Dias })
+        .select('created_at')
+        .single()
+      const desfase = conFecha ? Math.abs(Date.now() - new Date(conFecha.created_at).getTime()) : Infinity
+      comprobar(
+        'el trigger pisa created_at con now() aunque se pida otra fecha',
+        !errConFecha && desfase < 60_000,
+        errConFecha?.message ?? `desfase ${Math.round(desfase / 1000)} s`
+      )
+      await servicio.from('feedback').delete().eq('autor_id', idDirector)
+
+      const { error: errCtx } = await musico
+        .from('feedback')
+        .insert({ texto: 'rls-prueba contexto grande', contexto: { basura: 'x'.repeat(4001) } })
+      comprobar('contexto de más de 4000 bytes rechazado', !!errCtx, errCtx ? 'el check lo rechazó' : 'SE ESCRIBIÓ')
+
+      // Tope: 5 por autor por día. Ya hay 1; entran 3 más (4 en total)...
       let entraron = 1
-      for (let i = 2; i <= 5; i++) {
+      for (let i = 2; i <= 4; i++) {
         const { error } = await musico.from('feedback').insert({ texto: `rls-prueba ${i}` })
         if (!error) entraron++
       }
+      // ...y con 4 hechos, dos inserciones EN PARALELO: solo una puede entrar
+      // (el advisory lock serializa; sin él las dos verían 4 y pasarían).
+      const paralelo = await Promise.all([
+        musico.from('feedback').insert({ texto: 'rls-prueba paralelo A' }),
+        musico.from('feedback').insert({ texto: 'rls-prueba paralelo B' }),
+      ])
+      const exitos = paralelo.filter((r) => !r.error).length
+      const fallos = paralelo.filter((r) => r.error)
+      const { count: tras } = await servicio
+        .from('feedback')
+        .select('id', { count: 'exact', head: true })
+        .eq('autor_id', idMusico)
+      comprobar(
+        'dos inserciones en paralelo con 4 hechas: entra 1, la otra falla con P0001, quedan 5',
+        entraron === 4 && exitos === 1 && fallos.length === 1 && fallos[0].error?.code === 'P0001' && tras === 5,
+        `previas ${entraron}; éxitos ${exitos}; código ${fallos[0]?.error?.code ?? '—'}; filas ${tras ?? 0}`
+      )
       const { error: errSexta } = await musico.from('feedback').insert({ texto: 'rls-prueba 6' })
       comprobar(
-        'musico@: los primeros 5 del día entran y el 6.º falla con «5»',
-        entraron === 5 && !!errSexta && errSexta.message.includes('5'),
-        `entraron ${entraron}; 6.º: ${errSexta?.message ?? 'SE ESCRIBIÓ'}`
+        'musico@: el 6.º del día falla con P0001 y «Llegaste a 5 comentarios hoy.»',
+        errSexta?.code === 'P0001' && errSexta.message === 'Llegaste a 5 comentarios hoy.',
+        `${errSexta?.code ?? '—'}: ${errSexta?.message ?? 'SE ESCRIBIÓ'}`
       )
       const { count: total } = await servicio
         .from('feedback')
@@ -2334,11 +2384,13 @@ async function main() {
       comprobar('musico@ sube a su carpeta', !errSube, errSube?.message ?? 'subido')
       const { error: errSubeAjena } = await bucketFb(musico).upload(rutaDirector, jpg(2048), { contentType: 'image/jpeg' })
       comprobar('musico@ NO sube a la carpeta de otro', !!errSubeAjena, errSubeAjena ? 'la RLS lo rechazó' : 'SE SUBIÓ')
-      const { error: errPng } = await bucketFb(musico).upload(`${idMusico}/rls-prueba.png`, imagen(2048, 'image/png'), { contentType: 'image/png' })
+      const { error: errNombre } = await bucketFb(musico).upload(`${idMusico}/rls-prueba.jpg`, jpg(2048), { contentType: 'image/jpeg' })
+      comprobar('musico@ NO sube con un nombre fuera de <uid>/<13 dígitos>.jpg', !!errNombre, errNombre ? 'la RLS lo rechazó' : 'SE SUBIÓ')
+      const { error: errPng } = await bucketFb(musico).upload(objeto(idMusico, 9), imagen(2048, 'image/png'), { contentType: 'image/png' })
       comprobar('el bucket solo acepta image/jpeg', !!errPng, errPng ? 'el bucket lo rechazó' : 'SE SUBIÓ')
-      const { error: errGrande } = await bucketFb(musico).upload(`${idMusico}/rls-grande.jpg`, jpg(1048576 + 1024), { contentType: 'image/jpeg' })
+      const { error: errGrande } = await bucketFb(musico).upload(objeto(idMusico, 9), jpg(1048576 + 1024), { contentType: 'image/jpeg' })
       comprobar('el bucket rechaza más de 1 MB', !!errGrande, errGrande ? 'el bucket lo rechazó' : 'SE SUBIÓ')
-      const { error: errPend2 } = await bucketFb(pendiente).upload(`${(await pendiente.auth.getUser()).data.user!.id}/rls-prueba.jpg`, jpg(2048), { contentType: 'image/jpeg' })
+      const { error: errPend2 } = await bucketFb(pendiente).upload(objeto((await pendiente.auth.getUser()).data.user!.id, 1), jpg(2048), { contentType: 'image/jpeg' })
       comprobar('pendiente@ NO sube capturas', !!errPend2, errPend2 ? 'la RLS lo rechazó' : 'SE SUBIÓ')
 
       const { data: firmaMusico } = await bucketFb(musico).createSignedUrl(rutaMusico, 60)
@@ -2351,9 +2403,25 @@ async function main() {
       const { data: sigueObj } = await servicio.storage.from('feedback').list(idMusico)
       comprobar(
         'musico@ NO borra su captura (el objeto sigue)',
-        (sigueObj ?? []).some((o) => o.name === 'rls-prueba.jpg'),
+        (sigueObj ?? []).some((o) => o.name === rutaMusico.split('/')[1]),
         errBorraObj?.message ?? 'remove sin error, sin efecto'
       )
+
+      // Tope de objetos: 5 por autor por día. Ya hay 1; entran 4 más y el 6.º falla.
+      let subidos = 1
+      for (let n = 2; n <= 5; n++) {
+        const { error } = await bucketFb(musico).upload(objeto(idMusico, n), jpg(2048), { contentType: 'image/jpeg' })
+        if (!error) subidos++
+      }
+      const { error: errSextaObj } = await bucketFb(musico).upload(objeto(idMusico, 6), jpg(2048), { contentType: 'image/jpeg' })
+      comprobar(
+        'musico@: 5 capturas del día entran y la 6.ª es rechazada',
+        subidos === 5 && !!errSextaObj,
+        `subió ${subidos}; 6.ª: ${errSextaObj?.message ?? 'SE SUBIÓ'}`
+      )
+      // Por autor: el director no queda bloqueado por el cupo del músico.
+      const { error: errCupoDir } = await bucketFb(director).upload(rutaDirector, jpg(2048), { contentType: 'image/jpeg' })
+      comprobar('el cupo de capturas es por autor (director@ sí sube)', !errCupoDir, errCupoDir?.message ?? 'subido')
 
       await limpiar()
     }
