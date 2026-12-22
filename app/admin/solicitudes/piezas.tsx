@@ -32,15 +32,20 @@ export function EtiquetaEstado({ estado }: { estado: EstadoSolicitud }) {
 }
 
 /** El portón para quien no es admin (el director incluido). */
-export function SinAcceso({ sesion }: { sesion: SesionCantoral }) {
+export function SinAcceso({
+  sesion,
+  texto = 'Las solicitudes para entrar al Cancionero las revisa un administrador.',
+}: {
+  sesion: SesionCantoral
+  /** Qué es lo que solo ve un administrador; por defecto, las solicitudes. */
+  texto?: string
+}) {
   return (
     <>
       <Cabecera sesion={sesion} />
       <main className="mx-auto w-full max-w-2xl px-5 pt-6 pb-10">
         <h1 className="titulo-pantalla leading-tight">No tienes acceso</h1>
-        <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-          Las solicitudes para entrar al Cancionero las revisa un administrador.
-        </p>
+        <p className="mt-2 max-w-prose text-sm text-texto-tenue">{texto}</p>
         <Link href="/" className="mt-6 inline-block text-sm text-acento underline underline-offset-2">
           Volver al inicio
         </Link>

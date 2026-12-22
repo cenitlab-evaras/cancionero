@@ -152,3 +152,57 @@ export function inicioDelDia(ahora: Date, zona: string = ZONA_DEL_CORO): Date {
   }
   return new Date(comoUTC - antes * 60_000)
 }
+
+/** Las partes de `instante` en `zona`, para armar un texto sin recortar strings a mano. */
+function partesEnZona(
+  instante: Date,
+  opciones: Intl.DateTimeFormatOptions,
+  zona: string
+): (tipo: Intl.DateTimeFormatPartTypes) => string {
+  const partes = new Intl.DateTimeFormat('es-CL', { ...opciones, timeZone: zona }).formatToParts(instante)
+  return (tipo) => partes.find((p) => p.type === tipo)?.value.replace('.', '') ?? ''
+}
+
+/**
+ * «Hoy 12:10», «Ayer 20:03», «18 dic» o «18 dic 2025»: cuándo se mandó un
+ * comentario (2026-12-22). El día lo decide la zona del coro, no la del
+ * servidor; la hora va en 24 h. `ahora` entra por parámetro. Un instante
+ * ilegible devuelve vacío: no se inventa una fecha.
+ */
+export function cuandoFue(iso: string, ahora: Date, zona: string = ZONA_DEL_CORO): string {
+  const instante = new Date(iso)
+  if (Number.isNaN(instante.getTime())) return ''
+  const dia = fechaEnZona(instante, zona)
+  const hoy = fechaEnZona(ahora, zona)
+  if (dia === hoy || dia === moverDia(hoy, -1)) {
+    const de = partesEnZona(instante, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, zona)
+    return `${dia === hoy ? 'Hoy' : 'Ayer'} ${de('hour')}:${de('minute')}`
+  }
+  const de = partesEnZona(instante, { day: 'numeric', month: 'short', year: 'numeric' }, zona)
+  const fecha = `${de('day')} ${de('month')}`
+  return dia.slice(0, 4) === hoy.slice(0, 4) ? fecha : `${fecha} ${de('year')}`
+}
+
+/**
+ * «martes 22 dic 2026 · 12:10:43»: el instante exacto, en la zona del coro y en
+ * 24 h (la bandeja de comentarios, 2026-12-22). Ilegible, vacío.
+ */
+export function momentoExacto(iso: string, zona: string = ZONA_DEL_CORO): string {
+  const instante = new Date(iso)
+  if (!iso || Number.isNaN(instante.getTime())) return ''
+  const de = partesEnZona(
+    instante,
+    {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    },
+    zona
+  )
+  return `${de('weekday')} ${de('day')} ${de('month')} ${de('year')} · ${de('hour')}:${de('minute')}:${de('second')}`
+}

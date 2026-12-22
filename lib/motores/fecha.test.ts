@@ -1,5 +1,16 @@
 import { describe, expect, test } from 'vitest'
-import { ZONA_DEL_CORO, cuantoFalta, haceCuanto, fechaEnZona, fechaLarga, inicioDelDia, moverDia, partesDeFecha } from './fecha'
+import {
+  ZONA_DEL_CORO,
+  cuandoFue,
+  cuantoFalta,
+  haceCuanto,
+  fechaEnZona,
+  fechaLarga,
+  inicioDelDia,
+  momentoExacto,
+  moverDia,
+  partesDeFecha,
+} from './fecha'
 
 /**
  * Qué día es "hoy" para el coro — el pendiente que §17.1-octies dejó declarado
@@ -175,5 +186,46 @@ describe('inicioDelDia', () => {
   test('el borde: justo en la medianoche ya es el día nuevo', () => {
     caso('2026-12-22T03:00:00Z', '2026-12-22T03:00:00.000Z')
     caso('2026-12-22T02:59:59Z', '2026-12-21T03:00:00.000Z')
+  })
+})
+
+// Los comentarios con captura (2026-12-22): cuándo se mandó, en la hora del coro.
+describe('cuandoFue', () => {
+  // 22 dic 2026, 21:30 en Santiago (verano, UTC−03:00): en UTC ya es el 23.
+  const ahora = new Date('2026-12-23T00:30:00Z')
+
+  test('hoy y ayer llevan la hora de Santiago, en 24 h', () => {
+    expect(cuandoFue('2026-12-22T15:10:43Z', ahora)).toBe('Hoy 12:10')
+    expect(cuandoFue('2026-12-22T03:05:00Z', ahora)).toBe('Hoy 00:05')
+    expect(cuandoFue('2026-12-21T23:03:00Z', ahora)).toBe('Ayer 20:03')
+  })
+
+  test('el día lo decide Santiago, no UTC', () => {
+    // 02:30 UTC del 22 son las 23:30 del 21 en Chile: ayer, no hoy.
+    expect(cuandoFue('2026-12-22T02:30:00Z', ahora)).toBe('Ayer 23:30')
+  })
+
+  test('antes de ayer, el día y el mes corto; otro año, también el año', () => {
+    expect(cuandoFue('2026-12-18T15:00:00Z', ahora)).toBe('18 dic')
+    expect(cuandoFue('2026-09-03T15:00:00Z', ahora)).toBe('3 sept')
+    expect(cuandoFue('2025-12-18T15:00:00Z', ahora)).toBe('18 dic 2025')
+  })
+
+  test('un instante ilegible no inventa una fecha', () => {
+    expect(cuandoFue('no-es-fecha', ahora)).toBe('')
+  })
+})
+
+describe('momentoExacto', () => {
+  test('el día, la fecha y la hora con segundos en Santiago', () => {
+    expect(momentoExacto('2026-12-22T15:10:43Z')).toBe('martes 22 dic 2026 · 12:10:43')
+  })
+
+  test('medianoche es 00, no 24', () => {
+    expect(momentoExacto('2026-12-22T03:00:05Z')).toBe('martes 22 dic 2026 · 00:00:05')
+  })
+
+  test('un instante ilegible no inventa una fecha', () => {
+    expect(momentoExacto('')).toBe('')
   })
 })
