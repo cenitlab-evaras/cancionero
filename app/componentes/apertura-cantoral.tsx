@@ -128,9 +128,11 @@ export default function AperturaCantoral() {
               <circle cx="60" cy="20" r="6" fill="url(#apertura-zenith)" />
               <circle cx="58" cy="18" r="1.8" fill="#FBF6EA" opacity="0.9" />
             </g>
-            <g className="apertura-cruz">
-              <path d="M60 -8 V 38" stroke="#FBF6EA" strokeWidth="2.6" strokeLinecap="round" />
-              <path d="M47 8 H 73" stroke="#FBF6EA" strokeWidth="2.6" strokeLinecap="round" />
+            {/* La cruz toma el color del tema: crema sobre el fondo oscuro y el
+                halo hondo sobre el papel claro (en crema no se veía). */}
+            <g className="apertura-cruz text-[#FBF6EA] claro:text-acento">
+              <path d="M60 -8 V 38" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
+              <path d="M47 8 H 73" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
             </g>
           </svg>
 
