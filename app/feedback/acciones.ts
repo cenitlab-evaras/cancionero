@@ -162,20 +162,32 @@ export async function marcarFeedback(
   if (!datos.success) return { ok: false, mensaje: datos.error.issues[0].message }
 
   const supabase = await createClient()
-  const { data, error } = await supabase
+  let cambio = supabase
     .from('feedback')
     .update({
       estado: datos.data.revisado ? 'revisado' : 'nuevo',
       revisado_en: datos.data.revisado ? new Date().toISOString() : null,
     })
     .eq('id', datos.data.id)
-    .select('id')
+  // Marcar solo toca los que siguen `nuevo`: una doble pulsación o una pestaña
+  // vieja no puede correr `revisado_en`, que es el reloj de los 30 días de la captura.
+  if (datos.data.revisado) cambio = cambio.eq('estado', 'nuevo')
+  const { data, error } = await cambio.select('id')
   if (error) {
     console.error('feedback: no se pudo marcar', error.message)
     return { ok: false, mensaje: 'No pudimos actualizar el comentario. Inténtalo de nuevo.' }
   }
   if (!data || data.length === 0) {
-    return { ok: false, mensaje: 'Ese comentario no existe o ya no puedes verlo.' }
+    // Cero filas porque ya estaba revisado: lo pedido ya es cierto.
+    const ya = datos.data.revisado
+      ? await supabase
+          .from('feedback')
+          .select('id')
+          .eq('id', datos.data.id)
+          .eq('estado', 'revisado')
+          .maybeSingle()
+      : null
+    if (!ya?.data) return { ok: false, mensaje: 'Ese comentario no existe o ya no puedes verlo.' }
   }
 
   revalidatePath('/feedback/recibidos')
