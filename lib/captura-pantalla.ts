@@ -17,6 +17,7 @@ type OpcionesDeImagen = {
   style: Record<string, string>
   filter: (nodo: unknown) => boolean
   imagePlaceholder: string
+  backgroundColor?: string
 }
 
 type Cargador = () => Promise<{
@@ -72,6 +73,14 @@ export function navegadorCorto(ua: string): string {
   return 'Otro'
 }
 
+function colorDeFondo(): string | undefined {
+  try {
+    return window.getComputedStyle(document.body).backgroundColor || undefined
+  } catch {
+    return undefined
+  }
+}
+
 /**
  * Fotografía lo que se ve en pantalla (el viewport, no la página entera) como
  * JPEG. `null` si algo falla o la imagen no cabe en 1 MB.
@@ -94,9 +103,11 @@ export async function capturarPantalla(opciones: { cargar?: Cargador } = {}): Pr
         type: 'image/jpeg',
         quality,
         // El documento se desplaza: se corre la copia para que la foto sea lo visible.
-        style: { transform: `translate(-${window.scrollX}px, -${window.scrollY}px)` },
+        style: { transform: `translate(${-window.scrollX}px, ${-window.scrollY}px)` },
         filter: filtro,
         imagePlaceholder: PIXEL,
+        // El JPEG no tiene transparencia: sin fondo, lo transparente sale negro.
+        backgroundColor: colorDeFondo(),
       }
       // En Safari la primera pasada suele dejar tipografías e imágenes en blanco:
       // la segunda ya las tiene en caché.

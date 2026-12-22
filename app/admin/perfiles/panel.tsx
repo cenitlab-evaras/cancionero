@@ -49,7 +49,11 @@ export default function PanelAdmin({
   const ordenados = [...perfiles].sort(
     (a, b) => Number(a.aprobado) - Number(b.aprobado) || a.email.localeCompare(b.email)
   )
+  // Sin nombre se muestra lo que hay antes de la «@» del correo: es un dato privado
+  // y en la captura de un comentario sale tapado (`data-privado`).
   const nombreDe = (p: PerfilConVinculo) => p.nombre || p.email.split('@')[0]
+  const rotuloDe = (p: PerfilConVinculo) =>
+    p.nombre ? p.nombre : <span data-privado>{nombreDe(p)}</span>
 
   // El coro elegido se re-deriva del prop: si se crea el primer coro, el
   // formulario queda apuntando a él sin que el estado guarde un id muerto.
@@ -84,7 +88,7 @@ export default function PanelAdmin({
             <span className="min-w-0 flex-1">
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">
-                  {nombreDe(p)}
+                  {rotuloDe(p)}
                   {p.id === yoId && <span className="text-sm text-texto-tenue"> (tú)</span>}
                 </span>
                 {!p.aprobado ? (

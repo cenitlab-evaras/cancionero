@@ -28,7 +28,10 @@ const UA_CHROME_IOS =
 const UA_SAFARI_MAC =
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15'
 
-function fingirPantalla(userAgent: string, extra: { atributos?: Record<string, string>; main?: boolean } = {}) {
+function fingirPantalla(
+  userAgent: string,
+  extra: { atributos?: Record<string, string>; main?: boolean; scrollY?: number; fondo?: string } = {}
+) {
   const clases = new Set<string>()
   const atributos = extra.atributos ?? {}
   const elemento = {
@@ -38,7 +41,8 @@ function fingirPantalla(userAgent: string, extra: { atributos?: Record<string, s
     innerWidth: 390,
     innerHeight: 844,
     scrollX: 0,
-    scrollY: 120,
+    scrollY: extra.scrollY ?? 120,
+    getComputedStyle: () => ({ backgroundColor: extra.fondo ?? 'rgb(20, 17, 13)' }),
     location: { pathname: '/repertorio/abc', search: '?tono=G' },
   })
   fingir('navigator', { userAgent })
@@ -106,9 +110,26 @@ describe('capturarPantalla', () => {
       pixelRatio: 1,
       type: 'image/jpeg',
       quality: 0.8,
-      style: { transform: 'translate(-0px, -120px)' },
+      style: { transform: 'translate(0px, -120px)' },
+      backgroundColor: 'rgb(20, 17, 13)',
     })
     expect(typeof opciones.imagePlaceholder).toBe('string')
+  })
+
+  test('con scroll negativo (rebote de iOS) el translate sigue siendo válido', async () => {
+    fingirPantalla(UA_SAFARI_IOS, { scrollY: -8 })
+    const toBlob = vi.fn(async () => blobJpeg())
+    await capturarPantalla({ cargar: async () => ({ toBlob }) })
+    const opciones = (toBlob.mock.calls[0] as unknown as [unknown, { style: { transform: string } }])[1]
+    expect(opciones.style.transform).toBe('translate(0px, 8px)')
+  })
+
+  test('sin getComputedStyle no pasa backgroundColor y la captura sigue', async () => {
+    fingirPantalla(UA_CHROME_ANDROID)
+    ;(window as unknown as { getComputedStyle?: unknown }).getComputedStyle = undefined
+    const toBlob = vi.fn(async () => blobJpeg())
+    expect(await capturarPantalla({ cargar: async () => ({ toBlob }) })).toBeInstanceOf(File)
+    expect((toBlob.mock.calls[0] as unknown as [unknown, { backgroundColor?: string }])[1].backgroundColor).toBeUndefined()
   })
 
   test('el filtro deja fuera diálogos, menús, el velo y lo marcado, y deja el resto', async () => {

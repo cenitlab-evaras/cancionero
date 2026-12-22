@@ -53,7 +53,11 @@ export default function ListaMiembros({
     })
   }
 
+  // Sin nombre se muestra lo que hay antes de la «@» del correo: es un dato privado
+  // y en la captura de un comentario sale tapado (`data-privado`).
   const nombreDe = (p: PerfilConVinculo) => p.nombre || p.email.split('@')[0]
+  const rotuloDe = (p: PerfilConVinculo) =>
+    p.nombre ? p.nombre : <span data-privado>{nombreDe(p)}</span>
 
   const fichaDe = new Map(fichas.map((f) => [f.perfilId, f]))
 
@@ -96,6 +100,7 @@ export default function ListaMiembros({
             className={`flex min-h-14 items-center gap-3 py-2.5 ${idx > 0 ? 'border-t border-borde' : ''}`}
           >
             <span
+              data-privado={p.nombre ? undefined : ''}
               className={`grid size-10 shrink-0 place-items-center rounded-full font-extrabold ${
                 p.id === yoId
                   ? 'bg-acento text-sobre-acento'
@@ -106,7 +111,7 @@ export default function ListaMiembros({
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate">
-                {nombreDe(p)}
+                {rotuloDe(p)}
                 {p.id === yoId && <span className="text-sm text-texto-tenue"> (tú)</span>}
               </span>
               <span className="block truncate text-sm text-texto-tenue">
