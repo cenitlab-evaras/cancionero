@@ -1,7 +1,35 @@
 import { describe, expect, test } from 'vitest'
-import { enlaceWhatsApp, textoAvisoDescarte, ventanaWhatsApp } from './aviso-descarte'
+import { enlaceWhatsApp, sinConversacion, textoAvisoDescarte, ventanaWhatsApp } from './aviso-descarte'
 
 const ahora = new Date('2026-12-22T12:00:00Z')
+
+describe('sinConversacion (un mensaje sin conversación en curso)', () => {
+  const descartada = (resueltaEn: string | null) => ({ estado: 'descartada', resueltaEn })
+
+  test('solicitud viva: «ya tenemos»', () => {
+    expect(sinConversacion({ estado: 'pendiente', resueltaEn: null }, false, ahora)).toBe('ya-tenemos')
+    expect(sinConversacion({ estado: 'aprobada_miembro', resueltaEn: '2026-12-01T00:00:00Z' }, false, ahora)).toBe(
+      'ya-tenemos'
+    )
+  })
+  test('descartada hace menos de 7 días: cierre, sin repetir las preguntas', () => {
+    expect(sinConversacion(descartada('2026-12-20T12:00:00Z'), false, ahora)).toBe('tras-descarte')
+    expect(sinConversacion(descartada('2026-12-15T12:00:01Z'), false, ahora)).toBe('tras-descarte')
+  })
+  test('descartada hace 7 días o más: empieza de nuevo', () => {
+    expect(sinConversacion(descartada('2026-12-15T12:00:00Z'), false, ahora)).toBe('empezar')
+    expect(sinConversacion(descartada('2026-11-01T12:00:00Z'), false, ahora)).toBe('empezar')
+  })
+  test('descartada hace poco pero vuelve a escanear el QR: empieza de nuevo', () => {
+    expect(sinConversacion(descartada('2026-12-21T12:00:00Z'), true, ahora)).toBe('empezar')
+  })
+  test('descartada sin fecha de resolución: empieza (no hay plazo que cuidar)', () => {
+    expect(sinConversacion(descartada(null), false, ahora)).toBe('empezar')
+  })
+  test('sin solicitud: empieza', () => {
+    expect(sinConversacion(null, false, ahora)).toBe('empezar')
+  })
+})
 
 describe('ventanaWhatsApp', () => {
   test('abierta dentro de 24 h, con su hora de cierre', () => {

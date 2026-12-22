@@ -29,6 +29,8 @@ export const GUION = {
   /** Igual que `cierre`, para quien no dejó correo: el dueño le escribe por acá. */
   cierreSinCorreo: '¡Gracias, {nombre}! Ya le avisé a {dueno}; te escribirá por este WhatsApp para ver cómo darte acceso 🙌',
   yaTenemos: 'Ya tenemos tu solicitud 🙌 Te escribimos pronto.',
+  /** Respuesta en los 7 días tras un descarte (no vuelve a abrir las preguntas). */
+  trasDescarte: 'Gracias a ti 🙏 Si más adelante quieres volver a intentarlo, escanea el código QR de nuevo.',
 
   respondeConNumero: 'Responde con el número 🙂',
   textoInvalido: 'No te entendí 🙂 ¿Me lo escribes de nuevo?',

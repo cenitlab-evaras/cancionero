@@ -18,6 +18,7 @@ import { z } from 'zod'
 import { GUION } from './guion'
 import { avanzar, estadoInicial, preguntaDe, type Campo, type EstadoBot, type Respuestas } from '../motores/bot-perfil'
 import { extraerOrigen } from '../motores/bot-enlace'
+import { sinConversacion } from '../motores/aviso-descarte'
 import { parametroPlantilla } from '../motores/parametro-plantilla'
 
 export const EntradaBot = z.object({
@@ -113,7 +114,13 @@ async function procesarUnaVez(db: SupabaseClient, m: Entrada, ctx: Ctx): Promise
   if (!conv) {
     // `terminado` también acá: crm-mj vuelve a cerrar el desvío con su gracia
     // de 24 h, igual que al terminar el guion.
-    if (await yaTieneSolicitud(db, m.telefono)) return { responder: [GUION.yaTenemos], terminado: true }
+    const que = sinConversacion(
+      await ultimaSolicitud(db, m.telefono),
+      esTexto && extraerOrigen(texto) !== null,
+      ctx.ahora,
+    )
+    if (que === 'ya-tenemos') return { responder: [GUION.yaTenemos], terminado: true }
+    if (que === 'tras-descarte') return { responder: [GUION.trasDescarte], terminado: true }
     return iniciar(db, m, ctx, esTexto ? texto : '')
   }
 
@@ -182,10 +189,13 @@ async function conversacionEnCurso(db: SupabaseClient, telefono: string): Promis
 }
 
 /**
- * ¿La última conversación terminada del teléfono dejó una solicitud viva?
- * Si la descartaron (o no hay), el próximo mensaje empieza una conversación nueva.
+ * La solicitud que dejó la última conversación terminada del teléfono (o null).
+ * Qué hacer con ella lo decide el motor `sinConversacion`.
  */
-async function yaTieneSolicitud(db: SupabaseClient, telefono: string): Promise<boolean> {
+async function ultimaSolicitud(
+  db: SupabaseClient,
+  telefono: string,
+): Promise<{ estado: string; resueltaEn: string | null } | null> {
   const { data: ultima, error } = await db
     .from('bot_conversacion')
     .select('id')
@@ -195,17 +205,19 @@ async function yaTieneSolicitud(db: SupabaseClient, telefono: string): Promise<b
     .limit(1)
     .maybeSingle()
   if (error) throw new Error(`bot_conversacion: ${error.message}`)
-  if (!ultima) return false
+  if (!ultima) return null
 
   const { data: solicitud, error: errorSol } = await db
     .from('solicitud')
-    .select('estado')
+    .select('estado, resuelta_en')
     .eq('conversacion_id', ultima.id)
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle()
   if (errorSol) throw new Error(`solicitud: ${errorSol.message}`)
-  return !!solicitud && solicitud.estado !== 'descartada'
+  if (!solicitud) return null
+  const fila = solicitud as { estado: string; resuelta_en: string | null }
+  return { estado: fila.estado, resueltaEn: fila.resuelta_en }
 }
 
 /** El origen del QR si existe y está activo; si no, el motor pregunta cómo llegó. */

@@ -7,11 +7,11 @@ import { procesarMensaje, resumen, type Entrada } from './procesar'
  * Base de juguete para la rama «ya tenemos tu solicitud»: sin conversación en
  * curso, la última terminada tiene una solicitud pendiente.
  */
-function baseConSolicitud(estadoSolicitud: string): SupabaseClient {
+function baseConSolicitud(estadoSolicitud: string, resueltaEn: string | null = null): SupabaseClient {
   const respuestas: Record<string, unknown> = {
     bot_mensaje_procesado: null,
     bot_conversacion: null,
-    solicitud: { estado: estadoSolicitud },
+    solicitud: { estado: estadoSolicitud, resuelta_en: resueltaEn },
   }
   const desde = (tablaNombre: string) => {
     const filtros: Record<string, unknown> = {}
@@ -52,6 +52,13 @@ describe('procesarMensaje — ya tenemos tu solicitud', () => {
   test('responde «ya tenemos» y marca `terminado` para que crm-mj cierre con gracia', async () => {
     const salida = await procesarMensaje(baseConSolicitud('pendiente'), MENSAJE, CTX)
     expect(salida).toEqual({ responder: [GUION.yaTenemos], terminado: true })
+  })
+})
+
+describe('procesarMensaje — tras un descarte reciente', () => {
+  test('un «Gracias» recibe el cierre y no vuelve a abrir las preguntas', async () => {
+    const salida = await procesarMensaje(baseConSolicitud('descartada', '2026-12-19T12:00:00Z'), MENSAJE, CTX)
+    expect(salida).toEqual({ responder: [GUION.trasDescarte], terminado: true })
   })
 })
 

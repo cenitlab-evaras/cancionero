@@ -78,3 +78,12 @@ empieza una conversación nueva, como ya hace el bot.
 Nombres de archivos, columna y helpers; orden de despliegue (crm-mj primero: sin
 el endpoint, el Cancionero ve un error de red y cae al estado «no se pudo
 avisar», que ya está previsto).
+
+## Después del aviso (decisión del dueño, 22-12-2026)
+
+Si la persona responde al aviso (un «Gracias»), el bot no vuelve a abrir las preguntas: durante
+7 días desde el descarte (`solicitud.resuelta_en`) contesta una sola frase de cierre
+(`GUION.trasDescarte`). Volver a escanear el QR sí empieza de nuevo, como dice el aviso. Pasados
+los 7 días, un mensaje cualquiera empieza una conversación nueva. La regla es el motor puro
+`sinConversacion` (`lib/motores/aviso-descarte.ts`). Del lado de crm-mj, `/api/cancionero/avisar`
+solo escribe a teléfonos con desvío al Cancionero vigente (403 si no).

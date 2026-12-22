@@ -30,6 +30,31 @@ export function textoAvisoDescarte(nombre: string | null): string {
   return `Hola${n ? ` ${n}` : ''}, gracias por escribirnos 🙏 Por ahora no podemos sumarte al Cancionero. Si más adelante quieres intentarlo, escanea el código QR de nuevo.`
 }
 
+/** Tras un descarte, cuánto tiempo el bot contesta con un cierre en vez de volver a preguntar. */
+export const CIERRE_TRAS_DESCARTE_MS = 7 * 24 * 60 * 60 * 1000
+
+/**
+ * Qué hace el bot con un mensaje cuando el teléfono no tiene conversación en
+ * curso, según la solicitud de su última conversación terminada:
+ * - `ya-tenemos`: la solicitud sigue viva (pendiente o aprobada).
+ * - `tras-descarte`: la descartaron hace menos de 7 días; un «Gracias» recibe
+ *   un cierre y no vuelve a abrir el guion. Volver a escanear el QR
+ *   (`traeCodigo`) sí empieza de nuevo, como dice el aviso.
+ * - `empezar`: no hay solicitud, o el plazo pasó.
+ */
+export function sinConversacion(
+  solicitud: { estado: string; resueltaEn: string | null } | null,
+  traeCodigo: boolean,
+  ahora: Date
+): 'ya-tenemos' | 'tras-descarte' | 'empezar' {
+  if (!solicitud) return 'empezar'
+  if (solicitud.estado !== 'descartada') return 'ya-tenemos'
+  if (traeCodigo) return 'empezar'
+  const resuelta = solicitud.resueltaEn ? Date.parse(solicitud.resueltaEn) : NaN
+  if (Number.isNaN(resuelta)) return 'empezar'
+  return ahora.getTime() - resuelta < CIERRE_TRAS_DESCARTE_MS ? 'tras-descarte' : 'empezar'
+}
+
 /** Abre el WhatsApp de quien toca, hacia ese teléfono, con el texto listo. */
 export function enlaceWhatsApp(telefono: string, texto: string): string {
   return `https://wa.me/${telefono.replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`
