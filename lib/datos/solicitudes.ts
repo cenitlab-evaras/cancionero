@@ -32,6 +32,10 @@ export type SolicitudFila = {
 export type SolicitudDetalle = SolicitudFila & {
   /** `respuestas.como_llego` de la conversación; puede venir como `revisar:<crudo>`. */
   comoLlego: string | null
+  /** Último mensaje de la persona (`bot_conversacion.updated_at`): abre la ventana de 24 h de WhatsApp. */
+  ultimoMensajeEn: string | null
+  /** Cuándo se le avisó por WhatsApp que fue descartada; null si no se le avisó. */
+  avisoDescarteEn: string | null
 }
 
 const COLUMNAS =
@@ -76,26 +80,29 @@ export async function solicitud(id: string): Promise<SolicitudDetalle | null> {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('solicitud')
-    .select(`${COLUMNAS}, conversacion_id`)
+    .select(`${COLUMNAS}, conversacion_id, aviso_descarte_en`)
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
   if (!data) return null
 
   let comoLlego: string | null = null
+  let ultimoMensajeEn: string | null = null
   const conversacionId = (data as Record<string, unknown>).conversacion_id as string | null
   if (conversacionId) {
     const { data: conv, error: e2 } = await supabase
       .from('bot_conversacion')
-      .select('respuestas')
+      .select('respuestas, updated_at')
       .eq('id', conversacionId)
       .maybeSingle()
     if (e2) throw e2
     const valor = (conv?.respuestas as Record<string, unknown> | null | undefined)?.como_llego
     comoLlego = typeof valor === 'string' ? valor : null
+    ultimoMensajeEn = (conv?.updated_at as string | undefined) ?? null
   }
 
-  return { ...aFila(data as Record<string, unknown>), comoLlego }
+  const avisoDescarteEn = ((data as Record<string, unknown>).aviso_descarte_en as string | null) ?? null
+  return { ...aFila(data as Record<string, unknown>), comoLlego, ultimoMensajeEn, avisoDescarteEn }
 }
 
 export async function contarPendientes(): Promise<number> {
