@@ -19,6 +19,7 @@ import { intervaloParaTransponer, semitonosDeLaPartitura } from '@/lib/motores/t
 import { normalizarSemitonos, transponerAcorde } from '@/lib/motores/transponer'
 import { guardarTransposicion } from '../acciones'
 import { BotonIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
+import { EVENTO_CERRAR } from '@/app/componentes/feedback/disparador-feedback'
 import { IconoMezcla, IconoPausa, IconoRepetir, IconoReproducir } from '@/app/componentes/iconos'
 import {
   momentoBajoElToque,
@@ -190,6 +191,12 @@ export default function Reproductor({
     marcadas.length > 0 && fondo.length > 0
       ? `Resto del coro al ${Math.round((pistas[fondo[0]]?.volumen ?? 0) * 100)} %`
       : null
+  // «Enviar comentario» cierra la hoja de ajustes antes de la captura (2026-12-22).
+  useEffect(() => {
+    const alCerrar = () => setHojaAbierta(false)
+    window.addEventListener(EVENTO_CERRAR, alCerrar)
+    return () => window.removeEventListener(EVENTO_CERRAR, alCerrar)
+  }, [])
   useEffect(() => {
     if (!hojaAbierta) return
     const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setHojaAbierta(false)
@@ -768,6 +775,10 @@ export default function Reproductor({
 
       {hojaAbierta && (
         <div
+          // Hoja abierta: el disparador de comentarios la cierra y espera; y
+          // nunca sale en la captura (2026-12-22).
+          data-hoja-ensayo
+          data-captura="no"
           className="fixed inset-0 z-(--z-modal) flex flex-col justify-end bg-black/40"
           onPointerDown={(e) => e.target === e.currentTarget && setHojaAbierta(false)}
         >

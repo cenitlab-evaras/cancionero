@@ -43,7 +43,7 @@ export const EVENTO_CERRAR = 'cancionero:feedback-cerrar'
 const ESPERA_CIERRE = 180
 const DURACION_AVISO = 6000
 /** Lo que se considera «algo abierto encima» al momento de capturar. */
-const ABIERTOS = '[role="menu"], [data-panel-lectura][aria-hidden="false"]'
+const ABIERTOS = '[role="menu"], [data-panel-lectura][aria-hidden="false"], [data-hoja-ensayo]'
 
 type Apertura = {
   captura: File | null
@@ -79,10 +79,11 @@ const VENTANA_CLIC = 1000
  * Se traga el próximo `click` de la página. En `pointerdown` el menú (o el
  * panel) se cierra antes de que el dedo se levante, así que el `click` de ese
  * mismo toque caía en lo que había DEBAJO del menú —en Cantar, el botón
- * «Todas»—, y la foto salía de otra pantalla. Se escucha en la fase de
- * captura de `window`, antes que React.
+ * «Todas»—, y la foto salía de otra pantalla. Lo mismo con los velos que
+ * cierran en `pointerdown`: sin esto, tocar el avatar para cerrar el menú lo
+ * volvía a abrir. Se escucha en la fase de captura de `window`, antes que React.
  */
-function tragarElClicQueSigue() {
+export function tragarElClicQueSigue() {
   const tragar = (e: MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -162,7 +163,11 @@ export function ProveedorFeedback({ children }: { children: ReactNode }) {
       if (apertura?.capturaUrl) URL.revokeObjectURL(apertura.capturaUrl)
       setApertura(null)
       ocupado.current = false
-      if (enviado) setAviso((n) => n + 1)
+      if (enviado) {
+        // Un aviso nuevo arranca su reloj, aunque el anterior quedara retenido.
+        setAvisoRetenido(false)
+        setAviso((n) => n + 1)
+      }
       // El foco vuelve a quien abrió la hoja (si sigue en la página).
       const destino = volverA.current
       volverA.current = null
@@ -214,7 +219,11 @@ export function ProveedorFeedback({ children }: { children: ReactNode }) {
             <span className="min-w-0 flex-1">Enviado. Verás cuando se revise.</span>
             <Link
               href="/feedback"
-              onClick={() => setAviso(0)}
+              onClick={() => {
+                // Se desmonta sin `pointerleave` ni `blur`: se suelta a mano.
+                setAvisoRetenido(false)
+                setAviso(0)
+              }}
               className="tactil flex shrink-0 items-center rounded-lg px-2 font-bold underline underline-offset-3"
             >
               Ver

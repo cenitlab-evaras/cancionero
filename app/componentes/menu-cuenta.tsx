@@ -2,7 +2,11 @@
 
 import Link from 'next/link'
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
-import { EVENTO_CERRAR, useDisparadorFeedback } from './feedback/disparador-feedback'
+import {
+  EVENTO_CERRAR,
+  tragarElClicQueSigue,
+  useDisparadorFeedback,
+} from './feedback/disparador-feedback'
 import { IconoBandeja, IconoComentario, IconoPerfil } from './iconos'
 
 /**
@@ -124,7 +128,12 @@ export default function MenuCuenta({
           <div
             data-captura="no"
             aria-hidden
-            onPointerDown={() => cerrar(false)}
+            onPointerDown={() => {
+              // El velo se va en este toque: su `click` caería en lo de abajo
+              // (tocar el avatar para cerrar lo volvía a abrir).
+              tragarElClicQueSigue()
+              cerrar(false)
+            }}
             className="fixed inset-0 z-(--z-modal) bg-velo"
           />
           <div

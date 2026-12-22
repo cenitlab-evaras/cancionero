@@ -15,6 +15,7 @@ import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import ConmutadorTema from '@/app/componentes/conmutador-tema'
 import { BotonEnviarComentario } from '@/app/componentes/feedback/disparador-feedback'
 import { transponerAcorde } from '@/lib/motores/transponer'
+import { fechaLarga } from '@/lib/motores/fecha'
 import { IconoVolver } from '@/app/componentes/iconos'
 import PestanasCanto from '../pestanas'
 import InterruptorPartitura from './interruptor-partitura'
@@ -104,11 +105,18 @@ export default async function EnsayarPage({
   return (
     <>
       <PantallaEncendida />
-      {/* Contexto de un comentario (2026-12-22): canto, misa y tono del ensayo. */}
+      {/* Contexto de un comentario (2026-12-22): canto, misa y tono del ensayo.
+          La misa con el mismo formato que la lectura de la misa: «nombre · fecha». */}
       <main
         className="mx-auto w-full max-w-2xl flex-1"
         data-feedback-titulo={canto.titulo}
-        data-feedback-misa={fila ? misa!.nombre : undefined}
+        data-feedback-misa={
+          fila
+            ? misa!.fecha
+              ? `${misa!.nombre} · ${fechaLarga(misa!.fecha)}`
+              : misa!.nombre
+            : undefined
+        }
         data-feedback-tono={
           canto.tonalidadOriginal
             ? transponerAcorde(canto.tonalidadOriginal, tono.semitonos)

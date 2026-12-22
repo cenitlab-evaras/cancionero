@@ -8,6 +8,7 @@ import {
   type Contexto,
   type TipoFeedback,
 } from '@/lib/motores/feedback'
+import { tragarElClicQueSigue } from './disparador-feedback'
 import {
   IconoAlerta,
   IconoImagen,
@@ -89,7 +90,9 @@ function useTeclado() {
     if (!vv) return
     const ajustar = () => {
       const abajo = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
-      setMedida({ abajo, alto: Math.round(vv.height) })
+      // El alto visible solo importa con el teclado arriba; sin teclado manda
+      // el `max-h` de la hoja.
+      setMedida({ abajo, alto: abajo > 0 ? Math.round(vv.height) : null })
     }
     ajustar()
     vv.addEventListener('resize', ajustar)
@@ -217,7 +220,9 @@ export default function HojaFeedback({
 
   function pedirCierre() {
     if (enviando) return
-    if (hayTexto && !conBorrador) {
+    // Con texto, siempre se pregunta: un borrador guardado también se puede
+    // descartar (o guardarse para después).
+    if (hayTexto) {
       setConfirmando(true)
       requestAnimationFrame(() => botonSeguir.current?.focus())
       return
@@ -227,6 +232,12 @@ export default function HojaFeedback({
 
   function descartar() {
     borrarBorrador()
+    onCerrar(false)
+  }
+
+  /** Cierra y deja el borrador guardado para la próxima vez. */
+  function guardarParaDespues() {
+    guardarBorrador({ texto, tipo })
     onCerrar(false)
   }
 
@@ -282,9 +293,12 @@ export default function HojaFeedback({
         mensaje: r.mensaje ?? 'No se pudo enviar.',
         agotado: r.quedan === 0,
       })
-    } catch {
-      // La action no llegó al servidor (o su respuesta no volvió): sin señal.
-      sinConexion()
+    } catch (e) {
+      // Sin señal solo si el navegador lo dice o el fetch no llegó (TypeError:
+      // «Failed to fetch»). Un 500 o un error del servidor es un error común:
+      // se reintenta con el texto en la hoja, sin borrador.
+      if (navigator.onLine === false || e instanceof TypeError) sinConexion()
+      else setFalla({ tipo: 'error', mensaje: 'No se pudo enviar.', agotado: false })
     } finally {
       setEnviando(false)
     }
@@ -300,8 +314,10 @@ export default function HojaFeedback({
     }
     if (e.key !== 'Tab' || !dialogo.current) return
     // La trampa de foco: Tab y Mayús+Tab dan la vuelta dentro de la hoja.
+    // Lo que está dentro de un `inert` (la hoja detrás de la captura a
+    // pantalla completa) no cuenta: el foco no puede entrar ahí.
     const focusables = Array.from(dialogo.current.querySelectorAll<HTMLElement>(FOCUSABLES)).filter(
-      (el) => el.offsetParent !== null || el === document.activeElement,
+      (el) => !el.closest('[inert]') && (el.offsetParent !== null || el === document.activeElement),
     )
     if (focusables.length === 0) return
     const primero = focusables[0]
@@ -337,7 +353,11 @@ export default function HojaFeedback({
         data-captura="no"
         aria-hidden
         onPointerDown={(e) => {
-          if (e.button === 0) pedirCierre()
+          if (e.button !== 0) return
+          // El velo cierra en este toque: su `click` no puede caer en lo de
+          // abajo (una fila de canto, un acorde).
+          tragarElClicQueSigue()
+          pedirCierre()
         }}
         className="absolute inset-0 bg-velo"
       />
@@ -519,6 +539,11 @@ export default function HojaFeedback({
                   <p id={confirmarId} className="text-[15px] font-bold">
                     ¿Descartar lo que escribiste?
                   </p>
+                  {conBorrador && (
+                    <p className="mt-1 text-sm text-texto-tenue">
+                      Está guardado en este teléfono: puedes dejarlo para después.
+                    </p>
+                  )}
                   <div className="mt-2.5 flex flex-wrap justify-end gap-2">
                     <button
                       ref={botonSeguir}
@@ -528,6 +553,11 @@ export default function HojaFeedback({
                     >
                       Seguir escribiendo
                     </button>
+                    {conBorrador && (
+                      <button type="button" onClick={guardarParaDespues} className={BOTON_BORDE}>
+                        Guardar para después
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={descartar}
