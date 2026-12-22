@@ -68,7 +68,9 @@ export default function FilaInvitacion({
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-3">
       <span className="min-w-0 flex-1">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="max-w-full truncate">{inv.email}</span>
+          <span data-privado className="max-w-full truncate">
+            {inv.email}
+          </span>
           {rol && <span className={`${PILDORA} border-borde-fuerte text-texto-tenue`}>{rol}</span>}
           {inv.vencida && <span className={`${PILDORA} border-acento text-acento`}>Vencida</span>}
         </span>

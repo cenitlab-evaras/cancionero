@@ -96,7 +96,7 @@ export default function PanelAdmin({
                 )}
               </span>
               <span className="block truncate text-sm text-texto-tenue">
-                {p.email}
+                <span data-privado>{p.email}</span>
                 {p.rolLocal ? ` · ${p.rolLocal === 'director' ? 'Director' : 'Miembro'}` : ''}
               </span>
             </span>

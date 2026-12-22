@@ -71,7 +71,7 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
 
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
           <h1 className="titulo-pantalla min-w-0 leading-tight break-words">
-            {s.nombre ?? `+${s.telefono}`}
+            {s.nombre ?? <span data-privado>+{s.telefono}</span>}
           </h1>
           {pendiente ? (
             <EtiquetaPendiente sinCorreo={!s.email} />
@@ -85,13 +85,20 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
 
         <dl className="mt-5 rounded-[18px] border border-borde bg-superficie px-4">
           <Dato titulo="Correo">
-            {s.email ? <span className="[overflow-wrap:anywhere]">{s.email}</span> : <Falta>Sin correo</Falta>}
+            {s.email ? (
+              <span data-privado className="[overflow-wrap:anywhere]">
+                {s.email}
+              </span>
+            ) : (
+              <Falta>Sin correo</Falta>
+            )}
           </Dato>
           <Dato titulo="WhatsApp">
             <a
               href={`https://wa.me/${s.telefono}`}
               target="_blank"
               rel="noopener noreferrer"
+              data-privado
               className="text-acento underline underline-offset-2"
             >
               +{s.telefono}

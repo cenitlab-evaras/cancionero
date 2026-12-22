@@ -112,7 +112,7 @@ export default function ListaMiembros({
               <span className="block truncate text-sm text-texto-tenue">
                 {p.rolLocal === 'director' ? 'Director' : 'Miembro'}
                 {' · '}
-                {p.email}
+                <span data-privado>{p.email}</span>
               </span>
               {resumenFicha(p.id).length > 0 && (
                 <span className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-texto-tenue">

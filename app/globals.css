@@ -421,3 +421,14 @@ body:has(.barra-nav) {
     animation-delay: 0s !important;
   }
 }
+
+/* Captura de los comentarios: mientras `capturarPantalla` fotografía la pantalla,
+   los datos marcados con `data-privado` (teléfonos, correos) salen rayados. */
+.captura-tapando [data-privado] {
+  color: transparent !important;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--color-borde-fuerte) 0 6px,
+    var(--color-superficie-alta) 6px 12px
+  ) !important;
+}
