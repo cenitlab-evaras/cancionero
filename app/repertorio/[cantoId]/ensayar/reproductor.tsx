@@ -56,8 +56,18 @@ const SONIDOS: Record<Sonido, string> = {
 /** La cabecera fija de la página (volver y el título), en px. */
 const ALTO_CABECERA = 56
 
-/** El margen de deriva entre pistas antes de corregirla (§18-24). */
+/**
+ * El margen de deriva entre pistas antes de corregirla (§18-24). A otro tempo
+ * el teléfono estira cada pista por su cuenta y se separan; saltar con
+ * `currentTime` se oye como un corte. Por eso la corrección es suave: la pista
+ * corrida se acelera o frena un poco (EMPUJE) hasta alcanzar a la guía, y solo
+ * se salta si se fue más de SALTO_S. Con SoundTouch en el camino no se empuja
+ * (desafinaría): ahí se salta pasado DERIVA_S, como antes.
+ */
 const DERIVA_S = 0.25
+const TOLERANCIA_S = 0.04
+const SALTO_S = 1
+const EMPUJE = 0.03
 
 const ELEGIDO = '!border-texto !bg-superficie-alta font-semibold'
 const chip = (elegido: boolean) =>
@@ -270,8 +280,14 @@ export default function Reproductor({
           urls.push(u)
           a.src = u
           a.load()
-          listos += 1
-          if (listos === total) setCargadas({ clave: clavePistas, listo: true })
+          // Lista cuando el teléfono puede tocarla de corrido, no cuando
+          // terminó la descarga: si no, las primeras vueltas se cortan.
+          const contar = () => {
+            if (cancelado) return
+            listos += 1
+            if (listos === total) setCargadas({ clave: clavePistas, listo: true })
+          }
+          void listaParaSonar(a).then(contar)
         })
         .catch(() => {
           if (!cancelado) alFallar()
@@ -455,8 +471,19 @@ export default function Reproductor({
       setTiempo(r.currentTime)
       if (r.duration) setDuracion(r.duration)
       if (!r.paused) {
-        for (const a of Object.values(audios.current)) {
-          if (Math.abs(a.currentTime - r.currentTime) > DERIVA_S) a.currentTime = r.currentTime
+        const { tasa: x, semitonos: n } = vivoAudio.current
+        for (const [c, a] of Object.entries(audios.current)) {
+          if (a === r) continue
+          const d = a.currentTime - r.currentTime
+          const conTono = n !== 0 && vias.current[c]?.audio === a && vias.current[c]?.tono !== null
+          if (Math.abs(d) > (conTono ? DERIVA_S : SALTO_S)) {
+            a.currentTime = r.currentTime
+            a.playbackRate = x
+          } else if (!conTono && Math.abs(d) > TOLERANCIA_S) {
+            a.playbackRate = x * (d > 0 ? 1 - EMPUJE : 1 + EMPUJE)
+          } else if (a.playbackRate !== x) {
+            a.playbackRate = x
+          }
         }
       }
     }, 200)
@@ -521,9 +548,7 @@ export default function Reproductor({
           nuevas.push(u)
           a.src = u
           a.load()
-          await new Promise<void>((listo) =>
-            a.readyState >= 1 ? listo() : a.addEventListener('loadedmetadata', () => listo(), { once: true })
-          )
+          await listaParaSonar(a)
         })
       )
       for (const a of todos()) {
@@ -1068,6 +1093,20 @@ export default function Reproductor({
       </div>
     </>
   )
+}
+
+/**
+ * Espera a que la pista pueda tocarse de corrido (`canplaythrough`). El iPhone
+ * a veces no prepara el audio sin un toque y ese evento no llega: pasado
+ * ESPERA_MAX_MS se da por lista igual, para no dejar «Tocar» bloqueado.
+ */
+const ESPERA_MAX_MS = 4000
+function listaParaSonar(a: HTMLAudioElement): Promise<void> {
+  if (a.readyState >= 4) return Promise.resolve()
+  return new Promise((listo) => {
+    const t = setTimeout(listo, ESPERA_MAX_MS)
+    a.addEventListener('canplaythrough', () => (clearTimeout(t), listo()), { once: true })
+  })
 }
 
 /** Al empezar a sonar, la partitura a la vista: es lo que hay que mirar. */
