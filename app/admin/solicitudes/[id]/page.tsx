@@ -121,6 +121,9 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-texto-tenue">
               {s.resueltaEn && <span>Resuelta {haceCuanto(s.resueltaEn, ahora)}</span>}
               {s.coroId && <span>· {nombreDelCoro.get(s.coroId) ?? 'Coro no disponible'}</span>}
+              {s.estado === 'descartada' && (
+                <span>· {s.avisoDescarteEn ? 'avisada por WhatsApp' : 'sin aviso'}</span>
+              )}
             </div>
             {s.nota && <p className="mt-2 max-w-prose text-sm break-words">{s.nota}</p>}
           </>
@@ -136,6 +139,10 @@ export default async function SolicitudPage({ params }: { params: Promise<{ id: 
           coroNombre={s.coroNombre ?? ''}
           parroquia={s.parroquia ?? ''}
           nombrePersona={s.nombre ?? `+${s.telefono}`}
+          telefono={s.telefono}
+          nombre={s.nombre}
+          ultimoMensajeEn={s.ultimoMensajeEn}
+          ahora={ahora.toISOString()}
         />
       </main>
     </>

@@ -5,11 +5,16 @@ import { useRouter } from 'next/navigation'
 import { agregarCorreo, crearCoroDesdeSolicitud, descartarSolicitud, sumarComoMiembro } from '../acciones'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
+import { enlaceWhatsApp, textoAvisoDescarte, ventanaWhatsApp } from '@/lib/motores/aviso-descarte'
+import { ZONA_DEL_CORO } from '@/lib/motores/fecha'
 
 type Donde = 'sumar' | 'crear' | 'descartar' | 'correo'
 type Salida = 'sumar' | 'crear' | 'descartar'
 
-type Resultado = { ok: true; aviso?: string } | { ok: false; error: string }
+type Resultado = { ok: true; aviso?: string; enviado?: boolean } | { ok: false; error: string }
+
+const horaDelCoro = (d: Date) =>
+  d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA_DEL_CORO })
 
 const campo =
   'tactil rounded-[14px] border border-borde-fuerte bg-superficie px-3.5 text-base text-texto placeholder:text-texto-tenue focus:border-acento disabled:opacity-40'
@@ -34,6 +39,10 @@ export default function AccionesSolicitud({
   coroNombre,
   parroquia: parroquiaInicial,
   nombrePersona,
+  telefono,
+  nombre: nombreDeclarado,
+  ultimoMensajeEn,
+  ahora,
 }: {
   solicitudId: string
   pendiente: boolean
@@ -44,6 +53,12 @@ export default function AccionesSolicitud({
   coroNombre: string
   parroquia: string
   nombrePersona: string
+  telefono: string
+  nombre: string | null
+  /** Último mensaje de la persona: abre la ventana de 24 h de WhatsApp. */
+  ultimoMensajeEn: string | null
+  /** El «ahora» del servidor (ISO), para que la ventana no cambie al hidratar. */
+  ahora: string
 }) {
   const router = useRouter()
   const [ocupado, empezar] = useTransition()
@@ -59,8 +74,28 @@ export default function AccionesSolicitud({
   const [correo, setCorreo] = useState('')
   const [salida, setSalida] = useState<Salida>(rolDeclarado === 'director' ? 'crear' : 'sumar')
   const [confirmando, setConfirmando] = useState(false)
+  // Aviso al descartar (spec 2026-12-22): marcado por defecto si la ventana sigue abierta.
+  const ventana = ventanaWhatsApp(ultimoMensajeEn, new Date(ahora))
+  const [avisar, setAvisar] = useState(ventana.abierta)
+  const [falloWhatsApp, setFalloWhatsApp] = useState(false)
+  const textoAviso = textoAvisoDescarte(nombreDeclarado)
+  const escribirleYo = (
+    <a
+      href={enlaceWhatsApp(telefono, textoAviso)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={clasesBotonIcono('borde', 'w-full text-sm')}
+    >
+      Escribirle desde mi WhatsApp
+    </a>
+  )
 
-  function correr(donde: Donde, accion: () => Promise<Resultado>, listo: string) {
+  /** `listo` puede depender del resultado (descartar: si el aviso salió o no). */
+  function correr(
+    donde: Donde,
+    accion: () => Promise<Resultado>,
+    listo: string | ((r: Extract<Resultado, { ok: true }>) => string)
+  ) {
     setError(null)
     setAviso(null)
     empezar(async () => {
@@ -69,7 +104,7 @@ export default function AccionesSolicitud({
         setError({ donde, texto: r.error })
         return
       }
-      setHecho(listo)
+      setHecho(typeof listo === 'string' ? listo : listo(r))
       if (r.aviso) setAviso(r.aviso)
       router.refresh()
     })
@@ -79,6 +114,7 @@ export default function AccionesSolicitud({
     <div aria-live="polite">
       {hecho && <p className="mt-4 text-sm text-texto">{hecho}</p>}
       {aviso && <p className="mt-2 text-sm text-acento">{aviso}</p>}
+      {falloWhatsApp && <div className="mt-3">{escribirleYo}</div>}
     </div>
   )
 
@@ -200,13 +236,58 @@ export default function AccionesSolicitud({
           setConfirmando(true)
           return
         }
-        correr('descartar', () => descartarSolicitud({ solicitudId, nota }), 'Solicitud descartada.')
+        const conAviso = ventana.abierta && avisar
+        setFalloWhatsApp(false)
+        correr(
+          'descartar',
+          async () => {
+            const r = await descartarSolicitud({ solicitudId, nota, avisar: conAviso })
+            if (!r.ok) return r
+            if (r.whatsapp !== 'fallo') return { ok: true, enviado: r.whatsapp === 'enviado' }
+            setFalloWhatsApp(true)
+            return { ok: true, aviso: 'No se pudo avisarle por WhatsApp.' }
+          },
+          (r) => (r.enviado ? 'Solicitud descartada. Le avisamos por WhatsApp.' : 'Solicitud descartada.')
+        )
       }}
       className="flex flex-col gap-3"
     >
       <p className="max-w-prose text-sm text-texto-tenue">
-        Se cierra sin invitar. No se le avisa a la persona.
+        Se cierra sin invitar.{' '}
+        {ventana.abierta && avisar ? 'Le avisaremos por WhatsApp.' : 'No se le avisa a la persona.'}
       </p>
+      {ventana.abierta && ventana.hasta ? (
+        <div className="flex flex-col gap-2">
+          <label className="tactil flex min-h-11 cursor-pointer items-center gap-3 text-sm text-texto">
+            <input
+              type="checkbox"
+              checked={avisar}
+              onChange={(e) => {
+                setAvisar(e.target.checked)
+                setConfirmando(false)
+              }}
+              disabled={ocupado}
+              className="size-5 shrink-0 cursor-pointer accent-[var(--color-acento)]"
+            />
+            <span>
+              Avisarle por WhatsApp
+              <span className="text-texto-tenue"> · hasta las {horaDelCoro(ventana.hasta)}</span>
+            </span>
+          </label>
+          {avisar && (
+            <blockquote className="max-w-prose border-l border-borde-fuerte pl-3 text-sm text-texto-tenue">
+              {textoAviso}
+            </blockquote>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <p className="max-w-prose text-sm text-texto-tenue">
+            Pasaron más de 24 h desde su último mensaje; WhatsApp ya no deja escribirle desde aquí.
+          </p>
+          {escribirleYo}
+        </div>
+      )}
       <Campo id="descartar-nota" etiqueta="Nota para ti" opcional>
         <textarea
           id="descartar-nota"
@@ -221,7 +302,8 @@ export default function AccionesSolicitud({
       {confirmando ? (
         <div role="alert" className="flex flex-col gap-2 rounded-[14px] border border-peligro/50 p-3">
           <p className="text-sm text-texto">
-            ¿Descartar la solicitud de {nombrePersona}? No se puede deshacer.
+            ¿Descartar la solicitud de {nombrePersona}?{' '}
+            {ventana.abierta && avisar ? 'Le escribiremos por WhatsApp.' : 'No se le avisará.'} No se puede deshacer.
           </p>
           <div className="grid grid-cols-2 gap-2">
             <button
