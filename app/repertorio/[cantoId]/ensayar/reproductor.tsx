@@ -57,6 +57,17 @@ const SONIDOS: Record<Sonido, string> = {
 const ALTO_CABECERA = 56
 
 /**
+ * DIAGNÓSTICO TEMPORAL (2026-12-21, audio entrecortado en el iPhone solo con
+ * la partitura visible). `?diag=` apaga una pieza a la vez para encontrar cuál
+ * corta el audio: `notas` (pintar notas y franja), `seguir` (desplazar la
+ * página tras el cursor), `webaudio` (el grafo de Web Audio). Se quita al
+ * encontrar la causa.
+ */
+const DIAG: ReadonlySet<string> = new Set(
+  typeof window === 'undefined' ? [] : (new URLSearchParams(location.search).get('diag') ?? '').split(',')
+)
+
+/**
  * El margen de deriva entre pistas antes de corregirla (§18-24). A otro tempo
  * el teléfono estira cada pista por su cuenta y se separan; saltar con
  * `currentTime` se oye como un corte. Por eso la corrección es suave: la pista
@@ -448,7 +459,7 @@ export default function Reproductor({
     if (r.ended || t >= (r.duration || Infinity) - 0.05) t = 0 // terminó: parte de nuevo
     const lista = Object.values(audios.current)
     for (const a of lista) a.currentTime = t
-    asegurarGrafo()
+    if (!DIAG.has('webaudio')) asegurarGrafo()
     try {
       // Safari exige que el audio arranque desde un toque: por eso tocar solo
       // se llama desde un botón, y si igual lo rechaza, se dice.
@@ -666,6 +677,7 @@ export default function Reproductor({
           if (v.style.display !== ver) v.style.display = ver
         })
       }
+      if (DIAG.has('notas')) return
       // Se pinta solo lo que va al frente (§21.6, `alFrente`).
       for (const e of h.elementos) {
         pintarElemento(e, empezado && frente.includes(cuerdaDe(e.s)) && t >= e.t0 && t < e.t1)
@@ -684,14 +696,14 @@ export default function Reproductor({
           // el primero puede estar abajo), pero sin mover la página de nuevo
           // mientras termina el desplazamiento anterior.
           // Con la partitura oculta no hay nada que seguir: la página se queda quieta.
-          if (verPartitura && !r.paused && performance.now() - ultimoMovimiento > 700) {
+          if (!DIAG.has('seguir') && verPartitura && !r.paused && performance.now() - ultimoMovimiento > 700) {
             const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches
             const abajo = barraAbajo.current?.getBoundingClientRect().top ?? innerHeight
             if (mantenerALaVista(h.paginas[c.p].marca, ALTO_CABECERA, abajo, !quieto)) {
               ultimoMovimiento = performance.now()
             }
           }
-          if (verPartitura) seguirConLaVista(h.paginas[c.p], c.x, !r.paused)
+          if (!DIAG.has('seguir') && verPartitura) seguirConLaVista(h.paginas[c.p], c.x, !r.paused)
         }
         cursorActual = i
       }
