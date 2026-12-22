@@ -919,8 +919,10 @@ la RLS haciendo su trabajo.
 ### 17.1-quaterdecies Lo que quedó pendiente del rediseño (declarado, no recortado en silencio)
 
 - **Del P2 de la crítica, sin tocar:** el armador sin búsqueda ni «deshacer» al quitar un canto; el
-  cambio de rol en `/coro/miembros` sin confirmación; «Agregar al coro» lista el correo de **todos**
-  los usuarios de la instalación (**es de privacidad, no de diseño: va primero**).
+  cambio de rol en `/coro/miembros` sin confirmación; ~~«Agregar al coro» lista el correo de **todos**
+  los usuarios de la instalación~~ — **resuelto 2026-12-22**: la pantalla ya no lo listaba y la
+  base tampoco lo entrega: `perfiles_select` = tu perfil, los de quienes comparten coro contigo
+  (`comparte_coro`) y, para el admin, todos (`20261223000000_perfiles_solo_tu_coro.sql`).
 - `preferencias_lectura.tamano_letra` sigue en la base sin uso; se borra cuando esta versión esté
   desplegada (§18-19).
 - El lector de pantalla anuncia los acordes como botones sueltos, separados de su línea de letra.

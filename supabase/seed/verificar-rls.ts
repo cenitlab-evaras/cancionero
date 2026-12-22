@@ -135,6 +135,38 @@ async function main() {
   const idDirector = (await director.auth.getUser()).data.user!.id
   const { data: coroMusico } = await musico.from('coro_acceso').select('coro_id').limit(1).single()
 
+  // --- Privacidad de perfiles (2026-12-22): solo tu coro ---------------------
+  // Antes, cualquier cuenta aprobada leía nombre y correo de TODAS las cuentas.
+  const idPerfilAjeno = (await ajeno.auth.getUser()).data.user!.id
+  const idPendientePerfil = (await pendiente.auth.getUser()).data.user!.id
+  const { data: perfilesMusico } = await musico.from('perfiles').select('id')
+  const vistosMusico = new Set((perfilesMusico ?? []).map((p) => p.id as string))
+  comprobar(
+    'musico@ ve su perfil y el del director de su coro',
+    vistosMusico.has(idMusico) && vistosMusico.has(idDirector),
+    `${vistosMusico.size} perfiles`
+  )
+  comprobar(
+    'musico@ NO ve el perfil (ni el correo) de ajeno@, de otro coro',
+    !vistosMusico.has(idPerfilAjeno),
+    vistosMusico.has(idPerfilAjeno) ? 'LO VE' : 'no lo ve'
+  )
+  const { data: musicoVistoPorAjeno } = await ajeno
+    .from('perfiles')
+    .select('email')
+    .eq('id', idMusico)
+  comprobar(
+    'ajeno@ pidiendo por id el perfil de musico@ recibe CERO filas',
+    (musicoVistoPorAjeno?.length ?? 0) === 0,
+    `${musicoVistoPorAjeno?.length ?? 0} filas`
+  )
+  const { data: perfilesPendiente } = await pendiente.from('perfiles').select('id')
+  comprobar(
+    'pendiente@ (sin aprobar) solo ve su propio perfil',
+    (perfilesPendiente ?? []).every((p) => p.id === idPendientePerfil),
+    `${perfilesPendiente?.length ?? 0} perfiles`
+  )
+
   const { error: errPropia } = await musico.from('preferencias_lectura').upsert(
     {
       perfil_id: idMusico,
@@ -420,6 +452,17 @@ async function main() {
 
   // --- H7 · Gobernar el coro -------------------------------------------------
   const admin = await sesion('admin@cantoral.local')
+
+  // El admin aprueba cuentas y administra coros: sigue viendo todos los perfiles.
+  const { data: ajenoVistoPorAdmin } = await admin
+    .from('perfiles')
+    .select('id')
+    .eq('id', idPerfilAjeno)
+  comprobar(
+    'admin@ ve el perfil de ajeno@ (otro coro)',
+    (ajenoVistoPorAdmin?.length ?? 0) === 1,
+    `${ajenoVistoPorAdmin?.length ?? 0} filas`
+  )
 
   const { data: coroMusico2 } = await musico.from('coro_acceso').select('coro_id').limit(1).single()
   const coroId = coroMusico2!.coro_id
