@@ -19,6 +19,7 @@
     "db:borrar-semilla": "node --env-file=.env.local supabase/seed/borrar.ts",
     "verificar:rls": "node --env-file=.env.local supabase/seed/verificar-rls.ts",
     "verificar:rls:local": "NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:56321 node --env-file=.env.development.local supabase/seed/verificar-rls.ts",
+    "feedback:pendiente": "node --env-file=.env.local supabase/seed/feedback-pendiente.ts",
     "importar:cancionero": "node --env-file=.env.local supabase/importar/cancionero.ts",
     "importar:archivo": "node --env-file=.env.local supabase/importar/desde-archivo.ts",
     "importar:partitura": "node --env-file=.env.local supabase/importar/partitura.ts"
