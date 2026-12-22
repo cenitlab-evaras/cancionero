@@ -16,6 +16,7 @@ import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import Cabecera from '@/app/componentes/cabecera'
+import { FilaEnviarComentario } from '@/app/componentes/feedback/disparador-feedback'
 import Cifrado from '@/app/componentes/cifrado'
 import DarTono from '@/app/componentes/dar-tono'
 import Ayuda from '@/app/componentes/ayuda'
@@ -169,7 +170,15 @@ export default async function EjecucionPage({
     <>
       <PantallaEncendida />
       <ProveedorDiagramas acordes={acordes}>
-        <main className="mx-auto w-full max-w-2xl flex-1 pb-20">
+        {/* Contexto de un comentario (2026-12-22): canto, misa, tono y lectura. */}
+        <main
+          className="mx-auto w-full max-w-2xl flex-1 pb-20"
+          data-feedback-titulo={canto.titulo}
+          data-feedback-misa={tituloLecturas}
+          data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
+          data-feedback-letra={tamanoLetra}
+          data-feedback-acordes={String(mostrarAcordes)}
+        >
           {/* La barra de arriba del lector (H31): volver, el nombre de la misa y
               tres íconos —lecturas, cantos y ayuda—. El interruptor de acordes
               y el «N de M» bajaron a la barra Escenario y a la línea de
@@ -310,6 +319,7 @@ export default async function EjecucionPage({
                     puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
                   }}
                 />
+                <FilaEnviarComentario />
               </>
             }
           />

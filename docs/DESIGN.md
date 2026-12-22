@@ -193,6 +193,10 @@ Vocabulario único en toda la aplicación.
 - **Estados vacíos y de error**: explican el motivo y ofrecen el paso siguiente con un botón del
   sistema. `app/loading.tsx` dibuja un esqueleto; `error.tsx` y `not-found.tsx` llevan a Inicio.
 - **Avisos de guardado**: cuando una preferencia no se guarda se dice, abajo y sin tapar el canto.
+- **Velo** (`--color-velo`, 2026-12-22): oscurece lo de atrás de una hoja propia o del menú del
+  avatar; tocarlo cierra. Lleva `data-captura="no"` para no salir en la captura de un comentario.
+- **Menú del avatar** (`menu-cuenta.tsx`): nombre y coro, Mi perfil, Enviar comentario y, para el
+  admin, Comentarios recibidos con su conteo; un punto en el avatar si hay nuevos.
 
 ## Motion
 

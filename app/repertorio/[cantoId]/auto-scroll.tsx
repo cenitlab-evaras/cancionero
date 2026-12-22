@@ -58,7 +58,7 @@ export function useAutoScroll() {
           // Mientras haya un diálogo modal abierto (p. ej. el lector de las
           // lecturas), el bucle saltea el cuadro: no se desplaza el fondo detrás
           // del lector. Al cerrarse, retoma donde quedó.
-          if (!document.querySelector('dialog[open]')) {
+          if (!document.querySelector('dialog[open], [aria-modal="true"]')) {
             const antes = window.scrollY
             window.scrollBy(0, paso.avance)
             // Si la ventana no se movió, se llegó al final: detenerse solo en vez

@@ -36,6 +36,9 @@
   --color-peligro: #e5674f; /* 5,9:1 */
   --color-sobre-peligro: #0b0a08; /* texto encima del peligro */
   --color-exito: #6fbf73; /* 8,6:1 */
+  /* El velo detrás de una hoja o un menú (comentarios, 2026-12-22): oscurece
+     lo de atrás sin borrarlo. No es texto: no lleva contraste. */
+  --color-velo: rgb(0 0 0 / 0.6);
   /* Las cuerdas (2026-10-17): el borde del círculo de cada anotado. Pedido del
      dueño: rosado y rojo para las voces de mujer, dos azules para las de
      hombre; la más aguda, la más clara. Todas ≥ 3:1 contra el fondo. */
@@ -89,6 +92,7 @@
   --color-peligro: #b3361f; /* 5,6 / 5,2 / 4,7 : 1 */
   --color-sobre-peligro: #ffffff; /* sobre el peligro hondo, 5,6 : 1 */
   --color-exito: #2a7030; /* 5,6 / 5,2 / 4,7 : 1 */
+  --color-velo: rgb(35 27 19 / 0.32);
   --color-soprano: #c2457a; /* 4,4:1 */
   --color-contralto: #b3202f; /* 6,2:1 */
   --color-tenor: #2f86c4; /* 3,7:1 */
@@ -117,6 +121,7 @@
   --color-peligro: #ff8a75; /* 9,1 / 8,6 / 7,6 : 1 */
   --color-sobre-peligro: #000000; /* 9,1 : 1 sobre el peligro */
   --color-exito: #8bf09a; /* 15,0 / 14,2 / 12,5 : 1 */
+  --color-velo: rgb(0 0 0 / 0.75);
   --color-soprano: #ffb3d1; /* 12,6:1 */
   --color-contralto: #ff7a8a; /* 8,4:1 */
   --color-tenor: #9fd8ff; /* 13,7:1 */

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { COLOR_BARRA, COOKIE_TEMA, esTema, type Tema } from "./componentes/tema";
 import { Archivo, Atkinson_Hyperlegible_Next, JetBrains_Mono } from "next/font/google";
 import AperturaCantoral from "./componentes/apertura-cantoral";
+import { ProveedorFeedback } from "./componentes/feedback/disparador-feedback";
 import "./globals.css";
 
 /**
@@ -75,7 +76,9 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         <AperturaCantoral />
-        {children}
+        {/* Los comentarios con captura (2026-12-22): el proveedor no emite DOM
+            alrededor de la página, así <main> sigue siendo hijo flex del body. */}
+        <ProveedorFeedback>{children}</ProveedorFeedback>
       </body>
     </html>
   );

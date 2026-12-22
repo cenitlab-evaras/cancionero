@@ -54,6 +54,8 @@ export default function PanelLectura({
         <div
           id="panel-controles-lectura"
           data-panel-lectura
+          // El panel nunca sale en la captura de un comentario (2026-12-22).
+          data-captura="no"
           aria-hidden={!abierto}
           // `inert` en React se pasa como booleano; sin él, tab entra a lo oculto.
           inert={!abierto}

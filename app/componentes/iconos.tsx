@@ -413,3 +413,70 @@ export const IconoOjoCerrado = (p: Props) => (
     <path d="m4 4 16 16" />
   </Trazo>
 )
+
+/** Un comentario: un globo de diálogo con dos líneas. */
+export const IconoComentario = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M4 5h16v11H9l-5 4z" />
+    <path d="M8 9h8M8 12h5" />
+  </Trazo>
+)
+
+/** La bandeja de comentarios recibidos. */
+export const IconoBandeja = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M3 13l3-8h12l3 8v6H3z" />
+    <path d="M3 13h5l1 2h6l1-2h5" />
+  </Trazo>
+)
+
+/** La lupa de «Ver» la captura: la misma forma que buscar, con otro nombre. */
+export const IconoLupa = (p: Props) => (
+  <Trazo {...p}>
+    <circle cx="11" cy="11" r="6" />
+    <path d="M20 20l-4.5-4.5" />
+  </Trazo>
+)
+
+/** Algo salió mal: un triángulo con su signo. */
+export const IconoAlerta = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M12 3.5 21.5 20h-19z" />
+    <path d="M12 10v4M12 17.25v.25" />
+  </Trazo>
+)
+
+/** Lo que queda del día: un reloj. */
+export const IconoReloj = (p: Props) => (
+  <Trazo {...p}>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 8v4l3 2" />
+  </Trazo>
+)
+
+/** Sin conexión: las ondas de la señal, tachadas. */
+export const IconoSinSenal = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M2.5 9a14 14 0 0 1 5-3M12 5.5a14 14 0 0 1 9.5 3.5" />
+    <path d="M5.5 12.5a9.5 9.5 0 0 1 4-2.2M15 11a9.5 9.5 0 0 1 3.5 1.5" />
+    <path d="M9 16a4.5 4.5 0 0 1 6 0" />
+    <path d="M12 19.5v.01" />
+    <path d="m3.5 3.5 17 17" />
+  </Trazo>
+)
+
+/** Se abre en otra parte: una caja con una flecha que sale. */
+export const IconoExterno = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />
+  </Trazo>
+)
+
+/** Una imagen: la captura de la pantalla. */
+export const IconoImagen = (p: Props) => (
+  <Trazo {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <circle cx="9" cy="10" r="2" />
+    <path d="M21 16l-5-5-8 8" />
+  </Trazo>
+)

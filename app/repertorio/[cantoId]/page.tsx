@@ -22,6 +22,7 @@ import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
+import { FilaEnviarComentario } from '@/app/componentes/feedback/disparador-feedback'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import ConmutadorTema from '@/app/componentes/conmutador-tema'
@@ -246,7 +247,15 @@ export default async function CantoPage({
           directo del <body> y conserva su `flex-1`. */}
       <ProveedorDiagramas acordes={acordes}>
       <PantallaEncendida />
-      <main className="mx-auto w-full max-w-2xl flex-1 pb-20">
+      {/* Los `data-feedback-*` viajan como contexto de un comentario
+          (`contextoDeLaPantalla`, 2026-12-22): qué canto, en qué tono y cómo se leía. */}
+      <main
+        className="mx-auto w-full max-w-2xl flex-1 pb-20"
+        data-feedback-titulo={canto.titulo}
+        data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
+        data-feedback-letra={tamanoLetra}
+        data-feedback-acordes={String(mostrarAcordes)}
+      >
         {/* La cinta (maqueta «Teleprompter», 2026-11-18): volver y el nombre, y
             nada más. Los controles no viven acá: se piden tocando un borde o el
             botón de arriba a la derecha (PanelLectura). */}
@@ -482,6 +491,8 @@ export default async function CantoPage({
                 sinTamano
                 sinTransposicion
               />
+              {/* Sin avatar en la lectura: el comentario se pide desde acá. */}
+              <FilaEnviarComentario />
             </>
           }
         />

@@ -13,6 +13,7 @@ import {
 } from '@/app/repertorio/[cantoId]/acciones'
 import { cambiarTono } from '@/app/misas/acciones'
 import PanelLectura from '@/app/repertorio/[cantoId]/panel-lectura'
+import { EVENTO_CERRAR } from './feedback/disparador-feedback'
 import { IconoAgregar, IconoDesplegar, IconoQuitar, IconoSeguir } from './iconos'
 
 /**
@@ -69,6 +70,13 @@ export default function BarraLecturaEscenario({
   const [acordesOptimista, aplicarAcordes] = useOptimistic(mostrarAcordes)
   const [aviso, setAviso] = useState<string | null>(null)
   const [panelAbierto, setPanelAbierto] = useState(false)
+
+  // «Enviar comentario» (fila del panel) cierra el panel antes de la captura.
+  useEffect(() => {
+    const alCerrar = () => setPanelAbierto(false)
+    window.addEventListener(EVENTO_CERRAR, alCerrar)
+    return () => window.removeEventListener(EVENTO_CERRAR, alCerrar)
+  }, [])
 
   useEffect(() => {
     if (!aviso) return

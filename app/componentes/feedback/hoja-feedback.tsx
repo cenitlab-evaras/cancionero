@@ -1,0 +1,615 @@
+'use client'
+
+import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from 'react'
+import { enviarFeedback, type EstadoEnvio } from '@/app/feedback/acciones'
+import {
+  TOPE_TEXTO,
+  mostrarContador,
+  type Contexto,
+  type TipoFeedback,
+} from '@/lib/motores/feedback'
+import {
+  IconoAlerta,
+  IconoImagen,
+  IconoLupa,
+  IconoReloj,
+  IconoSinSenal,
+  IconoVolver,
+} from '../iconos'
+
+/**
+ * La hoja «Enviar comentario» (maqueta v3, paneles 2-6;
+ * docs/superpowers/specs/2026-12-22-feedback-design.md §Experiencia).
+ *
+ * Se monta recién DESPUÉS de la captura (la toma `ProveedorFeedback`): el velo,
+ * la hoja y el bloqueo del scroll no salen nunca en la foto. Es un diálogo
+ * propio y no un `<dialog>` nativo para que Esc y el toque afuera pasen
+ * siempre por la confirmación (Chrome deja cerrar un `<dialog>` con un segundo
+ * Esc aunque se cancele el primero).
+ *
+ * Accesibilidad: `role="dialog"` + `aria-modal`, foco al texto al abrir, Tab
+ * no sale de la hoja, Esc y el velo cierran —con confirmación propia si hay
+ * texto—, y el foco vuelve al disparador (lo hace el proveedor). Con el
+ * teclado del teléfono abierto la hoja sube (`visualViewport`).
+ */
+
+export const CLAVE_BORRADOR = 'cancionero:feedback:borrador'
+
+type Borrador = { texto: string; tipo: TipoFeedback | null }
+
+type Falla = { tipo: 'error'; mensaje: string; agotado: boolean } | { tipo: 'sin-conexion' }
+
+const FOCUSABLES =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+const TIPOS: { valor: TipoFeedback; texto: string }[] = [
+  { valor: 'falla', texto: 'Algo falla' },
+  { valor: 'idea', texto: 'Una idea' },
+]
+
+function leerBorrador(): Borrador | null {
+  try {
+    const crudo = window.localStorage.getItem(CLAVE_BORRADOR)
+    if (!crudo) return null
+    const dato = JSON.parse(crudo) as Partial<Borrador>
+    if (typeof dato.texto !== 'string' || dato.texto.trim() === '') return null
+    const tipo = dato.tipo === 'falla' || dato.tipo === 'idea' ? dato.tipo : null
+    return { texto: dato.texto.slice(0, TOPE_TEXTO), tipo }
+  } catch {
+    return null
+  }
+}
+
+function guardarBorrador(borrador: Borrador) {
+  try {
+    window.localStorage.setItem(CLAVE_BORRADOR, JSON.stringify(borrador))
+  } catch {
+    // Sin almacenamiento (modo privado lleno): el texto sigue en la hoja.
+  }
+}
+
+function borrarBorrador() {
+  try {
+    window.localStorage.removeItem(CLAVE_BORRADOR)
+  } catch {
+    // Nada que hacer.
+  }
+}
+
+const miles = (n: number) => n.toLocaleString('es-CL')
+
+/** El alto del teclado del teléfono y el alto que queda visible. */
+function useTeclado() {
+  const [medida, setMedida] = useState<{ abajo: number; alto: number | null }>({
+    abajo: 0,
+    alto: null,
+  })
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const ajustar = () => {
+      const abajo = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop))
+      setMedida({ abajo, alto: Math.round(vv.height) })
+    }
+    ajustar()
+    vv.addEventListener('resize', ajustar)
+    vv.addEventListener('scroll', ajustar)
+    return () => {
+      vv.removeEventListener('resize', ajustar)
+      vv.removeEventListener('scroll', ajustar)
+    }
+  }, [])
+  return medida
+}
+
+const BOTON =
+  'tactil inline-flex min-h-12 items-center justify-center gap-2 rounded-full border px-5 text-base font-bold whitespace-nowrap disabled:cursor-default disabled:opacity-40'
+const BOTON_BORDE = `${BOTON} border-borde-fuerte text-texto hover:bg-superficie-alta`
+const BOTON_ACENTO = `${BOTON} border-acento bg-acento text-sobre-acento hover:brightness-110`
+
+function Mensaje({
+  icono,
+  error,
+  children,
+}: {
+  icono: ReactNode
+  error?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div
+      role={error ? 'alert' : undefined}
+      className={`mt-3 flex items-start gap-2.5 rounded-xl border bg-fondo p-3 text-[15px] leading-snug ${
+        error ? 'border-peligro' : 'border-borde-fuerte'
+      }`}
+    >
+      <span className={`mt-px shrink-0 ${error ? 'text-peligro' : 'text-texto-tenue'}`}>
+        {icono}
+      </span>
+      <span className="min-w-0">{children}</span>
+    </div>
+  )
+}
+
+export default function HojaFeedback({
+  captura,
+  capturaUrl,
+  contexto,
+  ruta,
+  quedan,
+  onCerrar,
+}: {
+  captura: File | null
+  capturaUrl: string | null
+  contexto: Contexto
+  ruta: string
+  /** Cuántos le quedan hoy; `null` si no se pudo saber (sin red). */
+  quedan: number | null
+  onCerrar: (enviado: boolean) => void
+}) {
+  const tituloId = useId()
+  const textoId = useId()
+  const contadorId = useId()
+  const confirmarId = useId()
+
+  // El borrador de un envío sin señal vuelve al abrir (se lee una vez: la hoja
+  // se monta recién cuando la persona la pide, nunca en el servidor).
+  const [inicial] = useState(leerBorrador)
+  const [texto, setTexto] = useState(inicial?.texto ?? '')
+  const [tipo, setTipo] = useState<TipoFeedback | null>(inicial?.tipo ?? null)
+  const [conCaptura, setConCaptura] = useState(captura !== null)
+  const [vista, setVista] = useState<'hoja' | 'captura'>('hoja')
+  const [confirmando, setConfirmando] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [falla, setFalla] = useState<Falla | null>(null)
+  // Con un borrador guardado, cerrar no pregunta ni lo borra: queda para después.
+  const [conBorrador, setConBorrador] = useState(inicial !== null)
+  const vez = useRef(0)
+
+  const dialogo = useRef<HTMLDivElement>(null)
+  const campo = useRef<HTMLTextAreaElement>(null)
+  const botonVer = useRef<HTMLButtonElement>(null)
+  const botonVolver = useRef<HTMLButtonElement>(null)
+  const botonSeguir = useRef<HTMLButtonElement>(null)
+  const teclado = useTeclado()
+
+  const agotado = quedan === 0
+  const largo = texto.length
+  const hayTexto = texto.trim().length > 0
+
+  // Foco al texto al abrir, con el cursor al final si volvió un borrador.
+  useEffect(() => {
+    const t = campo.current
+    if (!t) {
+      dialogo.current?.focus()
+      return
+    }
+    t.focus({ preventScroll: true })
+    t.setSelectionRange(t.value.length, t.value.length)
+  }, [])
+
+  // El fondo no se desplaza detrás de la hoja. La captura ya se tomó: el
+  // proveedor monta esta hoja después de la foto.
+  useEffect(() => {
+    const html = document.documentElement
+    const antes = html.style.overflow
+    html.style.overflow = 'hidden'
+    return () => {
+      html.style.overflow = antes
+    }
+  }, [])
+
+  function actualizarBorrador(siguiente: Borrador) {
+    if (conBorrador) guardarBorrador(siguiente)
+  }
+
+  function cambiarTexto(valor: string) {
+    setTexto(valor)
+    actualizarBorrador({ texto: valor, tipo })
+  }
+
+  function elegirTipo(valor: TipoFeedback) {
+    // Opcional: tocar la elegida la suelta.
+    const nuevo = tipo === valor ? null : valor
+    setTipo(nuevo)
+    actualizarBorrador({ texto, tipo: nuevo })
+  }
+
+  function pedirCierre() {
+    if (enviando) return
+    if (hayTexto && !conBorrador) {
+      setConfirmando(true)
+      requestAnimationFrame(() => botonSeguir.current?.focus())
+      return
+    }
+    onCerrar(false)
+  }
+
+  function descartar() {
+    borrarBorrador()
+    onCerrar(false)
+  }
+
+  function seguirEscribiendo() {
+    setConfirmando(false)
+    requestAnimationFrame(() => campo.current?.focus())
+  }
+
+  function verCaptura() {
+    setVista('captura')
+    requestAnimationFrame(() => botonVolver.current?.focus())
+  }
+
+  function volverDeLaCaptura(dejarla: boolean) {
+    setConCaptura(dejarla)
+    setVista('hoja')
+    requestAnimationFrame(() => (dejarla ? botonVer.current : campo.current)?.focus())
+  }
+
+  function sinConexion() {
+    guardarBorrador({ texto, tipo })
+    setConBorrador(true)
+    setFalla({ tipo: 'sin-conexion' })
+  }
+
+  async function enviar() {
+    if (enviando || !hayTexto || agotado) return
+    setFalla(null)
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      sinConexion()
+      return
+    }
+
+    const datos = new FormData()
+    datos.set('texto', texto)
+    if (tipo) datos.set('tipo', tipo)
+    datos.set('ruta', ruta)
+    datos.set('contexto', JSON.stringify(contexto))
+    if (captura && conCaptura) datos.set('imagen', captura)
+
+    setEnviando(true)
+    try {
+      const previo: EstadoEnvio = { ok: false, mensaje: null, quedan, vez: vez.current }
+      const r = await enviarFeedback(previo, datos)
+      vez.current = r.vez
+      if (r.ok) {
+        borrarBorrador()
+        onCerrar(true)
+        return
+      }
+      setFalla({
+        tipo: 'error',
+        mensaje: r.mensaje ?? 'No se pudo enviar.',
+        agotado: r.quedan === 0,
+      })
+    } catch {
+      // La action no llegó al servidor (o su respuesta no volvió): sin señal.
+      sinConexion()
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  const alTeclado = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      if (vista === 'captura') volverDeLaCaptura(conCaptura)
+      else if (confirmando) seguirEscribiendo()
+      else pedirCierre()
+      return
+    }
+    if (e.key !== 'Tab' || !dialogo.current) return
+    // La trampa de foco: Tab y Mayús+Tab dan la vuelta dentro de la hoja.
+    const focusables = Array.from(dialogo.current.querySelectorAll<HTMLElement>(FOCUSABLES)).filter(
+      (el) => el.offsetParent !== null || el === document.activeElement,
+    )
+    if (focusables.length === 0) return
+    const primero = focusables[0]
+    const ultimo = focusables[focusables.length - 1]
+    const activo = document.activeElement
+    const adentro = activo instanceof Node && dialogo.current.contains(activo)
+    if (e.shiftKey && (activo === primero || !adentro)) {
+      e.preventDefault()
+      ultimo.focus()
+    } else if (!e.shiftKey && (activo === ultimo || !adentro)) {
+      e.preventDefault()
+      primero.focus()
+    }
+  })
+
+  useEffect(() => {
+    const escuchar = (e: KeyboardEvent) => alTeclado(e)
+    document.addEventListener('keydown', escuchar)
+    return () => document.removeEventListener('keydown', escuchar)
+  }, [])
+
+  const estiloHoja = {
+    bottom: teclado.abajo,
+    maxHeight: teclado.alto ? teclado.alto - 12 : undefined,
+  }
+
+  const etiquetaEnviar = enviando ? 'Enviando…' : falla ? 'Reintentar' : 'Enviar'
+
+  return (
+    <div data-captura="no" className="fixed inset-0 z-(--z-modal)">
+      {/* El velo: tocarlo es como Cancelar. */}
+      <div
+        data-captura="no"
+        aria-hidden
+        onPointerDown={(e) => {
+          if (e.button === 0) pedirCierre()
+        }}
+        className="absolute inset-0 bg-velo"
+      />
+
+      <div
+        ref={dialogo}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={tituloId}
+        tabIndex={-1}
+        style={estiloHoja}
+        className="absolute inset-x-0 mx-auto flex max-h-[92dvh] w-full max-w-xl flex-col overflow-y-auto overscroll-contain rounded-t-[22px] border-t border-borde-fuerte bg-superficie px-5 pt-2 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] text-texto outline-none"
+      >
+        {/* Con la captura a pantalla completa, la hoja de atrás queda inerte:
+            el Tab no cae en lo que no se ve. */}
+        <div inert={vista === 'captura'}>
+          <div
+            aria-hidden
+            className="mx-auto mt-1 mb-3.5 h-1 w-10 shrink-0 rounded-full bg-borde-fuerte"
+          />
+          <h2
+            id={tituloId}
+            className="font-titulo text-[22px] leading-tight font-extrabold tracking-[-0.02em]"
+          >
+            Enviar comentario
+          </h2>
+          <p className="mt-1 text-sm leading-snug text-texto-tenue">
+            Solo lo lee el admin del Cancionero.
+          </p>
+
+          {agotado ? (
+            <>
+              <Mensaje icono={<IconoReloj tamano={20} />}>
+                Ya enviaste 5 hoy. Mañana puedes mandar más.
+              </Mensaje>
+              <div className="mt-4 flex justify-end">
+                <button type="button" onClick={() => onCerrar(false)} className={BOTON_BORDE}>
+                  Cerrar
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              {captura && capturaUrl ? (
+                <div className="mt-3.5 flex items-center gap-3 rounded-xl border border-borde bg-fondo p-2">
+                  <span className="relative grid h-16 w-9 shrink-0 place-items-center overflow-hidden rounded-md bg-superficie-alta text-texto-tenue">
+                    {conCaptura ? (
+                      // Una vista de un blob local: next/image no aplica.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={capturaUrl} alt="" className="size-full object-cover object-top" />
+                    ) : (
+                      <IconoImagen tamano={18} />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm leading-snug">
+                    {conCaptura ? 'Captura de esta pantalla' : 'Sin captura'}
+                    <small className="block text-[13px] text-texto-tenue">
+                      {conCaptura
+                        ? 'Se borra 30 días después de revisarse'
+                        : 'Se envía solo tu texto'}
+                    </small>
+                  </span>
+                  {conCaptura ? (
+                    <button
+                      ref={botonVer}
+                      type="button"
+                      onClick={verCaptura}
+                      aria-label="Ver la captura"
+                      className="tactil inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[15px] font-bold text-texto hover:bg-superficie-alta"
+                    >
+                      <IconoLupa tamano={18} />
+                      Ver
+                    </button>
+                  ) : (
+                    <button
+                      ref={botonVer}
+                      type="button"
+                      onClick={() => setConCaptura(true)}
+                      className="tactil inline-flex shrink-0 items-center rounded-lg px-2.5 text-[15px] font-bold text-texto hover:bg-superficie-alta"
+                    >
+                      Ponerla
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <Mensaje icono={<IconoImagen tamano={20} />}>
+                  No se pudo tomar la captura. Tu comentario se envía igual.
+                </Mensaje>
+              )}
+
+              <div
+                role="radiogroup"
+                aria-label="Tipo, opcional"
+                className="mt-3.5 flex flex-wrap gap-2"
+              >
+                {TIPOS.map((t, i) => {
+                  const elegido = tipo === t.valor
+                  // Sin elección, el primero recibe el Tab; con elección, el elegido.
+                  const enfocable = tipo ? elegido : i === 0
+                  return (
+                    <button
+                      key={t.valor}
+                      type="button"
+                      role="radio"
+                      aria-checked={elegido}
+                      tabIndex={enfocable ? 0 : -1}
+                      disabled={enviando}
+                      onClick={() => elegirTipo(t.valor)}
+                      onKeyDown={(e) => {
+                        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key))
+                          return
+                        e.preventDefault()
+                        const otro = TIPOS[(i + 1) % TIPOS.length]
+                        setTipo(otro.valor)
+                        actualizarBorrador({ texto, tipo: otro.valor })
+                        const hermano =
+                          e.currentTarget.parentElement?.querySelectorAll<HTMLElement>(
+                            '[role="radio"]',
+                          )[(i + 1) % TIPOS.length]
+                        hermano?.focus()
+                      }}
+                      className={`tactil inline-flex items-center rounded-full border px-4 text-[15px] ${
+                        elegido
+                          ? 'border-texto bg-texto font-bold text-fondo'
+                          : 'border-borde-fuerte text-texto hover:bg-superficie-alta'
+                      }`}
+                    >
+                      {t.texto}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <label htmlFor={textoId} className="mt-3.5 block text-[15px] font-bold">
+                Cuéntanos
+              </label>
+              <textarea
+                ref={campo}
+                id={textoId}
+                value={texto}
+                onChange={(e) => cambiarTexto(e.target.value)}
+                readOnly={enviando}
+                maxLength={TOPE_TEXTO}
+                rows={4}
+                placeholder="¿Qué pasó? ¿Qué estabas haciendo?"
+                aria-describedby={mostrarContador(largo) ? contadorId : undefined}
+                className="mt-2 min-h-26 w-full shrink-0 resize-none rounded-xl border border-borde-fuerte bg-fondo p-3 text-base leading-[1.45] text-texto placeholder:text-texto-tenue focus:outline-2 focus:outline-offset-1 focus:outline-acento"
+              />
+              {mostrarContador(largo) && (
+                <p
+                  id={contadorId}
+                  className="mt-1 text-right text-[13px] text-texto-tenue tabular-nums"
+                >
+                  {miles(largo)} / {miles(TOPE_TEXTO)}
+                </p>
+              )}
+
+              {quedan === 1 && !falla && (
+                <Mensaje icono={<IconoReloj tamano={20} />}>Te queda 1 comentario hoy.</Mensaje>
+              )}
+
+              {falla?.tipo === 'error' && (
+                <Mensaje error icono={<IconoAlerta tamano={20} />}>
+                  {falla.mensaje} Tu texto sigue aquí.
+                </Mensaje>
+              )}
+              {falla?.tipo === 'sin-conexion' && (
+                <Mensaje error icono={<IconoSinSenal tamano={20} />}>
+                  Sin conexión: tu texto queda guardado y lo mandas cuando vuelva la señal.
+                </Mensaje>
+              )}
+
+              {confirmando ? (
+                <div
+                  role="group"
+                  aria-labelledby={confirmarId}
+                  className="mt-3 rounded-xl border border-borde-fuerte bg-fondo p-3"
+                >
+                  <p id={confirmarId} className="text-[15px] font-bold">
+                    ¿Descartar lo que escribiste?
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap justify-end gap-2">
+                    <button
+                      ref={botonSeguir}
+                      type="button"
+                      onClick={seguirEscribiendo}
+                      className={BOTON_BORDE}
+                    >
+                      Seguir escribiendo
+                    </button>
+                    <button
+                      type="button"
+                      onClick={descartar}
+                      className={`${BOTON} border-peligro bg-peligro text-sobre-peligro hover:brightness-110`}
+                    >
+                      Descartar
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={pedirCierre}
+                    disabled={enviando}
+                    className={BOTON_BORDE}
+                  >
+                    Cancelar
+                  </button>
+                  {!(falla?.tipo === 'error' && falla.agotado) && (
+                    <button
+                      type="button"
+                      onClick={enviar}
+                      disabled={!hayTexto || enviando}
+                      aria-busy={enviando || undefined}
+                      className={BOTON_ACENTO}
+                    >
+                      {etiquetaEnviar}
+                    </button>
+                  )}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* La captura a pantalla completa, antes de mandarla (maqueta, panel 3). */}
+        {vista === 'captura' && capturaUrl && (
+          <div className="fixed inset-0 flex flex-col bg-fondo text-texto">
+            <div className="flex items-center justify-between gap-2 px-3 py-2">
+              <button
+                ref={botonVolver}
+                type="button"
+                onClick={() => volverDeLaCaptura(conCaptura)}
+                className="tactil inline-flex items-center gap-1.5 rounded-lg px-2.5 text-[15px] font-bold hover:bg-superficie"
+              >
+                <IconoVolver tamano={20} />
+                Volver
+              </button>
+              <span className="text-sm text-texto-tenue">Captura que se enviará</span>
+              <span aria-hidden className="w-[4.5rem]" />
+            </div>
+            <div className="mx-7 flex min-h-0 flex-1 items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={capturaUrl}
+                alt="La captura de la pantalla donde estabas"
+                className="max-h-full max-w-full rounded-[14px] border border-borde-fuerte object-contain"
+              />
+            </div>
+            <p className="mt-3 px-6 text-center text-[13px] leading-snug text-texto-tenue">
+              Los teléfonos, correos y fichas de otras personas salen tapados.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2.5 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+              <button
+                type="button"
+                onClick={() => volverDeLaCaptura(false)}
+                className={BOTON_BORDE}
+              >
+                Quitar captura
+              </button>
+              <button
+                type="button"
+                onClick={() => volverDeLaCaptura(true)}
+                className={`${BOTON} border-texto bg-texto text-fondo hover:brightness-110`}
+              >
+                Dejarla
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

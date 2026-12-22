@@ -13,6 +13,8 @@ import Cabecera from '@/app/componentes/cabecera'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import ConmutadorTema from '@/app/componentes/conmutador-tema'
+import { BotonEnviarComentario } from '@/app/componentes/feedback/disparador-feedback'
+import { transponerAcorde } from '@/lib/motores/transponer'
 import { IconoVolver } from '@/app/componentes/iconos'
 import PestanasCanto from '../pestanas'
 import InterruptorPartitura from './interruptor-partitura'
@@ -102,7 +104,17 @@ export default async function EnsayarPage({
   return (
     <>
       <PantallaEncendida />
-      <main className="mx-auto w-full max-w-2xl flex-1">
+      {/* Contexto de un comentario (2026-12-22): canto, misa y tono del ensayo. */}
+      <main
+        className="mx-auto w-full max-w-2xl flex-1"
+        data-feedback-titulo={canto.titulo}
+        data-feedback-misa={fila ? misa!.nombre : undefined}
+        data-feedback-tono={
+          canto.tonalidadOriginal
+            ? transponerAcorde(canto.tonalidadOriginal, tono.semitonos)
+            : undefined
+        }
+      >
         {/* La misma cabecera de lectura que el cifrado: volver y el nombre. */}
         <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-2 pl-1">
           <EnlaceIcono href={volver} etiqueta={fila ? 'Volver a la misa' : 'Volver a las canciones'}>
@@ -111,6 +123,8 @@ export default async function EnsayarPage({
           <h1 className="titulo-libro min-w-0 flex-1 text-[1.375rem] leading-tight">
             {canto.titulo}
           </h1>
+          {/* Sin avatar ni panel en el ensayo: el comentario va junto al tema. */}
+          <BotonEnviarComentario />
           <ConmutadorTema />
         </div>
 

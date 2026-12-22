@@ -11,6 +11,7 @@ import BotonSalir from '@/app/componentes/boton-salir'
 import {
   IconoAdmin,
   IconoCambiar,
+  IconoComentario,
   IconoCoro,
   IconoFavorito,
   IconoHistorial,
@@ -114,23 +115,26 @@ export default async function PerfilPage() {
           )}
         </div>
 
-        {(verHistorial || verSugerencias) && (
-          <>
-            <Seccion>Tu actividad</Seccion>
-            <div className="mt-1 divide-y divide-borde border-b border-borde">
-              {verHistorial && (
-                <FilaEnlace href="/historial" icono={<IconoHistorial />} texto="Historial" />
-              )}
-              {verSugerencias && (
-                <FilaEnlace
-                  href="/sugerencias"
-                  icono={<IconoSugerencias />}
-                  texto="Sugerencias"
-                />
-              )}
-            </div>
-          </>
-        )}
+        {/* «Tu actividad» sale siempre: «Lo que has enviado» (comentarios,
+            2026-12-22) es de toda persona aprobada, tenga o no coro. */}
+        <Seccion>Tu actividad</Seccion>
+        <div className="mt-1 divide-y divide-borde border-b border-borde">
+          {verHistorial && (
+            <FilaEnlace href="/historial" icono={<IconoHistorial />} texto="Historial" />
+          )}
+          {verSugerencias && (
+            <FilaEnlace
+              href="/sugerencias"
+              icono={<IconoSugerencias />}
+              texto="Sugerencias"
+            />
+          )}
+          <FilaEnlace
+            href="/feedback"
+            icono={<IconoComentario />}
+            texto="Lo que has enviado"
+          />
+        </div>
 
         {esDirector && (
           <>
