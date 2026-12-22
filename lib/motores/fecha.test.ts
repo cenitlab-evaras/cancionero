@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { ZONA_DEL_CORO, cuantoFalta, haceCuanto, fechaEnZona, fechaLarga, moverDia, partesDeFecha } from './fecha'
+import { ZONA_DEL_CORO, cuantoFalta, haceCuanto, fechaEnZona, fechaLarga, inicioDelDia, moverDia, partesDeFecha } from './fecha'
 
 /**
  * Qué día es "hoy" para el coro — el pendiente que §17.1-octies dejó declarado
@@ -141,5 +141,39 @@ describe('haceCuanto', () => {
   test('desde los 30 días, en meses', () => {
     expect(haceCuanto(antes(30 * DIA), ahora)).toBe('hace 1 mes')
     expect(haceCuanto(antes(95 * DIA), ahora)).toBe('hace 3 meses')
+  })
+})
+
+// Los esperados salen de Postgres (el trigger del tope diario):
+// date_trunc('day', t at time zone 'America/Santiago') at time zone 'America/Santiago'.
+describe('inicioDelDia', () => {
+  const caso = (ahora: string, esperado: string) =>
+    expect(inicioDelDia(new Date(ahora)).toISOString()).toBe(esperado)
+
+  test('verano (UTC−3): la medianoche de Santiago son las 03:00 UTC', () => {
+    caso('2026-12-22T12:00:00Z', '2026-12-22T03:00:00.000Z')
+  })
+
+  test('invierno (UTC−4): son las 04:00 UTC', () => {
+    caso('2026-07-01T12:00:00Z', '2026-07-01T04:00:00.000Z')
+  })
+
+  test('de noche en Chile ya es otro día en UTC: sigue valiendo el día de Santiago', () => {
+    caso('2026-12-22T02:30:00Z', '2026-12-21T03:00:00.000Z')
+  })
+
+  test('día en que termina el verano (5 abr 2026): ya rige UTC−4 a medianoche', () => {
+    caso('2026-04-05T12:00:00Z', '2026-04-05T04:00:00.000Z')
+    caso('2026-04-04T12:00:00Z', '2026-04-04T03:00:00.000Z')
+  })
+
+  test('día en que empieza el verano (6 sep 2026): la medianoche no existe y se usa el desfase de antes', () => {
+    caso('2026-09-06T12:00:00Z', '2026-09-06T04:00:00.000Z')
+    caso('2026-09-05T12:00:00Z', '2026-09-05T04:00:00.000Z')
+  })
+
+  test('el borde: justo en la medianoche ya es el día nuevo', () => {
+    caso('2026-12-22T03:00:00Z', '2026-12-22T03:00:00.000Z')
+    caso('2026-12-22T02:59:59Z', '2026-12-21T03:00:00.000Z')
   })
 })

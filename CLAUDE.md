@@ -75,7 +75,10 @@ Piezas que hay que leer juntas:
   aprobadas, **solo en el servidor** y nunca en el cliente: la action de invitar, después de
   validar capacidad y coro (`docs/superpowers/specs/2026-11-25-invitaciones-design.md` §6), y el
   endpoint del bot de WhatsApp `app/api/bot/whatsapp`, después de validar la firma HMAC de crm-mj
-  (`docs/superpowers/specs/2026-12-20-qr-bot-solicitudes-design.md` §3)).
+  (`docs/superpowers/specs/2026-12-20-qr-bot-solicitudes-design.md` §3), y los comentarios con
+  captura (`docs/superpowers/specs/2026-12-22-feedback-design.md`): borrar la captura huérfana si
+  el insert falla después de subirla (`app/feedback/acciones.ts`) y purgar las capturas de los
+  comentarios revisados hace 30 días (`lib/datos/feedback.ts`)).
 - `supabase/migrations/` — esquema `public`. Roles: global en `perfiles.rol`
   (`admin`/`usuario`/`externo`), local en `coro_acceso.rol_local` (`director`/`miembro`). Las
   tablas con alcance de coro llevan `coro_id` denormalizado (con foránea compuesta cuando hace

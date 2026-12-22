@@ -18,6 +18,12 @@ const nextConfig: NextConfig = {
   // todo `node_modules` encima. No afecta a `next dev` ni al deploy en Vercel.
   output: "standalone",
 
+  // Los comentarios llevan una captura de hasta 1 MB (más lo que suma el
+  // multipart): el tope por defecto de las server actions es 1 MB.
+  experimental: {
+    serverActions: { bodySizeLimit: "2mb" },
+  },
+
   ...(allowedDevOrigins?.length ? { allowedDevOrigins } : {}),
 
   async rewrites() {

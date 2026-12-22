@@ -116,3 +116,39 @@ export function haceCuanto(iso: string, ahora: Date): string {
   const meses = Math.floor(dias / 30)
   return meses === 1 ? 'hace 1 mes' : `hace ${meses} meses`
 }
+
+/** Desfase en minutos de `zona` respecto de UTC en `instante` (−180 = UTC−03:00). */
+function desfaseMin(instante: number, zona: string): number {
+  const nombre =
+    new Intl.DateTimeFormat('en-US', { timeZone: zona, timeZoneName: 'longOffset' })
+      .formatToParts(new Date(instante))
+      .find((p) => p.type === 'timeZoneName')?.value ?? 'GMT'
+  const m = /GMT(?:([+-])(\d{2}):(\d{2}))?$/.exec(nombre)
+  if (!m || !m[1]) return 0
+  return (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]))
+}
+
+/**
+ * El instante en que empezó el día de `ahora` en `zona` (su medianoche local).
+ *
+ * Lo usa el tope diario de comentarios, que el trigger de la base corta con
+ * `date_trunc('day', now() at time zone 'America/Santiago') at time zone
+ * 'America/Santiago'`: este cálculo tiene que coincidir con ese, incluido el
+ * horario de verano (el desfase se mide en ese día; no se fija a mano).
+ * Si la medianoche no existe ese día (el reloj salta de 00:00 a 01:00), se
+ * toma el desfase de antes del salto, como hace Postgres.
+ */
+export function inicioDelDia(ahora: Date, zona: string = ZONA_DEL_CORO): Date {
+  const [a, m, d] = fechaEnZona(ahora, zona).split('-').map(Number)
+  const comoUTC = Date.UTC(a, m - 1, d)
+  const DIA = 24 * 60 * 60 * 1000
+  const antes = desfaseMin(comoUTC - DIA, zona)
+  const despues = desfaseMin(comoUTC + DIA, zona)
+  // Una medianoche local es válida si, al restarle el desfase, el instante
+  // resultante tiene justamente ese desfase.
+  for (const desfase of antes === despues ? [antes] : [antes, despues]) {
+    const candidato = comoUTC - desfase * 60_000
+    if (desfaseMin(candidato, zona) === desfase) return new Date(candidato)
+  }
+  return new Date(comoUTC - antes * 60_000)
+}

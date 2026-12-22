@@ -15,6 +15,11 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
  *   `lib/bot/procesar.ts`), que no tiene sesión: escribe recién después de
  *   validar la firma HMAC de crm-mj
  *   (docs/superpowers/specs/2026-12-20-qr-bot-solicitudes-design.md §3).
+ * - Los comentarios con captura (`app/feedback/acciones.ts` y
+ *   `lib/datos/feedback.ts`): borrar del bucket la captura huérfana si el
+ *   insert falla, y purgar las capturas de comentarios revisados hace 30 días.
+ *   Solo servidor, solo esas rutas de Storage y `imagen = null`
+ *   (docs/superpowers/specs/2026-12-22-feedback-design.md).
  *
  * Fuera de esos casos, NUNCA para una operación de usuario. Si te
  * descubrís usándolo para que algo "ande", lo que falta es una política
