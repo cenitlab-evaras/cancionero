@@ -1123,6 +1123,34 @@ async function main() {
     errCrearCanto ? 'la RLS rechazó el insert' : 'SE ESCRIBIÓ: la política está mal'
   )
 
+  // Cargar un canto nuevo es solo del admin (capacidad `cargar_canto`): el
+  // director corrige los de su coro, pero no los da de alta.
+  const { data: cantoDelDirector, error: errCantoDirector } = await director
+    .from('cantos')
+    .insert({ coro_id: coroDelMusico!.coro_id, titulo: 'Canto del director', cifrado: '[C]No' })
+    .select('id')
+  comprobar(
+    'director@ no puede cargar un canto nuevo (solo el admin)',
+    !!errCantoDirector && (cantoDelDirector?.length ?? 0) === 0,
+    errCantoDirector ? 'la RLS rechazó el insert' : 'SE ESCRIBIÓ: la política está mal'
+  )
+  if ((cantoDelDirector?.length ?? 0) > 0) {
+    await admin.from('cantos').delete().eq('id', cantoDelDirector![0]!.id)
+  }
+
+  const { data: cantoDelAdmin, error: errCantoAdmin } = await admin
+    .from('cantos')
+    .insert({ coro_id: coroDelMusico!.coro_id, titulo: 'Canto del admin', cifrado: '[C]Sí' })
+    .select('id')
+  comprobar(
+    'admin@ sí puede cargar un canto nuevo',
+    !errCantoAdmin && (cantoDelAdmin?.length ?? 0) === 1,
+    errCantoAdmin?.message ?? 'creado'
+  )
+  if ((cantoDelAdmin?.length ?? 0) > 0) {
+    await admin.from('cantos').delete().eq('id', cantoDelAdmin![0]!.id)
+  }
+
   // El director puede dar de alta un autor (H8), pero no renombrar el catálogo.
   const nombreNuevo = `Autor de prueba ${resultados.length}`
   const { data: autorNuevo, error: errAutor } = await director
