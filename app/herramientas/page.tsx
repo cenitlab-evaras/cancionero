@@ -54,7 +54,7 @@ export default async function HerramientasPage() {
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
   const { herramientas } = await preferenciasDelPerfil()
-  const cargaCantos = !!sesion.coroActivo && puede(sesion.sujeto, 'editar_canto')
+  const cargaCantos = !!sesion.coroActivo && puede(sesion.sujeto, 'cargar_canto')
 
   return (
     <>
@@ -67,7 +67,7 @@ export default async function HerramientasPage() {
 
         {cargaCantos && (
           <section className="pt-6">
-            <TituloSeccion>Del director</TituloSeccion>
+            <TituloSeccion>Del administrador</TituloSeccion>
             <Link
               href="/repertorio/nuevo"
               className="tactil mt-2 flex items-center gap-3 rounded-xl border border-borde bg-superficie px-4 py-3 transition-colors hover:bg-superficie-alta"

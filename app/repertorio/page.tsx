@@ -10,7 +10,6 @@ import { contarEnEnsayo, etiquetaEstado } from '@/lib/motores/estado-canto'
 import Cabecera from '@/app/componentes/cabecera'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
-import { IconoAgregar } from '@/app/componentes/iconos'
 import { claveDeTitulo, repetidas } from '@/lib/motores/catalogo'
 import Buscador from './buscador'
 import Atajos from './atajos'
@@ -41,37 +40,29 @@ function hrefDeVista(vista: 'todas' | null, q: string) {
   return qs ? `/repertorio?${qs}` : '/repertorio'
 }
 
-/** «Por momento / Todas / Seleccionar»: el segmento Escenario (2026-12-18). */
-function SegmentoVista({
-  vista,
-  q,
-  modoSeleccion,
-  puedeEditar,
-  hrefConSeleccion,
-}: {
-  vista: 'todas' | undefined
-  q: string
-  modoSeleccion: boolean
-  puedeEditar: boolean
-  hrefConSeleccion: (activa: boolean) => string
-}) {
+/**
+ * «Momentos / Todas»: el segmento Escenario (2026-12-18), compacto al lado del
+ * título desde el 2026-12-22 (el encabezado ocupaba un tercio de la pantalla).
+ * «Seleccionar» se fue junto al buscador: es una acción, no una vista.
+ */
+function SegmentoVista({ vista, q, modoSeleccion }: { vista: 'todas' | undefined; q: string; modoSeleccion: boolean }) {
   const base =
-    'tactil inline-flex min-h-11 items-center justify-center rounded-full px-3 text-[12.5px] font-bold transition-colors'
+    'tactil inline-flex min-h-10 items-center justify-center rounded-full px-3 text-[12.5px] font-bold transition-colors'
   const activo = 'bg-acento text-sobre-acento'
   const inactivo = 'text-texto-tenue hover:text-texto'
-  const mostrarSeleccion = mostrarSeleccionMultiple(puedeEditar, vista)
-  const columnas = mostrarSeleccion ? 'grid-cols-3' : 'grid-cols-2'
+  const enMomentos = vista !== 'todas' && !modoSeleccion
   return (
     <nav
       aria-label="Cómo ver las canciones"
-      className={`mt-2 grid ${columnas} gap-1 rounded-full border border-borde-fuerte bg-superficie p-1`}
+      className="flex shrink-0 gap-0.5 rounded-full border border-borde-fuerte bg-superficie p-0.5"
     >
       <Link
         href={hrefDeVista(null, q)}
-        aria-current={vista !== 'todas' && !modoSeleccion ? 'page' : undefined}
-        className={`${base} ${vista !== 'todas' && !modoSeleccion ? activo : inactivo}`}
+        aria-current={enMomentos ? 'page' : undefined}
+        aria-label="Por momento"
+        className={`${base} ${enMomentos ? activo : inactivo}`}
       >
-        Por momento
+        Momentos
       </Link>
       <Link
         href={hrefDeVista('todas', q)}
@@ -80,15 +71,6 @@ function SegmentoVista({
       >
         Todas
       </Link>
-      {mostrarSeleccion && (
-        <Link
-          href={hrefConSeleccion(!modoSeleccion)}
-          aria-current={modoSeleccion ? 'page' : undefined}
-          className={`${base} ${modoSeleccion ? activo : inactivo}`}
-        >
-          {modoSeleccion ? 'Cancelar' : 'Seleccionar'}
-        </Link>
-      )}
     </nav>
   )
 }
@@ -252,27 +234,29 @@ export default async function RepertorioPage({
         <ProveedorSeleccion key={modoSeleccion ? 'seleccion' : 'normal'} habilitado={modoSeleccion}>
         <div className="sticky top-0 z-(--z-barra) -mx-4 -mt-3 bg-fondo px-4 py-2">
           <div className="flex items-center justify-between gap-3">
-            <h1 className="titulo-pantalla leading-tight">
-              {vista === 'todas' ? 'Todas las canciones' : 'Canciones'}
-            </h1>
-            {puedeEditar && (
+            {/* «Canciones» siempre: el segmento ya dice qué vista es. Sin
+                «Nuevo»: cargar un canto es del admin, desde Herramientas. */}
+            <h1 className="titulo-pantalla min-w-0 truncate leading-tight">Canciones</h1>
+            <SegmentoVista vista={vista} q={q} modoSeleccion={modoSeleccion} />
+          </div>
+          <div className="mt-2 flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Buscador valorInicial={q} vista={vista} filtros={sp} className="" />
+            </div>
+            {mostrarSeleccionMultiple(puedeEditar, vista) && (
               <Link
-                href="/repertorio/nuevo"
-                className="tactil inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-acento px-3.5 text-sm font-bold text-sobre-acento transition-colors hover:brightness-110"
+                href={hrefConSeleccion(!modoSeleccion)}
+                aria-current={modoSeleccion ? 'page' : undefined}
+                className={`tactil inline-flex h-12 shrink-0 items-center rounded-2xl border px-3 text-sm font-bold transition-colors ${
+                  modoSeleccion
+                    ? 'border-acento bg-acento text-sobre-acento'
+                    : 'border-borde-fuerte text-texto-tenue hover:text-texto'
+                }`}
               >
-                <IconoAgregar tamano={16} />
-                Nuevo
+                {modoSeleccion ? 'Cancelar' : 'Seleccionar'}
               </Link>
             )}
           </div>
-          <Buscador valorInicial={q} vista={vista} filtros={sp} />
-          <SegmentoVista
-            vista={vista}
-            q={q}
-            modoSeleccion={modoSeleccion}
-            puedeEditar={puedeEditar}
-            hrefConSeleccion={hrefConSeleccion}
-          />
           {vista !== 'todas' && <Atajos momentos={momentos} className="mt-1 min-w-0" />}
         </div>
 
@@ -294,11 +278,11 @@ export default async function RepertorioPage({
               <div className="py-10">
                 <p>Este coro todavía no tiene canciones.</p>
                 <p className="mt-2 max-w-prose text-texto-tenue">
-                  {puedeEditar
-                    ? 'Como director puedes cargar el primero.'
-                    : 'Cuando el director cargue cantos, vas a verlos acá.'}
+                  {puede(sesion.sujeto, 'cargar_canto')
+                    ? 'Como administrador puedes cargar el primero.'
+                    : 'Cuando el administrador cargue cantos, vas a verlos acá.'}
                 </p>
-                {puedeEditar && (
+                {puede(sesion.sujeto, 'cargar_canto') && (
                   <Link href="/repertorio/nuevo" className={clasesBotonIcono('lleno', 'mt-5 px-5')}>
                     Cargar el primer canto
                   </Link>

@@ -26,8 +26,10 @@ export default function Buscador({
   valorInicial,
   vista,
   filtros,
+  className = 'mt-3',
 }: {
   valorInicial: string
+  className?: string
   vista?: 'todas'
   /** Los filtros de «Todas» ya elegidos, para reemitirlos con la búsqueda. */
   filtros?: FiltrosDeTodas
@@ -56,7 +58,7 @@ export default function Buscador({
 
   return (
     <>
-      <label className="mt-3 flex h-12 items-center gap-2.5 rounded-2xl border border-borde-fuerte bg-superficie px-3.5">
+      <label className={`${className} flex h-12 items-center gap-2.5 rounded-2xl border border-borde-fuerte bg-superficie px-3.5`}>
         <IconoBuscar tamano={18} className="shrink-0 text-texto-tenue" />
         {/* `text-base`: con menos de 16 px, Safari de iPhone agranda la página
             al enfocar. */}
@@ -64,7 +66,7 @@ export default function Buscador({
           type="search"
           value={valor}
           onChange={(e) => buscar(e.target.value)}
-          placeholder="Buscar por título, autor o número"
+          placeholder="Buscar canción"
           aria-label="Buscar en las canciones por título, autor o número"
           className="min-w-0 flex-1 bg-transparent text-base text-texto outline-none placeholder:text-texto-tenue"
         />

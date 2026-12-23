@@ -146,6 +146,16 @@ describe('solicitudes del bot', () => {
   })
 })
 
+describe('cargar cantos', () => {
+  test('cargar un canto nuevo es solo del admin (piloto, 2026-12-22); el director sigue corrigiendo', () => {
+    expect(puede(admin, 'cargar_canto')).toBe(true)
+    expect(puede(director, 'cargar_canto')).toBe(false)
+    expect(puede(miembro, 'cargar_canto')).toBe(false)
+    expect(puede({ rol: 'externo', aprobado: true, rolLocal: null }, 'cargar_canto')).toBe(false)
+    expect(puede(director, 'editar_canto')).toBe(true)
+  })
+})
+
 describe('gobierno', () => {
   test('solo el admin crea coros y aprueba perfiles', () => {
     expect(puede(admin, 'crear_coro')).toBe(true)

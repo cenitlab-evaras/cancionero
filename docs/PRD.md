@@ -337,7 +337,8 @@ altas, crea coros— y no se nombra en ninguna pantalla del coro.
 | **ver el historial de cambios de un canto** (H19-A) | sí | sí | **sí** |
 | retirar la propuesta de **otro** | **no** | **no** | **no** |
 | inscribir o retirar a **otra** persona | **no** | **no** | **no** |
-| crear o editar un canto | sí | sí | **no** |
+| corregir un canto | sí | sí | **no** |
+| **cargar un canto nuevo** (2026-12-22, `cargar_canto`; desde Herramientas) | sí | **no** | **no** |
 | **archivar un canto** (§16) | sí | sí | **no** |
 | **volver a una versión anterior del cifrado** (H19-A) | sí | sí | **no** |
 | **escribir en el historial de cambios** | **no** | **no** | **no** |

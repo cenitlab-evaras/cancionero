@@ -77,6 +77,10 @@ async function guardar(raw: unknown, cantoId: string | null): Promise<ResultadoC
   if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
   if (!sesion.coroActivo) return { ok: false, error: 'No tienes un coro activo.' }
   if (!puede(sesion.sujeto, 'editar_canto')) return { ok: false, error: NO_PUEDE }
+  // Uno NUEVO solo lo carga el admin (2026-12-22); corregir sigue siendo del director.
+  if (cantoId === null && !puede(sesion.sujeto, 'cargar_canto')) {
+    return { ok: false, error: 'Los cantos nuevos los carga el administrador.' }
+  }
 
   // RN-01, con mensaje por campo. La misma llamada que hace el formulario.
   const validacion = validarCanto({

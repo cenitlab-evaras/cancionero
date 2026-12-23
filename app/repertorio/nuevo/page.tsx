@@ -17,16 +17,16 @@ export default async function NuevoCantoPage() {
 
   // La pantalla consulta la matriz para no ofrecer un formulario que la RLS va
   // a rechazar igual. La seguridad la deciden la RLS y la action (§8.3).
-  if (!puede(sesion.sujeto, 'editar_canto')) {
+  if (!puede(sesion.sujeto, 'cargar_canto')) {
     return (
       <>
         <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-4 py-10">
           <h1 className="text-lg font-semibold text-peligro">
-            No tienes permiso para editar el repertorio
+            No tienes permiso para cargar cantos
           </h1>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-            Cargar y corregir cantos es trabajo del director del coro.
+            Los cantos nuevos los carga el administrador. Si falta uno, sugiérelo.
           </p>
           <Link href="/repertorio" className={clasesBotonIcono('borde', 'mt-6 px-4')}>
             Volver a las canciones
