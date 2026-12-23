@@ -294,6 +294,18 @@ export default function HojaFeedback({
     elegirArchivo.current?.click()
   }
 
+  /**
+   * Pegar en el texto una captura o una imagen copiada la deja como imagen del
+   * comentario. Si lo copiado además trae texto (una imagen copiada de una
+   * página), el texto se pega igual; si es solo la imagen, no se pega nada.
+   */
+  function alPegar(e: React.ClipboardEvent<HTMLTextAreaElement>) {
+    const imagenPegada = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'))
+    if (!imagenPegada || preparando || enviando) return
+    if (!e.clipboardData.getData('text/plain')) e.preventDefault()
+    void alElegirArchivo(imagenPegada)
+  }
+
   async function alElegirArchivo(archivo: File | undefined) {
     if (!archivo) return
     setErrorImagen(null)
@@ -608,10 +620,11 @@ export default function HojaFeedback({
                 id={textoId}
                 value={texto}
                 onChange={(e) => cambiarTexto(e.target.value)}
+                onPaste={alPegar}
                 readOnly={enviando}
                 maxLength={TOPE_TEXTO}
                 rows={4}
-                placeholder="¿Qué pasó? ¿Qué estabas haciendo?"
+                placeholder="¿Qué pasó? ¿Qué estabas haciendo? (Puedes pegar una imagen)"
                 aria-describedby={mostrarContador(largo) ? contadorId : undefined}
                 className="mt-2 min-h-26 w-full shrink-0 resize-none rounded-xl border border-borde-fuerte bg-fondo p-3 text-base leading-[1.45] text-texto placeholder:text-texto-tenue focus:outline-2 focus:outline-offset-1 focus:outline-acento"
               />
