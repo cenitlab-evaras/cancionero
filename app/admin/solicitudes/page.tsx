@@ -52,7 +52,7 @@ export default async function SolicitudesPage({
 
         <h1 className="titulo-pantalla mt-1 leading-tight">Solicitudes</h1>
         <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-          Quienes escribieron al WhatsApp del Cancionero y esperan entrar.
+          Quienes escribieron al WhatsApp de CantaCenit y esperan entrar.
         </p>
 
         <Link

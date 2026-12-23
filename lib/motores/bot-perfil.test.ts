@@ -42,7 +42,7 @@ describe('bot-perfil · guion', () => {
     const estado = estadoInicial(sinPerfilNiOrigen)
     expect(estado.paso).toBe('nombre')
     expect(preguntaDe(estado, { nombrePerfil: null, nombreDueno: DUENO })).toBe(
-      '¡Hola! 🎶 Soy el asistente del Cancionero, la app de cantos para coros. Te hago unas preguntas rápidas para sumarte. ¿Cómo te llamas?',
+      '¡Hola! 🎶 Soy el asistente de CantaCenit, la app de cantos para coros. Te hago unas preguntas rápidas para sumarte. ¿Cómo te llamas?',
     )
   })
 

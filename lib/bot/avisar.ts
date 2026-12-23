@@ -1,7 +1,7 @@
 /**
  * Le pide a crm-mj que mande un WhatsApp (2026-12-22, aviso al descartar).
  *
- * El Cancionero no tiene acceso a la API de WhatsApp: el número es el de Mod
+ * CantaCenit no tiene acceso a la API de WhatsApp: el número es el de Mod
  * Journey y lo maneja crm-mj. El cuerpo va firmado con el secreto compartido
  * del bot (`x-cancionero-firma`). Nunca lanza: el descarte no depende de esto.
  * Solo servidor.

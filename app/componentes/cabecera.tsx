@@ -8,6 +8,7 @@ import EscudoCoro from './escudo-coro'
 import BarraNav from './barra-nav'
 import MenuCuenta from './menu-cuenta'
 import { BotonEnviarComentario } from './feedback/disparador-feedback'
+import { NOMBRE_APP } from '@/lib/marca'
 
 /**
  * La cabecera Escenario, en todas las pantallas (2026-12-16 · Fase 3).
@@ -20,7 +21,7 @@ import { BotonEnviarComentario } from './feedback/disparador-feedback'
  * etiqueta de rol, sin sol/luna y sin buscador global: el tema se cambia en
  * Perfil y la búsqueda vive en cada pantalla que la tiene.
  *
- * El admin sin coro ve el logo de la app y «Cancionero»; su casa está en la
+ * El admin sin coro ve el ícono y el nombre de la app (CantaCenit); su casa está en la
  * barra (Cuentas y coros · Más). La prop `buscador` queda como no-op para no
  * romper las llamadas existentes; la acción opcional (p. ej. el «?» de Hoy)
  * mide 44 px como los demás controles.
@@ -58,7 +59,7 @@ export default async function Cabecera({
         : esAdmin
           ? 'Admin'
           : null
-  const linea = [rol, coro?.nombre ?? 'Cancionero'].filter(Boolean).join(' · ')
+  const linea = [rol, coro?.nombre ?? NOMBRE_APP].filter(Boolean).join(' · ')
 
   return (
     <>
@@ -77,7 +78,7 @@ export default async function Cabecera({
             />
           )}
           <p className="truncate text-[13px] font-semibold tracking-wide text-texto">
-            {coro?.nombre ?? 'Cancionero'}
+            {coro?.nombre ?? NOMBRE_APP}
           </p>
         </div>
 

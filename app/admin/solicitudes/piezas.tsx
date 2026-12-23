@@ -34,7 +34,7 @@ export function EtiquetaEstado({ estado }: { estado: EstadoSolicitud }) {
 /** El portón para quien no es admin (el director incluido). */
 export function SinAcceso({
   sesion,
-  texto = 'Las solicitudes para entrar al Cancionero las revisa un administrador.',
+  texto = 'Las solicitudes para entrar a CantaCenit las revisa un administrador.',
 }: {
   sesion: SesionCantoral
   /** Qué es lo que solo ve un administrador; por defecto, las solicitudes. */

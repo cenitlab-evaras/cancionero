@@ -26,6 +26,6 @@ export function extraerOrigen(texto: string): string | null {
 /** Enlace `wa.me` con el número (solo dígitos) y el mensaje que trae el código. */
 export function enlaceWhatsApp(numero: string, origen: string): string {
   const digitos = numero.replace(/\D/g, '')
-  const texto = `Hola, quiero conocer el Cancionero 🎶 (código CANCIONERO-${origen})`
+  const texto = `Hola, quiero conocer CantaCenit 🎶 (código CANCIONERO-${origen})`
   return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`
 }

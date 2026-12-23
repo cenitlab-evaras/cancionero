@@ -449,7 +449,7 @@ export default function HojaFeedback({
             Enviar comentario
           </h2>
           <p className="mt-1 text-sm leading-snug text-texto-tenue">
-            Solo lo lee el admin del Cancionero.
+            Solo lo lee el admin de CantaCenit.
           </p>
 
           {agotado ? (

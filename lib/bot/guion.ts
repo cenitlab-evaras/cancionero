@@ -11,7 +11,7 @@
 export type OpcionGuion = { valor: string; etiqueta: string }
 
 export const GUION = {
-  saludo: '¡Hola! 🎶 Soy el asistente del Cancionero, la app de cantos para coros. Te hago unas preguntas rápidas para sumarte.',
+  saludo: '¡Hola! 🎶 Soy el asistente de CantaCenit, la app de cantos para coros. Te hago unas preguntas rápidas para sumarte.',
 
   /** `{nombre}` es el nombre de perfil de WhatsApp. */
   confirmarNombre: '¿Te llamo {nombre}?',
@@ -22,7 +22,7 @@ export const GUION = {
   ciudad: '¿En qué ciudad está?',
   integrantes: '¿Cuántas personas son más o menos en el coro?',
   email: '¿A qué correo te enviamos la invitación para entrar? Si no tienes, responde 0.',
-  comoLlego: '¿Cómo llegaste al Cancionero?',
+  comoLlego: '¿Cómo llegaste a CantaCenit?',
 
   /** `{nombre}` y `{dueno}`. */
   cierre: '¡Gracias, {nombre}! Ya le avisé a {dueno}; te llegará un correo para entrar cuando esté listo 🙌',

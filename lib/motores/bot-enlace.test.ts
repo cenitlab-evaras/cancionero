@@ -42,6 +42,9 @@ describe('enlaceWhatsApp', () => {
     expect(enlace.startsWith('https://wa.me/56912345678?text=')).toBe(true)
     const texto = decodeURIComponent(enlace.split('?text=')[1])
     expect(texto).toContain('CANCIONERO-SANJOSE')
-    expect(texto).toBe('Hola, quiero conocer el Cancionero 🎶 (código CANCIONERO-SANJOSE)')
+    expect(texto).toBe('Hola, quiero conocer CantaCenit 🎶 (código CANCIONERO-SANJOSE)')
+    // crm-mj desvía la conversación al bot por este código, no por la frase:
+    // cambia el nombre de la app, el código se queda (y los QR impresos siguen sirviendo).
+    expect(texto).toContain('(código CANCIONERO-SANJOSE)')
   })
 })

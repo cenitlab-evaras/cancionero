@@ -1,10 +1,10 @@
 /**
  * POST /api/bot/whatsapp — el servicio de WhatsApp (crm-mj) reenvía aquí los
- * mensajes del QR del Cancionero (spec 2026-12-20-qr-bot-solicitudes §2–§3).
+ * mensajes del QR de CantaCenit (spec 2026-12-20-qr-bot-solicitudes §2–§3).
  *
  * Cuerpo crudo → firma HMAC (401) → zod (400) → `procesarMensaje`. El cliente
  * ADMIN se crea solo DESPUÉS de validar la firma: es la segunda excepción
- * aprobada a la clave secreta (spec §4). El Cancionero no envía WhatsApp: solo
+ * aprobada a la clave secreta (spec §4). CantaCenit no envía WhatsApp: solo
  * devuelve qué responder y crm-mj lo manda.
  */
 import { firmaValida } from '@/lib/bot/firma'

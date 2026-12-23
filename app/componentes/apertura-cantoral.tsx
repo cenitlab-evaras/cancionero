@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from 'react'
  * maqueta `.maqueta/apertura-cruz.html`, a 3.2 s): el isotipo oficial de
  * Cenit Lab —dos arcos, oro #C6A35B y azul #8FA8CE, que convergen en el punto
  * cenit— sube despacio; al encontrarse se enciende el cenit y aparece la cruz
- * en ese punto; después entran «Cancionero» y el coro. Al pie, la firma
+ * en ese punto; después entran «CantaCenit» y el coro. Al pie, la firma
  * «powered by Cenit Lab».
  *
  * Se muestra una vez por sesión de pestaña (`sessionStorage`); un toque la
@@ -137,8 +137,11 @@ export default function AperturaCantoral() {
           </svg>
 
           <span key={`marca-${latido}`} className="apertura-marca mt-1 text-center">
-            <span className="block text-[30px] leading-none font-extrabold tracking-[-0.035em] text-acento">
-              Cancionero
+            {/* El logotipo: «Canta» en el oro y «Cenit» en el azul de los arcos
+                (como CENIT LAB). En el tema claro, el oro hondo del acento. */}
+            <span className="block text-[30px] leading-none font-extrabold tracking-[-0.035em]">
+              <span className="text-[#C6A35B] claro:text-acento">Canta</span>
+              <span className="text-[#8FA8CE] claro:text-[#4F6E9C]">Cenit</span>
             </span>
             <span className="mt-2.5 block text-[12px] font-bold tracking-[0.16em] text-texto-tenue uppercase">
               Coro San José de la Familia

@@ -53,7 +53,7 @@ describe('ventanaWhatsApp', () => {
 describe('textoAvisoDescarte', () => {
   test('texto con nombre', () => {
     expect(textoAvisoDescarte('Ana')).toBe(
-      'Hola Ana, gracias por escribirnos 🙏 Por ahora no podemos sumarte al Cancionero. Si más adelante quieres intentarlo, escanea el código QR de nuevo.'
+      'Hola Ana, gracias por escribirnos 🙏 Por ahora no podemos sumarte a CantaCenit. Si más adelante quieres intentarlo, escanea el código QR de nuevo.'
     )
   })
   test('texto sin nombre ni espacios de más', () => {

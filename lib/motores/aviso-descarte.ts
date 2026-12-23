@@ -27,7 +27,7 @@ export function ventanaWhatsApp(
  */
 export function textoAvisoDescarte(nombre: string | null): string {
   const n = nombre?.trim()
-  return `Hola${n ? ` ${n}` : ''}, gracias por escribirnos 🙏 Por ahora no podemos sumarte al Cancionero. Si más adelante quieres intentarlo, escanea el código QR de nuevo.`
+  return `Hola${n ? ` ${n}` : ''}, gracias por escribirnos 🙏 Por ahora no podemos sumarte a CantaCenit. Si más adelante quieres intentarlo, escanea el código QR de nuevo.`
 }
 
 /** Tras un descarte, cuánto tiempo el bot contesta con un cierre en vez de volver a preguntar. */
