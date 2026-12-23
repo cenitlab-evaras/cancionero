@@ -3,8 +3,9 @@ import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import Cabecera from '@/app/componentes/cabecera'
 import ListaCoros from './lista'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Coros · Cancionero' }
+export const metadata = { title: tituloDe('Coros') }
 
 /**
  * Elegir el coro activo (PRD §18-3).

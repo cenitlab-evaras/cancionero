@@ -38,8 +38,9 @@ import {
   ZonaAcordes,
 } from '@/app/repertorio/[cantoId]/diagramas'
 import PuertaLecturas from './puerta-lecturas'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Misa · Cancionero' }
+export const metadata = { title: tituloDe('Misa') }
 
 /**
  * **Vista de ejecución** (H6): el canto que toca ahora, dentro de la misa.

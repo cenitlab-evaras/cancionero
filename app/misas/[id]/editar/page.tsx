@@ -9,8 +9,9 @@ import { IconoVolver } from '@/app/componentes/iconos'
 import Armador from './armador'
 import { catalogosParaEditar } from '@/lib/datos/repertorio'
 import { hoyISO } from '@/lib/datos/historial'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Armar la misa · Cancionero' }
+export const metadata = { title: tituloDe('Armar la misa') }
 
 export default async function EditarMisaPage({
   params,

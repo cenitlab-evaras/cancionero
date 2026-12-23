@@ -8,8 +8,9 @@ import { contarPendientes } from '@/lib/datos/solicitudes'
 import { IconoSeguir } from '@/app/componentes/iconos'
 import Cabecera from '@/app/componentes/cabecera'
 import PanelAdmin from './panel'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Cuentas y coros · Cancionero' }
+export const metadata = { title: tituloDe('Cuentas y coros') }
 
 /**
  * El portón, del lado de adentro (H7 · §8.4).

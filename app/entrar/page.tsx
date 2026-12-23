@@ -4,8 +4,9 @@ import { obtenerSesion } from '@/lib/sesion'
 import { rutaInicial } from '@/lib/permisos'
 import EscudoCoro from '@/app/componentes/escudo-coro'
 import FormularioEntrar from './formulario'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Entrar · Cancionero' }
+export const metadata = { title: tituloDe('Entrar') }
 
 // La instalación sirve a un coro: su logo y su nombre son la identidad de la
 // entrada (el dueño, 2026-11-20). Cuando el producto sirva a varios coros,

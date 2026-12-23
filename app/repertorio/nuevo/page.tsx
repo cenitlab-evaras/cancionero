@@ -7,8 +7,9 @@ import Cabecera from '@/app/componentes/cabecera'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioCanto from '../formulario-canto'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Canto nuevo · Cancionero' }
+export const metadata = { title: tituloDe('Canto nuevo') }
 
 export default async function NuevoCantoPage() {
   const sesion = await obtenerSesion()

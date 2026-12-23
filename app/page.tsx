@@ -14,13 +14,14 @@ import Cabecera from '@/app/componentes/cabecera'
 import MiMisa from './mi-misa'
 import Ayuda from '@/app/componentes/ayuda'
 import { IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
+import { tituloDe } from '@/lib/marca'
 
 export async function generateMetadata(): Promise<Metadata> {
   const sesion = await obtenerSesion()
   // La misma ruta es la portada de dos personas: el miembro ve «Mi misa» y el
   // director, la bandeja de «Hoy». El título lo dice (2026-12-05).
   return {
-    title: sesion?.sujeto.rolLocal === 'miembro' ? 'Mi misa · Cancionero' : 'Hoy · Cancionero',
+    title: sesion?.sujeto.rolLocal === 'miembro' ? tituloDe('Mi misa') : tituloDe('Hoy'),
   }
 }
 

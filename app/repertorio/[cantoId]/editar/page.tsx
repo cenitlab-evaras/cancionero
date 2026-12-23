@@ -8,8 +8,9 @@ import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioCanto from '../../formulario-canto'
 import Archivar from './archivar'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Editar canto · Cancionero' }
+export const metadata = { title: tituloDe('Editar canto') }
 
 export default async function EditarCantoPage({
   params,

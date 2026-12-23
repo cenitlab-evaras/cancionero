@@ -26,8 +26,9 @@ import FilaTema from './fila-tema'
 import InterruptorAcordes from './interruptor-acordes'
 import InterruptorLecturas from './interruptor-lecturas'
 import TamanoLetra from './tamano-letra'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Perfil · Cancionero' }
+export const metadata = { title: tituloDe('Perfil') }
 
 /**
  * «Perfil» — la tercera pestaña del miembro (dirección Escenario, 2026-12-16).

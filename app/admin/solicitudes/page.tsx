@@ -9,8 +9,9 @@ import Cabecera from '@/app/componentes/cabecera'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoSeguir, IconoVolver } from '@/app/componentes/iconos'
 import { Respuesta, SinAcceso, EtiquetaEstado } from './piezas'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Solicitudes · Cancionero' }
+export const metadata = { title: tituloDe('Solicitudes') }
 
 /**
  * La bandeja de solicitudes del bot — spec 2026-12-20-qr-bot-solicitudes §5.

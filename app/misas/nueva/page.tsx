@@ -6,8 +6,9 @@ import Cabecera from '@/app/componentes/cabecera'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioMisa from './formulario'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Nueva misa · Cancionero' }
+export const metadata = { title: tituloDe('Nueva misa') }
 
 export default async function NuevaMisaPage() {
   const sesion = await obtenerSesion()

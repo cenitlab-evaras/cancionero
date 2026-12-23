@@ -10,8 +10,9 @@ import { IconoVolver } from '@/app/componentes/iconos'
 import { SinAcceso } from '../piezas'
 import FormularioOrigen from './formulario-origen'
 import FilaOrigen from './fila-origen'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Orígenes del QR · Cancionero' }
+export const metadata = { title: tituloDe('Orígenes del QR') }
 
 /**
  * Orígenes del QR — spec 2026-12-20-qr-bot-solicitudes §5.

@@ -4,8 +4,9 @@ import { datosDeInvitacion } from '@/lib/datos/invitaciones'
 import { obtenerSesion } from '@/lib/sesion'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 import FormularioInvitacion from './formulario'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Invitación · Cancionero' }
+export const metadata = { title: tituloDe('Invitación') }
 
 /**
  * La pantalla del link de invitación (2026-11-25).

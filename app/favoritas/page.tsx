@@ -7,8 +7,9 @@ import Cabecera from '@/app/componentes/cabecera'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoBuscar, IconoVolver } from '@/app/componentes/iconos'
 import BotonFavorito from './boton-favorito'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Tus favoritas · Cancionero' }
+export const metadata = { title: tituloDe('Tus favoritas') }
 
 /**
  * «Tus favoritas» (2026-11-25): buscar en el repertorio del coro, guardar y

@@ -8,8 +8,9 @@ import { edadEn } from '@/lib/motores/ficha'
 import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioFicha from '../formulario'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Mi ficha · Cancionero' }
+export const metadata = { title: tituloDe('Mi ficha') }
 
 /**
  * «Mi ficha» — la edición de los datos propios, fuera de Perfil (dirección

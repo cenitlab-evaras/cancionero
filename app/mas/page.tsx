@@ -18,8 +18,9 @@ import {
   IconoUsuarios,
   IconoLista,
 } from '@/app/componentes/iconos'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Más · Cancionero' }
+export const metadata = { title: tituloDe('Más') }
 
 /**
  * Lo que no entra en la barra de abajo, por rol y capacidades (Fase 3,

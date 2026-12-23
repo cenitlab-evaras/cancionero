@@ -20,8 +20,9 @@ import { IconoVolver } from '@/app/componentes/iconos'
 import PestanasCanto from '../pestanas'
 import InterruptorPartitura from './interruptor-partitura'
 import Reproductor from './reproductor'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Partitura · Cancionero' }
+export const metadata = { title: tituloDe('Partitura') }
 
 /**
  * H23 · Ensayar: el reproductor de la partitura publicada (PRD §21.7).

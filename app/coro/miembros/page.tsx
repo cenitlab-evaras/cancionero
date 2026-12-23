@@ -8,8 +8,9 @@ import { resumenDeMiembros } from '@/lib/motores/gobierno'
 import Cabecera from '@/app/componentes/cabecera'
 import ListaMiembros from './lista'
 import { fichasDelCoro } from '@/lib/datos/ficha'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Miembros del coro · Cancionero' }
+export const metadata = { title: tituloDe('Miembros del coro') }
 
 export default async function MiembrosPage() {
   const sesion = await obtenerSesion()

@@ -8,8 +8,9 @@ import { gruposEnOrdenLiturgico } from '@/lib/motores/momentos'
 import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import { IconoBuscar, IconoSeguir } from '@/app/componentes/iconos'
 import BotonFavorito from '@/app/favoritas/boton-favorito'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Buscar · Cancionero' }
+export const metadata = { title: tituloDe('Buscar') }
 
 type Filtro = 'todas' | 'guardadas' | 'momento'
 

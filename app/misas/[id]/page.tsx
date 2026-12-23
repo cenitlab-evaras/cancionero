@@ -38,8 +38,9 @@ import ArchivarMisa from './archivar'
 import GuardarMisaSinConexion from '@/app/componentes/sin-conexion/guardar-misa'
 import { esMisaParaGuardar } from '@/lib/motores/sin-conexion'
 import { guardarContextoDeMisa } from '../acciones'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Misa · Cancionero' }
+export const metadata = { title: tituloDe('Misa') }
 
 /**
  * La misa, en el orden en que se canta.

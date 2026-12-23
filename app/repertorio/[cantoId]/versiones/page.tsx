@@ -12,8 +12,9 @@ import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoAgregar, IconoQuitar, IconoVolver } from '@/app/componentes/iconos'
 import Restaurar from './restaurar'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Historial de cambios · Cancionero' }
+export const metadata = { title: tituloDe('Historial de cambios') }
 
 /** Días enteros entre dos fechas ISO, contados en la zona del coro. */
 function diasEntre(desde: string, hasta: string): number {

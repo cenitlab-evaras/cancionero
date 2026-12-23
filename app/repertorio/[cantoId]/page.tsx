@@ -46,8 +46,9 @@ import {
   ProveedorDiagramas,
   ZonaAcordes,
 } from './diagramas'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Canto · Cancionero' }
+export const metadata = { title: tituloDe('Canto') }
 
 /**
  * Vista de lectura. Es LA pantalla del producto: se usa de pie, con la guitarra

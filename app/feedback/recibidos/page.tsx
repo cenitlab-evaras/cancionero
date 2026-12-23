@@ -7,8 +7,9 @@ import { cuandoFue, momentoExacto } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import { SinAcceso } from '@/app/admin/solicitudes/piezas'
 import Bandeja, { type Comentario, type Filtro } from './bandeja'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Comentarios recibidos · Cancionero' }
+export const metadata = { title: tituloDe('Comentarios recibidos') }
 
 const ROL: Record<string, string> = { admin: 'Admin', usuario: 'Usuario', externo: 'Externo' }
 

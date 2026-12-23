@@ -13,8 +13,9 @@ import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import { EtiquetaEstado, Respuesta, SinAcceso } from '../piezas'
 import AccionesSolicitud from './acciones-solicitud'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Solicitud · Cancionero' }
+export const metadata = { title: tituloDe('Solicitud') }
 
 /**
  * El detalle de una solicitud — spec 2026-12-20-qr-bot-solicitudes §5.

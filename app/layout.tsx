@@ -5,6 +5,7 @@ import { Archivo, Atkinson_Hyperlegible_Next, JetBrains_Mono } from "next/font/g
 import AperturaCantoral from "./componentes/apertura-cantoral";
 import { ProveedorFeedback } from "./componentes/feedback/disparador-feedback";
 import "./globals.css";
+import { NOMBRE_APP } from "@/lib/marca";
 
 /**
  * Tres familias, cada una con un trabajo (DESIGN.md · Typography):
@@ -41,11 +42,11 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cancionero",
+  title: NOMBRE_APP,
   description: "El repertorio de tu coro, en tu teléfono.",
   // Agregada a la pantalla de inicio del iPhone, se abre como app (sin la
   // barra de Safari) y con este nombre bajo el ícono (`apple-icon.png`).
-  appleWebApp: { capable: true, title: "Cancionero" },
+  appleWebApp: { capable: true, title: NOMBRE_APP },
 };
 
 /** El tema elegido con el sol y la luna (2026-10-17); sin elegir, el oscuro. */

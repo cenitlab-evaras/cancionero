@@ -16,8 +16,9 @@ import {
   IconoSeguir,
 } from '@/app/componentes/iconos'
 import Celda from './celda'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Herramientas · Cancionero' }
+export const metadata = { title: tituloDe('Herramientas') }
 
 /**
  * «Herramientas» (pedido del dueño, 2026-10-17): lo que cada uno prende para

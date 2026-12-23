@@ -2,8 +2,9 @@ import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { porQueNoEntra, rutaInicial } from '@/lib/permisos'
 import BotonSalir from '@/app/componentes/boton-salir'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Esperando aprobación · Cancionero' }
+export const metadata = { title: tituloDe('Esperando aprobación') }
 
 /**
  * El portón (PRD §14). Sin esta pantalla, un usuario no aprobado vería la app

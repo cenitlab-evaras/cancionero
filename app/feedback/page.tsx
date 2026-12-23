@@ -5,8 +5,9 @@ import { cuandoFue } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Lo que has enviado · Cancionero' }
+export const metadata = { title: tituloDe('Lo que has enviado') }
 
 const TIPO = { falla: 'Algo falla', idea: 'Una idea' } as const
 

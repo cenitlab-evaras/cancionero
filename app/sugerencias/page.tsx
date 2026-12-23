@@ -5,8 +5,9 @@ import { puede } from '@/lib/permisos'
 import { sugerenciasGenerales } from '@/lib/datos/sugerencias'
 import { rankear } from '@/lib/motores/sugerencia'
 import Cabecera from '@/app/componentes/cabecera'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Sugerencias · Cancionero' }
+export const metadata = { title: tituloDe('Sugerencias') }
 
 /**
  * Qué quiere cantar el coro — H17, §19.2-B9.

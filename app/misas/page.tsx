@@ -8,8 +8,9 @@ import { agendaDeLaLista } from '@/lib/motores/agenda'
 import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import { IconoAgregar, IconoSeguir } from '@/app/componentes/iconos'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Misas · Cancionero' }
+export const metadata = { title: tituloDe('Misas') }
 
 const MESES = [
   'enero',

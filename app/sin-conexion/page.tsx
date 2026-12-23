@@ -1,6 +1,7 @@
 import VistaSinConexion from './vista'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Sin conexión · Cancionero' }
+export const metadata = { title: tituloDe('Sin conexión') }
 
 /**
  * La página que el service worker (`public/sw.js`) guarda y muestra cuando otra

@@ -7,8 +7,9 @@ import Cabecera from '@/app/componentes/cabecera'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import ListaArchivados from './lista'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Archivados · Cancionero' }
+export const metadata = { title: tituloDe('Archivados') }
 
 /**
  * Los cantos que salieron de circulación (§16, cerrado el 2026-09-03).

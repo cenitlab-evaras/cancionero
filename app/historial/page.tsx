@@ -7,8 +7,9 @@ import { MarcaOlvido } from '@/app/componentes/marcas'
 import Cabecera from '@/app/componentes/cabecera'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import { IconoDesplegar } from '@/app/componentes/iconos'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Historial · Cancionero' }
+export const metadata = { title: tituloDe('Historial') }
 
 /**
  * El repertorio ordenado por uso (H13).

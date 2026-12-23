@@ -17,8 +17,9 @@ import FilaCanto, { type DatosFila } from './fila-canto'
 import { ProveedorSeleccion } from './seleccion'
 import GestosDeLista from './gestos-lista'
 import VistaTodas from './vista-todas'
+import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: 'Canciones · Cancionero' }
+export const metadata = { title: tituloDe('Canciones') }
 
 /**
  * El repertorio del coro, ordenado como el cancionero (rediseño 2026-10-17), y
