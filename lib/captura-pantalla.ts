@@ -6,7 +6,7 @@
  * fallo es `null` y el comentario sigue sin imagen). El servidor vuelve a
  * validar todo con `revisarFeedback`; aquí solo se junta lo razonable.
  */
-import { TOPE_IMAGEN, type Contexto } from './motores/feedback'
+import { TOPE_IMAGEN, medidaReducida, type Contexto } from './motores/feedback'
 
 type OpcionesDeImagen = {
   width: number
@@ -186,4 +186,66 @@ export function contextoDeLaPantalla(): Contexto {
   if (version) contexto.version = version
 
   return contexto
+}
+
+/** Lee una imagen elegida a mano. `createImageBitmap` respeta la orientación EXIF. */
+async function leerImagen(archivo: File): Promise<{ fuente: CanvasImageSource; ancho: number; alto: number; soltar: () => void }> {
+  try {
+    const bitmap = await createImageBitmap(archivo)
+    return { fuente: bitmap, ancho: bitmap.width, alto: bitmap.height, soltar: () => bitmap.close() }
+  } catch {
+    // Safari viejo o un formato que createImageBitmap no lee: probar con <img>.
+    const url = URL.createObjectURL(archivo)
+    const img = new Image()
+    img.src = url
+    try {
+      await img.decode()
+    } catch (e) {
+      URL.revokeObjectURL(url)
+      throw e
+    }
+    return { fuente: img, ancho: img.naturalWidth, alto: img.naturalHeight, soltar: () => URL.revokeObjectURL(url) }
+  }
+}
+
+function aJpeg(lienzo: HTMLCanvasElement, quality: number): Promise<Blob | null> {
+  return new Promise((resolver) => lienzo.toBlob(resolver, 'image/jpeg', quality))
+}
+
+/**
+ * Convierte una foto agregada a mano (galería o cámara) en el JPEG que acepta
+ * el servidor: lado mayor de 1600 px como máximo y bajo 1 MB. `null` si no se
+ * pudo leer o no cabe ni achicada.
+ */
+export async function prepararImagen(archivo: File): Promise<File | null> {
+  let imagen: Awaited<ReturnType<typeof leerImagen>> | null = null
+  try {
+    imagen = await leerImagen(archivo)
+    for (const [lado, quality] of [
+      [1600, 0.8],
+      [1600, 0.6],
+      [1200, 0.6],
+    ] as const) {
+      const medida = medidaReducida(imagen.ancho, imagen.alto, lado)
+      if (!medida) return null
+      const lienzo = document.createElement('canvas')
+      lienzo.width = medida.ancho
+      lienzo.height = medida.alto
+      const ctx = lienzo.getContext('2d')
+      if (!ctx) return null
+      // El JPEG no tiene transparencia: lo transparente de un PNG saldría negro.
+      ctx.fillStyle = '#ffffff'
+      ctx.fillRect(0, 0, medida.ancho, medida.alto)
+      ctx.drawImage(imagen.fuente, 0, 0, medida.ancho, medida.alto)
+      const blob = await aJpeg(lienzo, quality)
+      if (blob && blob.size > 0 && blob.size <= TOPE_IMAGEN && blob.type === 'image/jpeg') {
+        return new File([blob], 'imagen.jpg', { type: 'image/jpeg' })
+      }
+    }
+    return null
+  } catch {
+    return null
+  } finally {
+    imagen?.soltar()
+  }
 }

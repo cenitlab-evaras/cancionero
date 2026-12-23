@@ -1131,12 +1131,11 @@ async function main() {
     .select('id')
   comprobar(
     'director@ no puede cargar un canto nuevo (solo el admin)',
-    !!errCantoDirector && (cantoDelDirector?.length ?? 0) === 0,
+    !!errCantoDirector,
     errCantoDirector ? 'la RLS rechazó el insert' : 'SE ESCRIBIÓ: la política está mal'
   )
-  if ((cantoDelDirector?.length ?? 0) > 0) {
-    await admin.from('cantos').delete().eq('id', cantoDelDirector![0]!.id)
-  }
+  const idDelDirector = errCantoDirector ? undefined : cantoDelDirector?.[0]?.id
+  if (idDelDirector) await admin.from('cantos').delete().eq('id', idDelDirector)
 
   const { data: cantoDelAdmin, error: errCantoAdmin } = await admin
     .from('cantos')

@@ -3,6 +3,7 @@ import {
   acotarContexto,
   capturasParaBorrar,
   esJpeg,
+  medidaReducida,
   mostrarContador,
   quedanHoy,
   revisarFeedback,
@@ -255,5 +256,23 @@ describe('cupo, contador y ruta', () => {
   })
   test('rutaDeCaptura', () => {
     expect(rutaDeCaptura('u', 1)).toBe('u/1.jpg')
+  })
+})
+
+describe('medidaReducida (foto agregada a mano)', () => {
+  test('una foto chica queda igual', () => {
+    expect(medidaReducida(800, 600)).toEqual({ ancho: 800, alto: 600 })
+  })
+  test('el lado mayor baja a 1600 y guarda la proporción', () => {
+    expect(medidaReducida(4032, 3024)).toEqual({ ancho: 1600, alto: 1200 })
+    expect(medidaReducida(3024, 4032)).toEqual({ ancho: 1200, alto: 1600 })
+  })
+  test('acepta otro tope de lado', () => {
+    expect(medidaReducida(4000, 1000, 1000)).toEqual({ ancho: 1000, alto: 250 })
+  })
+  test('nunca da cero ni medidas inválidas', () => {
+    expect(medidaReducida(10000, 1)).toEqual({ ancho: 1600, alto: 1 })
+    expect(medidaReducida(0, 0)).toBeNull()
+    expect(medidaReducida(Number.NaN, 10)).toBeNull()
   })
 })

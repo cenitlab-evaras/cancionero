@@ -8,11 +8,13 @@ import {
   type Contexto,
   type TipoFeedback,
 } from '@/lib/motores/feedback'
+import { prepararImagen } from '@/lib/captura-pantalla'
 import { tragarElClicQueSigue } from './disparador-feedback'
 import {
+  IconoAgregar,
   IconoAlerta,
+  IconoCerrar,
   IconoImagen,
-  IconoLupa,
   IconoReloj,
   IconoSinSenal,
   IconoVolver,
@@ -37,6 +39,9 @@ import {
 export const CLAVE_BORRADOR = 'cancionero:feedback:borrador'
 
 type Borrador = { texto: string; tipo: TipoFeedback | null }
+
+/** La imagen que se envía: la captura de la pantalla o una foto agregada a mano. */
+type Imagen = { archivo: File; url: string; origen: 'captura' | 'agregada' }
 
 type Falla = { tipo: 'error'; mensaje: string; agotado: boolean } | { tipo: 'sin-conexion' }
 
@@ -160,7 +165,11 @@ export default function HojaFeedback({
   const [inicial] = useState(leerBorrador)
   const [texto, setTexto] = useState(inicial?.texto ?? '')
   const [tipo, setTipo] = useState<TipoFeedback | null>(inicial?.tipo ?? null)
-  const [conCaptura, setConCaptura] = useState(captura !== null)
+  const [imagen, setImagen] = useState<Imagen | null>(
+    captura && capturaUrl ? { archivo: captura, url: capturaUrl, origen: 'captura' } : null,
+  )
+  const [preparando, setPreparando] = useState(false)
+  const [errorImagen, setErrorImagen] = useState<string | null>(null)
   const [vista, setVista] = useState<'hoja' | 'captura'>('hoja')
   const [confirmando, setConfirmando] = useState(false)
   const [enviando, setEnviando] = useState(false)
@@ -172,6 +181,10 @@ export default function HojaFeedback({
   const dialogo = useRef<HTMLDivElement>(null)
   const campo = useRef<HTMLTextAreaElement>(null)
   const botonVer = useRef<HTMLButtonElement>(null)
+  const elegirArchivo = useRef<HTMLInputElement>(null)
+  // La URL de la foto agregada es de esta hoja (la de la captura la suelta el
+  // proveedor): se libera al cambiarla y al cerrar.
+  const urlPropia = useRef<string | null>(null)
   const botonVolver = useRef<HTMLButtonElement>(null)
   const botonSeguir = useRef<HTMLButtonElement>(null)
   const teclado = useTeclado()
@@ -190,6 +203,13 @@ export default function HojaFeedback({
     t.focus({ preventScroll: true })
     t.setSelectionRange(t.value.length, t.value.length)
   }, [])
+
+  useEffect(
+    () => () => {
+      if (urlPropia.current) URL.revokeObjectURL(urlPropia.current)
+    },
+    [],
+  )
 
   // El fondo no se desplaza detrás de la hoja. La captura ya se tomó: el
   // proveedor monta esta hoja después de la foto.
@@ -251,8 +271,52 @@ export default function HojaFeedback({
     requestAnimationFrame(() => botonVolver.current?.focus())
   }
 
+  function soltarUrlPropia() {
+    if (urlPropia.current) URL.revokeObjectURL(urlPropia.current)
+    urlPropia.current = null
+  }
+
+  function quitarImagen() {
+    soltarUrlPropia()
+    setImagen(null)
+    setErrorImagen(null)
+  }
+
+  function ponerCaptura() {
+    if (!captura || !capturaUrl) return
+    soltarUrlPropia()
+    setErrorImagen(null)
+    setImagen({ archivo: captura, url: capturaUrl, origen: 'captura' })
+  }
+
+  function abrirGaleria() {
+    if (preparando || enviando) return
+    elegirArchivo.current?.click()
+  }
+
+  async function alElegirArchivo(archivo: File | undefined) {
+    if (!archivo) return
+    setErrorImagen(null)
+    if (!archivo.type.startsWith('image/')) {
+      setErrorImagen('Ese archivo no es una imagen.')
+      return
+    }
+    setPreparando(true)
+    const lista = await prepararImagen(archivo)
+    setPreparando(false)
+    if (!lista) {
+      setErrorImagen('No se pudo usar esa imagen. Prueba con otra.')
+      return
+    }
+    soltarUrlPropia()
+    const url = URL.createObjectURL(lista)
+    urlPropia.current = url
+    setImagen({ archivo: lista, url, origen: 'agregada' })
+    requestAnimationFrame(() => botonVer.current?.focus())
+  }
+
   function volverDeLaCaptura(dejarla: boolean) {
-    setConCaptura(dejarla)
+    if (!dejarla) quitarImagen()
     setVista('hoja')
     requestAnimationFrame(() => (dejarla ? botonVer.current : campo.current)?.focus())
   }
@@ -264,7 +328,7 @@ export default function HojaFeedback({
   }
 
   async function enviar() {
-    if (enviando || !hayTexto || agotado) return
+    if (enviando || preparando || !hayTexto || agotado) return
     setFalla(null)
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       sinConexion()
@@ -276,7 +340,7 @@ export default function HojaFeedback({
     if (tipo) datos.set('tipo', tipo)
     datos.set('ruta', ruta)
     datos.set('contexto', JSON.stringify(contexto))
-    if (captura && conCaptura) datos.set('imagen', captura)
+    if (imagen) datos.set('imagen', imagen.archivo)
 
     setEnviando(true)
     try {
@@ -307,7 +371,7 @@ export default function HojaFeedback({
   const alTeclado = useEffectEvent((e: KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault()
-      if (vista === 'captura') volverDeLaCaptura(conCaptura)
+      if (vista === 'captura') volverDeLaCaptura(true)
       else if (confirmando) seguirEscribiendo()
       else pedirCierre()
       return
@@ -401,50 +465,95 @@ export default function HojaFeedback({
             </>
           ) : (
             <>
-              {captura && capturaUrl ? (
-                <div className="mt-3.5 flex items-center gap-3 rounded-xl border border-borde bg-fondo p-2">
-                  <span className="relative grid h-16 w-9 shrink-0 place-items-center overflow-hidden rounded-md bg-superficie-alta text-texto-tenue">
-                    {conCaptura ? (
-                      // Una vista de un blob local: next/image no aplica.
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={capturaUrl} alt="" className="size-full object-cover object-top" />
-                    ) : (
-                      <IconoImagen tamano={18} />
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1 text-sm leading-snug">
-                    {conCaptura ? 'Captura de esta pantalla' : 'Sin captura'}
-                    <small className="block text-[13px] text-texto-tenue">
-                      {conCaptura
-                        ? 'Se borra 30 días después de revisarse'
-                        : 'Se envía solo tu texto'}
-                    </small>
-                  </span>
-                  {conCaptura ? (
+              <div className="mt-3.5 flex items-center gap-3 rounded-xl border border-borde bg-fondo p-2">
+                <span className="relative shrink-0">
+                  {imagen ? (
                     <button
                       ref={botonVer}
                       type="button"
                       onClick={verCaptura}
-                      aria-label="Ver la captura"
-                      className="tactil inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[15px] font-bold text-texto hover:bg-superficie-alta"
+                      aria-label="Ver la imagen"
+                      className="grid h-16 w-12 place-items-center overflow-hidden rounded-md bg-superficie-alta"
                     >
-                      <IconoLupa tamano={18} />
-                      Ver
+                      {/* Una vista de un blob local: next/image no aplica. */}
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imagen.url}
+                        alt=""
+                        className={`size-full ${imagen.origen === 'captura' ? 'object-cover object-top' : 'object-cover'}`}
+                      />
                     </button>
                   ) : (
+                    <span className="grid h-16 w-12 place-items-center rounded-md bg-superficie-alta text-texto-tenue">
+                      <IconoImagen tamano={18} />
+                    </span>
+                  )}
+                  {imagen && (
                     <button
-                      ref={botonVer}
                       type="button"
-                      onClick={() => setConCaptura(true)}
-                      className="tactil inline-flex shrink-0 items-center rounded-lg px-2.5 text-[15px] font-bold text-texto hover:bg-superficie-alta"
+                      onClick={quitarImagen}
+                      disabled={enviando}
+                      aria-label="Quitar la imagen"
+                      className="absolute -top-2 -right-2 grid size-7 place-items-center rounded-full border border-borde-fuerte bg-superficie text-texto shadow-sm after:absolute after:-inset-2 after:content-[''] hover:bg-superficie-alta disabled:opacity-40"
                     >
-                      Ponerla
+                      <IconoCerrar tamano={14} />
                     </button>
                   )}
-                </div>
-              ) : (
-                <Mensaje icono={<IconoImagen tamano={20} />}>
-                  No se pudo tomar la captura. Tu comentario se envía igual.
+                </span>
+                <span className="min-w-0 flex-1 text-sm leading-snug">
+                  {preparando
+                    ? 'Preparando la imagen…'
+                    : imagen
+                      ? imagen.origen === 'captura'
+                        ? 'Captura de esta pantalla'
+                        : 'Imagen agregada'
+                      : 'Sin imagen'}
+                  <small className="block text-[13px] text-texto-tenue">
+                    {imagen
+                      ? 'Se borra 30 días después de revisarse'
+                      : captura
+                        ? 'Se envía solo tu texto'
+                        : 'No se pudo tomar la captura'}
+                  </small>
+                </span>
+                <span className="flex shrink-0 flex-col items-end">
+                  <button
+                    type="button"
+                    onClick={abrirGaleria}
+                    disabled={preparando || enviando}
+                    aria-busy={preparando || undefined}
+                    className="tactil inline-flex items-center gap-1.5 rounded-lg px-2.5 text-[15px] font-bold text-texto hover:bg-superficie-alta disabled:opacity-40"
+                  >
+                    <IconoAgregar tamano={18} />
+                    {imagen ? 'Cambiar' : 'Agregar imagen'}
+                  </button>
+                  {!imagen && captura && capturaUrl && (
+                    <button
+                      type="button"
+                      onClick={ponerCaptura}
+                      disabled={preparando || enviando}
+                      className="tactil inline-flex items-center rounded-lg px-2.5 text-[15px] font-bold text-texto-tenue hover:bg-superficie-alta disabled:opacity-40"
+                    >
+                      Poner la captura
+                    </button>
+                  )}
+                </span>
+                <input
+                  ref={elegirArchivo}
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  onChange={(e) => {
+                    const archivo = e.target.files?.[0]
+                    // Vacía el campo: elegir la misma foto otra vez vuelve a avisar.
+                    e.target.value = ''
+                    void alElegirArchivo(archivo)
+                  }}
+                />
+              </div>
+              {errorImagen && (
+                <Mensaje error icono={<IconoAlerta tamano={20} />}>
+                  {errorImagen}
                 </Mensaje>
               )}
 
@@ -581,7 +690,7 @@ export default function HojaFeedback({
                     <button
                       type="button"
                       onClick={enviar}
-                      disabled={!hayTexto || enviando}
+                      disabled={!hayTexto || enviando || preparando}
                       aria-busy={enviando || undefined}
                       className={BOTON_ACENTO}
                     >
@@ -595,39 +704,47 @@ export default function HojaFeedback({
         </div>
 
         {/* La captura a pantalla completa, antes de mandarla (maqueta, panel 3). */}
-        {vista === 'captura' && capturaUrl && (
+        {vista === 'captura' && imagen && (
           <div className="fixed inset-0 flex flex-col bg-fondo text-texto">
             <div className="flex items-center justify-between gap-2 px-3 py-2">
               <button
                 ref={botonVolver}
                 type="button"
-                onClick={() => volverDeLaCaptura(conCaptura)}
+                onClick={() => volverDeLaCaptura(true)}
                 className="tactil inline-flex items-center gap-1.5 rounded-lg px-2.5 text-[15px] font-bold hover:bg-superficie"
               >
                 <IconoVolver tamano={20} />
                 Volver
               </button>
-              <span className="text-sm text-texto-tenue">Captura que se enviará</span>
+              <span className="text-sm text-texto-tenue">
+                {imagen.origen === 'captura' ? 'Captura que se enviará' : 'Imagen que se enviará'}
+              </span>
               <span aria-hidden className="w-[4.5rem]" />
             </div>
             <div className="mx-7 flex min-h-0 flex-1 items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={capturaUrl}
-                alt="La captura de la pantalla donde estabas"
+                src={imagen.url}
+                alt={
+                  imagen.origen === 'captura'
+                    ? 'La captura de la pantalla donde estabas'
+                    : 'La imagen que agregaste'
+                }
                 className="max-h-full max-w-full rounded-[14px] border border-borde-fuerte object-contain"
               />
             </div>
-            <p className="mt-3 px-6 text-center text-[13px] leading-snug text-texto-tenue">
-              Los teléfonos, correos y fichas de otras personas salen tapados.
-            </p>
+            {imagen.origen === 'captura' && (
+              <p className="mt-3 px-6 text-center text-[13px] leading-snug text-texto-tenue">
+                Los teléfonos, correos y fichas de otras personas salen tapados.
+              </p>
+            )}
             <div className="flex flex-wrap justify-center gap-2.5 p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
               <button
                 type="button"
                 onClick={() => volverDeLaCaptura(false)}
                 className={BOTON_BORDE}
               >
-                Quitar captura
+                Quitar imagen
               </button>
               <button
                 type="button"

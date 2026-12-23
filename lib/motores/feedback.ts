@@ -50,6 +50,27 @@ export function esJpeg(bytes: Uint8Array): boolean {
   return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
 }
 
+/** El lado mayor de una foto agregada a mano: legible y bajo 1 MB en JPEG. */
+export const LADO_IMAGEN = 1600
+
+/**
+ * La medida a la que se achica una foto agregada a mano: el lado mayor queda
+ * en `lado` como máximo, con la misma proporción y nunca en cero. Una foto ya
+ * chica no se agranda. `null` si la medida no sirve (la imagen no se leyó).
+ */
+export function medidaReducida(
+  ancho: number,
+  alto: number,
+  lado: number = LADO_IMAGEN,
+): { ancho: number; alto: number } | null {
+  if (!Number.isFinite(ancho) || !Number.isFinite(alto) || ancho <= 0 || alto <= 0) return null
+  const escala = Math.min(1, lado / Math.max(ancho, alto))
+  return {
+    ancho: Math.max(1, Math.round(ancho * escala)),
+    alto: Math.max(1, Math.round(alto * escala)),
+  }
+}
+
 /** Control (C0, DEL y C1): en un JSON de Postgres cada uno ocupa hasta 6 bytes. */
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
 const CONTROL_G = /[\u0000-\u001f\u007f-\u009f]/g
