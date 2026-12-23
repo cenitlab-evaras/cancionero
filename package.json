@@ -22,7 +22,8 @@
     "feedback:pendiente": "node --env-file=.env.local supabase/seed/feedback-pendiente.ts",
     "importar:cancionero": "node --env-file=.env.local supabase/importar/cancionero.ts",
     "importar:archivo": "node --env-file=.env.local supabase/importar/desde-archivo.ts",
-    "importar:partitura": "node --env-file=.env.local supabase/importar/partitura.ts"
+    "importar:partitura": "node --env-file=.env.local supabase/importar/partitura.ts",
+    "marca:iconos": "node scripts/generar-iconos.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
