@@ -6,6 +6,8 @@ import { sugerenciasGenerales } from '@/lib/datos/sugerencias'
 import { rankear } from '@/lib/motores/sugerencia'
 import Cabecera from '@/app/componentes/cabecera'
 import { tituloDe } from '@/lib/marca'
+import { sugerenciasDeCelebracion } from '@/lib/datos/celebraciones'
+import PendientesCelebracion from '@/app/celebraciones/pendientes'
 
 export const metadata = { title: tituloDe('Sugerencias') }
 
@@ -49,7 +51,13 @@ export default async function SugerenciasPage() {
     )
   }
 
-  const ranking = rankear(await sugerenciasGenerales(sesion.coroActivo.id))
+  const [generales, deCelebracion] = await Promise.all([
+    sugerenciasGenerales(sesion.coroActivo.id),
+    puede(sesion.sujeto, 'marcar_celebracion')
+      ? sugerenciasDeCelebracion(sesion.coroActivo.id).catch(() => [])
+      : Promise.resolve([]),
+  ])
+  const ranking = rankear(generales)
 
   return (
     <>
@@ -97,6 +105,8 @@ export default async function SugerenciasPage() {
             </ul>
           </>
         )}
+
+        <PendientesCelebracion pendientes={deCelebracion} />
       </main>
     </>
   )

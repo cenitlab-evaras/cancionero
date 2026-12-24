@@ -48,6 +48,7 @@ export default function Armador({
   momentos,
   celebracion,
   lugar,
+  paraCelebracion = null,
 }: {
   misaId: string
   asignados: CantoDeMisa[]
@@ -59,7 +60,13 @@ export default function Armador({
   /** Texto libre de la misa; el otro camino es el lápiz del contexto. */
   celebracion: string | null
   lugar: string | null
+  /**
+   * 2026-12-24 · Misa de Matrimonio o Bautizo: en cada momento van primero
+   * los cantos marcados para esa celebración.
+   */
+  paraCelebracion?: { nombre: string; marcados: string[] } | null
 }) {
+  const marcados = new Set(paraCelebracion?.marcados ?? [])
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pendiente, empezar] = useTransition()
@@ -413,6 +420,13 @@ export default function Armador({
 
       <div id="agregar-del-repertorio" className="mt-10 scroll-mt-4">
         <h2 className="text-[13px] font-bold text-texto">Agregar del repertorio</h2>
+        {/* Sin cantos marcados, los momentos propios no tienen qué ofrecer. */}
+        {paraCelebracion && marcados.size === 0 && (
+          <p className="mt-1 text-sm text-texto-tenue">
+            Todavía no hay cantos marcados para {paraCelebracion.nombre.toLowerCase()}. Se marcan desde la
+            lectura de cada canto, en Celebraciones.
+          </p>
+        )}
         {disponibles.length > 0 && (
           <label className="mt-2 flex h-12 items-center gap-2.5 rounded-2xl border border-borde-fuerte bg-superficie px-3.5">
             <IconoBuscar tamano={18} className="shrink-0 text-texto-tenue" />
@@ -447,7 +461,9 @@ export default function Armador({
         </p>
       ) : (
         Object.entries(porMomento).map(([momento, cantos]) => {
-          const { cantados, nunca } = ordenados(cantos)
+          const deLaCelebracion = cantos.filter((c) => marcados.has(c.id))
+          const { cantados, nunca } = ordenados(cantos.filter((c) => !marcados.has(c.id)))
+          const primeros = ordenados(deLaCelebracion)
           // Plegado por segmento (2026-11-18): con el cancionero entero cargado,
           // la lista abierta medía 25 000 px. El director abre el segmento que
           // está llenando y el resto no estorba.
@@ -457,6 +473,15 @@ export default function Armador({
                 {momento}
                 <span className="font-normal">· {cantos.length}</span>
               </summary>
+              {paraCelebracion && deLaCelebracion.length > 0 && (
+                <>
+                  <p className="mt-1 text-sm font-semibold text-acento">Para {paraCelebracion.nombre.toLowerCase()}</p>
+                  <ul className="mt-1 divide-y divide-borde border-t border-borde">
+                    {[...primeros.cantados, ...primeros.nunca].map(filaDisponible)}
+                  </ul>
+                  {cantados.length + nunca.length > 0 && <p className="mt-3 text-sm text-texto-tenue">Los demás</p>}
+                </>
+              )}
               {cantados.length > 0 && (
                 <ul className="mt-1 divide-y divide-borde border-t border-borde">
                   {cantados.map(filaDisponible)}

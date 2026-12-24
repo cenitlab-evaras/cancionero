@@ -121,10 +121,11 @@ async function main() {
   // El catálogo pasó de 11 a 12 el 2026-11-18 (`20261118000000_momento_salida.sql`
   // agregó «Salida»). El número se actualiza, no se borra la comprobación: lo
   // que protege es que el miembro vea el catálogo global completo.
+  // 2026-12-24: 12 de toda misa + 5 propios de Matrimonio y Bautizo = 17.
   const { data: momentosMusico } = await musico.from('momentos_liturgicos').select('id')
   comprobar(
-    'musico@ ve los 12 momentos (catálogo global, clase D)',
-    momentosMusico?.length === 12,
+    'musico@ ve los 17 momentos (catálogo global, clase D)',
+    momentosMusico?.length === 17,
     `${momentosMusico?.length ?? 0} momentos`
   )
 
@@ -2615,6 +2616,56 @@ async function main() {
     } else {
       console.log('  ! sin SUPABASE_SECRET_KEY: ajeno@ quedó en el coro de prueba')
     }
+  }
+
+  // --- 2026-12-24 · Celebraciones (Matrimonio, Bautizo) -------------------------
+  {
+    const { data: celebs } = await musico.from('celebraciones').select('codigo')
+    comprobar('musico@ lee el catálogo de celebraciones', (celebs?.length ?? 0) >= 2, `${celebs?.length ?? 0} celebraciones`)
+    const { error: errCatalogo } = await director.from('celebraciones').insert({ codigo: 'funeral', nombre: 'Funeral', orden: 99 })
+    comprobar('director@ no edita el catálogo de celebraciones', !!errCatalogo, errCatalogo ? 'rechazado' : 'SE ESCRIBIÓ')
+
+    const { data: cantoC } = await musico.from('cantos').select('id, coro_id').neq('estado', 'archivado').limit(1).single()
+    const cantoId = cantoC!.id as string
+    const coroC = cantoC!.coro_id as string
+
+    const { error: errMarcaMus } = await musico.from('canto_celebracion').insert({ canto_id: cantoId, celebracion: 'matrimonio', coro_id: coroC })
+    comprobar('musico@ no marca un canto directo (solo sugiere)', !!errMarcaMus, errMarcaMus ? 'rechazado' : 'SE ESCRIBIÓ')
+
+    const { error: errSug } = await musico.from('sugerencia_celebracion').insert({ canto_id: cantoId, celebracion: 'matrimonio', coro_id: coroC })
+    comprobar('musico@ sugiere un canto para matrimonio', !errSug, errSug?.message ?? 'sugerido')
+
+    const idMusicoC = (await musico.auth.getUser()).data.user!.id
+    const { error: errSugAjena } = await musico
+      .from('sugerencia_celebracion')
+      .insert({ canto_id: cantoId, celebracion: 'bautizo', coro_id: coroC, perfil_id: (await director.auth.getUser()).data.user!.id })
+    comprobar('musico@ no sugiere a nombre de otro', !!errSugAjena, errSugAjena ? 'rechazado' : 'SE ESCRIBIÓ')
+
+    const { data: sugAjeno } = await ajeno.from('sugerencia_celebracion').select('id')
+    const { data: sugDir } = await director.from('sugerencia_celebracion').select('id').eq('perfil_id', idMusicoC)
+    comprobar(
+      'el director ve la sugerencia de su coro; ajeno@ no',
+      (sugDir?.length ?? 0) === 1 && (sugAjeno?.length ?? 0) === 0,
+      `director ${sugDir?.length ?? 0}, ajeno ${sugAjeno?.length ?? 0}`
+    )
+
+    const { error: errAprobarMus } = await musico.rpc('aprobar_celebracion', { p_canto: cantoId, p_celebracion: 'matrimonio' })
+    comprobar('musico@ no aprueba', !!errAprobarMus, errAprobarMus ? 'rechazado' : 'APROBÓ')
+
+    const { error: errAprobar } = await director.rpc('aprobar_celebracion', { p_canto: cantoId, p_celebracion: 'matrimonio' })
+    const { data: marca } = await musico.from('canto_celebracion').select('canto_id').eq('canto_id', cantoId).eq('celebracion', 'matrimonio')
+    const { data: quedan } = await director.from('sugerencia_celebracion').select('id').eq('canto_id', cantoId).eq('celebracion', 'matrimonio')
+    comprobar(
+      'director@ aprueba: el canto queda marcado y la sugerencia se limpia',
+      !errAprobar && (marca?.length ?? 0) === 1 && (quedan?.length ?? 0) === 0,
+      errAprobar?.message ?? `marca ${marca?.length ?? 0}, sugerencias ${quedan?.length ?? 0}`
+    )
+
+    const { data: marcaAjeno } = await ajeno.from('canto_celebracion').select('canto_id').eq('canto_id', cantoId)
+    comprobar('ajeno@ no ve las marcas de otro coro', (marcaAjeno?.length ?? 0) === 0, `${marcaAjeno?.length ?? 0} filas`)
+
+    const { data: quitada } = await director.from('canto_celebracion').delete().eq('canto_id', cantoId).eq('celebracion', 'matrimonio').select('canto_id')
+    comprobar('director@ quita la marca', (quitada?.length ?? 0) === 1, `${quitada?.length ?? 0} filas`)
   }
 
   const fallidos = resultados.filter((r) => !r.ok)

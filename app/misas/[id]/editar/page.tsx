@@ -8,6 +8,8 @@ import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import Armador from './armador'
 import { catalogosParaEditar } from '@/lib/datos/repertorio'
+import { momentosDeMisa, ofrecerEnMomentosPropios } from '@/lib/motores/celebraciones'
+import { celebracionesDelCoro } from '@/lib/datos/celebraciones'
 import { hoyISO } from '@/lib/datos/historial'
 import { tituloDe } from '@/lib/marca'
 
@@ -70,11 +72,28 @@ export default async function EditarMisaPage({
 
   // El mapa de segmentos en orden litúrgico: la pantalla muestra cómo se va
   // llenando cada uno y cuáles siguen vacíos (2026-11-18).
-  const { momentos } = await catalogosParaEditar()
-
-  const disponibles = await cantosDisponibles(
-    misa.coroId,
-    misa.cantos.map((c) => c.cantoId)
+  // 2026-12-24 · Una misa de celebración suma sus momentos propios; una de
+  // siempre no los ve (ni sus cantos en el armador).
+  const [{ momentos: todos }, todosDisponibles, celebraciones] = await Promise.all([
+    catalogosParaEditar(),
+    cantosDisponibles(
+      misa.coroId,
+      misa.cantos.map((c) => c.cantoId)
+    ),
+    misa.tipoCelebracion ? celebracionesDelCoro(misa.coroId) : Promise.resolve(null),
+  ])
+  const momentos = momentosDeMisa(todos, misa.tipoCelebracion)
+  const permitidos = new Set(momentos.map((m) => m.id))
+  const celebracion = celebraciones?.catalogo.find((c) => c.codigo === misa.tipoCelebracion)
+  const paraCelebracion = celebracion
+    ? { nombre: celebracion.nombre, marcados: celebraciones!.marcas.filter((m) => m.celebracion === celebracion.codigo).map((m) => m.cantoId) }
+    : null
+  // Los momentos propios casi nunca están en la ficha de un canto: ahí se
+  // ofrecen los marcados para la celebración.
+  const disponibles = ofrecerEnMomentosPropios(
+    todosDisponibles.filter((c) => permitidos.has(c.momentoId)),
+    momentos.filter((m) => m.celebracion !== null),
+    new Set(paraCelebracion?.marcados ?? [])
   )
 
   return (
@@ -103,6 +122,7 @@ export default async function EditarMisaPage({
           momentos={momentos.map((m) => ({ nombre: m.nombre, orden: m.orden }))}
           celebracion={misa.celebracion}
           lugar={misa.lugar}
+          paraCelebracion={paraCelebracion}
         />
       </main>
     </>

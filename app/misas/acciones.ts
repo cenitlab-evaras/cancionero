@@ -42,6 +42,8 @@ const Crear = z.object({
   nombre: z.string().trim().min(1, 'Ponle un nombre a la misa.'),
   // Vacío es válido: una misa sin fecha es legítima (PRD §18-6).
   fecha: z.string().trim().optional(),
+  // 2026-12-24 · Matrimonio o Bautizo; vacío = misa de siempre.
+  tipo: z.enum(['', 'matrimonio', 'bautizo']).optional(),
 })
 
 export async function crearMisa(raw: unknown): Promise<Resultado> {
@@ -60,6 +62,7 @@ export async function crearMisa(raw: unknown): Promise<Resultado> {
       coro_id: ctx.coroId,
       nombre: datos.data.nombre,
       fecha: datos.data.fecha || null,
+      tipo_celebracion: datos.data.tipo || null,
     })
     .select('id')
     .single()
@@ -100,10 +103,14 @@ export async function agregarCanto(raw: unknown): Promise<Resultado> {
 
   const { data: momento } = await supabase
     .from('momentos_liturgicos')
-    .select('orden')
+    .select('orden, celebracion')
     .eq('id', datos.data.momentoId)
     .maybeSingle()
   if (!momento) return { ok: false, error: 'Ese momento litúrgico no existe.' }
+  // Un momento propio (Entrada de los novios…) solo va en su celebración.
+  if (momento.celebracion && momento.celebracion !== misa.tipoCelebracion) {
+    return { ok: false, error: 'Ese momento es de otra celebración.' }
+  }
 
   const posicion = ordenDeInsercion(
     misa.cantos.map((c) => ({ orden: c.orden, momentoOrden: c.momentoOrden })),

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { puede } from '@/lib/permisos'
 import type { SesionCantoral } from '@/lib/sesion'
 import { catalogoDelCoro } from '@/lib/datos/repertorio'
+import { catalogoDeCelebraciones } from '@/lib/datos/celebraciones'
 import { cantosConPartitura } from '@/lib/datos/partitura'
 import { claveDeTitulo, filtrarCatalogo, repetidas } from '@/lib/motores/catalogo'
 import { esEstadoValido } from '@/lib/motores/estado-canto'
@@ -17,6 +18,7 @@ import Filtros from '@/app/canciones/filtros'
 export type ParametrosDeVista = {
   q?: string
   momento?: string
+  celebracion?: string
   estado?: string
   partitura?: string
   repetidas?: string
@@ -56,13 +58,18 @@ export default async function VistaTodas({
 
   const sp = parametros
   const partituras = puede(sesion.sujeto, 'ensayar_canto') ? await cantosConPartitura() : new Map()
-  const { canciones, momentos } = await catalogoDelCoro(coro.id, partituras)
+  const [{ canciones, momentos }, celebraciones] = await Promise.all([
+    catalogoDelCoro(coro.id, partituras),
+    // Aditivo: si el catálogo de celebraciones falla, el filtro no sale.
+    catalogoDeCelebraciones().catch(() => []),
+  ])
   const veces = repetidas(canciones)
   const nombreMomento = new Map(momentos.map((m) => [m.codigo, m.nombre]))
 
   const valores = {
     q: sp.q ?? '',
     momento: sp.momento && nombreMomento.has(sp.momento) ? sp.momento : '',
+    celebracion: sp.celebracion && celebraciones.some((c) => c.codigo === sp.celebracion) ? sp.celebracion : '',
     estado: esEstadoValido(sp.estado) && sp.estado !== 'archivado' ? sp.estado : '',
     partitura: sp.partitura === 'con' || sp.partitura === 'sin' ? sp.partitura : '',
     repetidas: sp.repetidas === '1',
@@ -73,6 +80,7 @@ export default async function VistaTodas({
     {
       texto: valores.q,
       momento: valores.momento || undefined,
+      celebracion: valores.celebracion || undefined,
       estado: valores.estado ? (valores.estado as 'listo' | 'en_ensayo') : undefined,
       partitura: (valores.partitura || undefined) as 'con' | 'sin' | undefined,
       soloRepetidas: valores.repetidas,
@@ -84,6 +92,7 @@ export default async function VistaTodas({
   // Cuántos filtros están puestos: el número que se ve en «Filtros» plegado.
   const filtrosActivos = [
     valores.momento,
+    valores.celebracion,
     valores.estado,
     valores.partitura,
     valores.repetidas,
@@ -105,6 +114,7 @@ export default async function VistaTodas({
     const p = new URLSearchParams({ vista: 'todas' })
     if (valores.q.trim()) p.set('q', valores.q.trim())
     if (valores.momento) p.set('momento', valores.momento)
+    if (valores.celebracion) p.set('celebracion', valores.celebracion)
     if (valores.estado) p.set('estado', valores.estado)
     if (valores.partitura) p.set('partitura', valores.partitura)
     if (valores.repetidas) p.set('repetidas', '1')
@@ -142,7 +152,7 @@ export default async function VistaTodas({
           <IconoDesplegar className="ml-auto shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
         <div className="border-t border-borde p-3">
-          <Filtros valores={valores} momentos={momentos} />
+          <Filtros valores={valores} momentos={momentos} celebraciones={celebraciones} />
         </div>
       </details>
 

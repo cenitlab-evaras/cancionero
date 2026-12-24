@@ -18,6 +18,8 @@ import { IconoListo } from '@/app/componentes/iconos'
 export type ValoresDeFiltro = {
   q: string
   momento: string
+  /** 2026-12-24 · Matrimonio, Bautizo: los cantos marcados por el director. */
+  celebracion: string
   estado: string
   partitura: string
   repetidas: boolean
@@ -30,9 +32,11 @@ const SELECT =
 export default function Filtros({
   valores,
   momentos,
+  celebraciones,
 }: {
   valores: ValoresDeFiltro
   momentos: { codigo: string; nombre: string }[]
+  celebraciones: { codigo: string; nombre: string }[]
 }) {
   const router = useRouter()
   const [, iniciarTransicion] = useTransition()
@@ -43,6 +47,7 @@ export default function Filtros({
     p.set('vista', 'todas')
     if (v.q.trim()) p.set('q', v.q.trim())
     if (v.momento) p.set('momento', v.momento)
+    if (v.celebracion) p.set('celebracion', v.celebracion)
     if (v.estado) p.set('estado', v.estado)
     if (v.partitura) p.set('partitura', v.partitura)
     if (v.repetidas) p.set('repetidas', '1')
@@ -67,6 +72,21 @@ export default function Filtros({
             </option>
           ))}
         </select>
+        {celebraciones.length > 0 && (
+          <select
+            aria-label="Celebración"
+            value={valores.celebracion}
+            onChange={(e) => ir({ celebracion: e.target.value })}
+            className={SELECT}
+          >
+            <option value="">Toda celebración</option>
+            {celebraciones.map((c) => (
+              <option key={c.codigo} value={c.codigo}>
+                {c.nombre}
+              </option>
+            ))}
+          </select>
+        )}
         <select
           aria-label="Estado"
           value={valores.estado}

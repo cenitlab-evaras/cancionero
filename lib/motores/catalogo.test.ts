@@ -14,6 +14,7 @@ const cancion = (c: Partial<CancionDeCatalogo> & { id: string; titulo: string })
   fuentePagina: null,
   estado: 'listo',
   momentos: [],
+  celebraciones: [],
   conPartitura: false,
   conSolistas: false,
   ...c,
@@ -74,6 +75,17 @@ describe('filtrarCatalogo', () => {
 
   test('solo las repetidas', () => {
     expect(filtrarCatalogo(todas, { soloRepetidas: true }, r).map((c) => c.id)).toEqual(['1', '2'])
+  })
+
+  test('por celebración: solo las marcadas para matrimonio o bautizo', () => {
+    const marcadas = [
+      ...todas.slice(0, 2),
+      cancion({ id: '3', titulo: 'Escojo la vida', celebraciones: ['matrimonio'] }),
+      cancion({ id: '4', titulo: 'Agua viva', celebraciones: ['bautizo', 'matrimonio'] }),
+    ]
+    const rr = repetidas(marcadas)
+    expect(filtrarCatalogo(marcadas, { celebracion: 'matrimonio' }, rr).map((c) => c.id)).toEqual(['3', '4'])
+    expect(filtrarCatalogo(marcadas, { celebracion: 'bautizo' }, rr).map((c) => c.id)).toEqual(['4'])
   })
 
   test('los filtros se combinan', () => {

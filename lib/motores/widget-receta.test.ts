@@ -34,6 +34,14 @@ describe('validarReceta', () => {
     expect(validarReceta('hola').ok).toBe(false)
     expect(validarReceta(null).ok).toBe(false)
   })
+  it('celebración: necesita cuál, y solo con escena', () => {
+    const cel = { nombre: 'Para matrimonio', fuente: 'celebracion', filtro: { celebracion: 'matrimonio' }, forma: 'escena' }
+    expect(validarReceta(cel).ok).toBe(true)
+    expect(validarReceta({ ...cel, filtro: {} }).ok).toBe(false)
+    expect(validarReceta({ ...cel, forma: 'lista' }).ok).toBe(false)
+    expect(validarReceta({ ...cel, filtro: { celebracion: 'funeral' } }).ok).toBe(false)
+    expect(validarReceta({ ...base, filtro: { celebracion: 'matrimonio' } }).ok).toBe(false)
+  })
   it('arma las chips', () => {
     const r = validarReceta(base)
     if (!r.ok) throw new Error()
@@ -68,6 +76,13 @@ const datos: Fuentes = {
     { id: 'm4', nombre: 'Año nuevo', fecha: '2027-01-01', anotado: false },
     { id: 'm1', nombre: 'Navidad', fecha: '2026-12-25', anotado: true },
     { id: 'm3', nombre: 'Sin fecha', fecha: null, anotado: false },
+  ],
+  celebracion: [
+    { cantoId: 'c1', titulo: 'Ave María', celebracion: 'matrimonio', momentos: [{ nombre: 'Comunión', orden: 100 }] },
+    { cantoId: 'c2', titulo: 'Marcha nupcial', celebracion: 'matrimonio', momentos: [{ nombre: 'Entrada de los novios', orden: 5 }, { nombre: 'Salida de los novios', orden: 125 }] },
+    { cantoId: 'c3', titulo: 'Agua viva', celebracion: 'bautizo', momentos: [{ nombre: 'Rito del agua', orden: 45 }] },
+    { cantoId: 'c4', titulo: 'Amor es paciente', celebracion: 'matrimonio', momentos: [] },
+    { cantoId: 'c5', titulo: 'Alma misionera', celebracion: 'matrimonio', momentos: [{ nombre: 'Comunión', orden: 100 }] },
   ],
 }
 
@@ -110,6 +125,24 @@ describe('pintarWidget', () => {
   it('inscripciones: solo las por delante con fecha, en orden', () => {
     const p = pintarWidget({ nombre: 'x', fuente: 'inscripciones', filtro: {}, forma: 'inscripcion' }, datos, '2026-12-24')
     expect(p.forma === 'inscripcion' && p.misas.map((m) => [m.id, m.anotado])).toEqual([['m1', true], ['m4', false]])
+  })
+  it('escena: los cantos de la celebración agrupados por momento, en orden litúrgico', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'celebracion', filtro: { celebracion: 'matrimonio' }, forma: 'escena' }, datos, '2026-12-24')
+    expect(p.forma === 'escena' && p.grupos.map((g) => [g.momento, g.filas.map((f) => f.texto)])).toEqual([
+      ['Entrada de los novios', ['Marcha nupcial']],
+      ['Comunión', ['Alma misionera', 'Ave María']],
+      ['Salida de los novios', ['Marcha nupcial']],
+      ['Sin momento', ['Amor es paciente']],
+    ])
+    expect(p.forma === 'escena' && p.grupos[0].filas[0].href).toBe('/repertorio/c2')
+  })
+  it('escena: el tope es por momento', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'celebracion', filtro: { celebracion: 'matrimonio', tope: 1 }, forma: 'escena' }, datos, '2026-12-24')
+    expect(p.forma === 'escena' && p.grupos.find((g) => g.momento === 'Comunión')!.filas.map((f) => f.texto)).toEqual(['Alma misionera'])
+  })
+  it('escena sin cantos marcados: vacía', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'celebracion', filtro: { celebracion: 'bautizo' }, forma: 'escena' }, { ...datos, celebracion: [] }, '2026-12-24')
+    expect(p).toEqual({ forma: 'escena', celebracion: 'bautizo', grupos: [] })
   })
   it('pasadas, la más reciente primero', () => {
     const p = pintarWidget({ nombre: 'x', fuente: 'misas', filtro: { cuando: 'pasadas' }, forma: 'lista' }, datos, '2026-12-24')

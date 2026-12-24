@@ -10,6 +10,7 @@ const CAMPO =
 export default function FormularioMisa() {
   const [nombre, setNombre] = useState('')
   const [fecha, setFecha] = useState('')
+  const [tipo, setTipo] = useState<'' | 'matrimonio' | 'bautizo'>('')
   const [error, setError] = useState<string | null>(null)
   const [pendiente, empezar] = useTransition()
 
@@ -18,7 +19,7 @@ export default function FormularioMisa() {
     setError(null)
     empezar(async () => {
       // La acción redirige sola cuando sale bien; si vuelve, es que falló.
-      const r = await crearMisa({ nombre, fecha })
+      const r = await crearMisa({ nombre, fecha, tipo })
       if (r && !r.ok) setError(r.error)
     })
   }
@@ -35,6 +36,38 @@ export default function FormularioMisa() {
           className={CAMPO}
         />
       </label>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="text-sm text-texto-tenue">Tipo</legend>
+        <div className="mt-1.5 grid grid-cols-3 gap-2">
+          {(
+            [
+              ['', 'Misa'],
+              ['matrimonio', 'Matrimonio'],
+              ['bautizo', 'Bautizo'],
+            ] as const
+          ).map(([valor, texto]) => (
+            <button
+              key={valor || 'misa'}
+              type="button"
+              aria-pressed={tipo === valor}
+              onClick={() => setTipo(valor)}
+              className={`tactil min-h-11 rounded-lg border text-[15px] font-bold transition-colors ${
+                tipo === valor ? 'border-acento bg-acento/15 text-texto' : 'border-borde-fuerte text-texto-tenue'
+              }`}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+        {tipo && (
+          <span className="text-sm text-texto-tenue">
+            {tipo === 'matrimonio'
+              ? 'Suma Entrada, Firma y Salida de los novios, y sugiere primero los cantos para matrimonio.'
+              : 'Suma el Rito del agua y la Entrega de la luz, y sugiere primero los cantos para bautizo.'}
+          </span>
+        )}
+      </fieldset>
 
       <label className="flex flex-col gap-1.5">
         <span className="text-sm text-texto-tenue">Fecha</span>

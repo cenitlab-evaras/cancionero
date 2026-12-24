@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
+import { celebracionesDelCanto } from '@/lib/datos/celebraciones'
+import ChipsCelebracion from '@/app/celebraciones/chips-canto'
 import { puede } from '@/lib/permisos'
 import { obtenerCanto, obtenerTransposicion, preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { historialDelCanto, hoyISO } from '@/lib/datos/historial'
@@ -94,7 +96,7 @@ export default async function CantoPage({
   // la presentación; lo que se ofrece lo decide el rol y `puede()`.
   const gestion = sesion.sujeto.rolLocal === 'director' || sesion.sujeto.rol === 'admin'
 
-  const [canto, transposicion, perfil, historial, mias, misas, versiones, partitura] = await Promise.all([
+  const [canto, transposicion, perfil, historial, mias, misas, versiones, partitura, celebraciones] = await Promise.all([
     obtenerCanto(cantoId),
     obtenerTransposicion(cantoId),
     // H11 y 2026-10-17 · Acordes sí/no y tamaño de letra son de la PERSONA, no
@@ -110,6 +112,10 @@ export default async function CantoPage({
     gestion && puedeVerVersiones ? contarVersiones(cantoId) : Promise.resolve(0),
     // H23 · la pestaña «Ensayar» existe solo si hay partitura que ver.
     puede(sesion.sujeto, 'ensayar_canto') ? partituraPublicada(cantoId) : Promise.resolve(null),
+    // 2026-12-24 · Matrimonio, Bautizo: aditivo, si falla no tumba la lectura.
+    puede(sesion.sujeto, 'sugerir_celebracion')
+      ? celebracionesDelCanto(cantoId, sesion.usuarioId).catch(() => null)
+      : Promise.resolve(null),
   ])
 
   // Proponer para una misa que ya pasó no tiene sentido; la lista sin fecha sí,
@@ -495,6 +501,15 @@ export default async function CantoPage({
                   </EnlaceIcono>
                 )}
               </div>
+              {celebraciones && (
+                <ChipsCelebracion
+                  cantoId={canto.id}
+                  catalogo={celebraciones.catalogo}
+                  marcadas={celebraciones.marcadas}
+                  sugeridas={celebraciones.sugeridas}
+                  puedeMarcar={puede(sesion.sujeto, 'marcar_celebracion')}
+                />
+              )}
               {/* Sin avatar en la lectura: el comentario se pide desde acá. */}
               <FilaEnviarComentario />
             </>

@@ -15,6 +15,7 @@ export type Pintado =
   | { forma: 'playlist'; misa: { id: string; nombre: string; fecha: string | null } | null; filas: { id: string; href: string; texto: string; detalle: string }[] }
   | { forma: 'inscripcion'; misas: { id: string; nombre: string; fecha: string; anotado: boolean }[] }
   | { forma: 'lecturas'; partes: { nombre: string; referencia: string; texto: string }[]; fuente: string | null }
+  | { forma: 'escena'; celebracion: string; grupos: { momento: string; filas: { id: string; href: string; texto: string }[] }[] }
   | { forma: 'lista' | 'ranking' | 'agenda'; filas: { id: string; href: string; texto: string; detalle: string | null }[] }
 
 export type Fuentes = {
@@ -32,7 +33,12 @@ export type Fuentes = {
   } | null
   /** Próximas misas (desde hoy) y si quien mira ya está anotado. */
   inscripciones: { id: string; nombre: string; fecha: string | null; anotado: boolean }[]
+  /** Los cantos marcados (aprobados por el director) para cada celebración, con sus momentos. */
+  celebracion: { cantoId: string; titulo: string; celebracion: string; momentos: { nombre: string; orden: number }[] }[]
 }
+
+/** El grupo de los cantos marcados que todavía no tienen momento: va al final. */
+const SIN_MOMENTO = 'Sin momento'
 
 const TOPE_POR_DEFECTO = 5
 
@@ -96,6 +102,32 @@ export function pintarWidget(r: Receta, datos: Fuentes, hoy: string): Pintado {
         .filter((m): m is typeof m & { fecha: string } => m.fecha !== null && m.fecha >= hoy)
         .sort((a, b) => a.fecha.localeCompare(b.fecha))
         .slice(0, r.filtro.tope ?? 3),
+    }
+  }
+
+  if (r.fuente === 'celebracion') {
+    const cual = r.filtro.celebracion ?? ''
+    // Un canto sale en cada momento suyo: la escena es para elegir por momento.
+    const porMomento = new Map<string, { orden: number; filas: { id: string; href: string; texto: string }[] }>()
+    for (const c of datos.celebracion) {
+      if (c.celebracion !== cual) continue
+      const fila = { id: c.cantoId, href: `/repertorio/${c.cantoId}`, texto: c.titulo }
+      const momentos = c.momentos.length > 0 ? c.momentos : [{ nombre: SIN_MOMENTO, orden: Number.POSITIVE_INFINITY }]
+      for (const m of momentos) {
+        const g = porMomento.get(m.nombre) ?? { orden: m.orden, filas: [] }
+        g.filas.push(fila)
+        porMomento.set(m.nombre, g)
+      }
+    }
+    return {
+      forma: 'escena',
+      celebracion: cual,
+      grupos: [...porMomento.entries()]
+        .sort((a, b) => a[1].orden - b[1].orden)
+        .map(([momento, g]) => ({
+          momento,
+          filas: g.filas.sort((a, b) => a.texto.localeCompare(b.texto, 'es')).slice(0, r.filtro.tope ?? Infinity),
+        })),
     }
   }
 

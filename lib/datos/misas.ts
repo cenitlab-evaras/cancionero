@@ -61,6 +61,8 @@ export type MisaCompleta = {
   celebracion: string | null
   /** Texto libre: dónde es la misa. */
   lugar: string | null
+  /** 2026-12-24 · Matrimonio, Bautizo… o nulo para la misa de siempre. */
+  tipoCelebracion: string | null
   coroId: string
   cantos: CantoDeMisa[]
 }
@@ -159,7 +161,7 @@ export async function obtenerMisa(misaId: string): Promise<MisaCompleta | null> 
   const { data, error } = await supabase
     .from('misas')
     .select(
-      'id, nombre, fecha, celebracion, lugar, coro_id, misa_cantos(id, canto_id, momento_id, orden, transposicion, momentos_liturgicos(nombre, orden), cantos(titulo, tonalidad_original, fuente_numero, autores(nombre)))'
+      'id, nombre, fecha, celebracion, lugar, tipo_celebracion, coro_id, misa_cantos(id, canto_id, momento_id, orden, transposicion, momentos_liturgicos(nombre, orden), cantos(titulo, tonalidad_original, fuente_numero, autores(nombre)))'
     )
     .eq('id', misaId)
     .maybeSingle()
@@ -177,6 +179,7 @@ export async function obtenerMisa(misaId: string): Promise<MisaCompleta | null> 
     // de que PostgREST las mande (una misa vieja no las tiene).
     celebracion: data.celebracion ?? null,
     lugar: data.lugar ?? null,
+    tipoCelebracion: (data as { tipo_celebracion?: string | null }).tipo_celebracion ?? null,
     coroId: data.coro_id,
     cantos: filas
       .map((f) => ({

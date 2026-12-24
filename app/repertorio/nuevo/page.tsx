@@ -55,7 +55,10 @@ export default async function NuevoCantoPage() {
         </div>
 
         <FormularioCanto
-          momentos={momentos}
+          momentos={momentos.map((m) => ({
+            ...m,
+            nombre: m.celebracion ? `${m.nombre} (${m.celebracion === 'matrimonio' ? 'Matrimonio' : m.celebracion === 'bautizo' ? 'Bautizo' : m.celebracion})` : m.nombre,
+          }))}
           autoresConocidos={autores}
           inicial={{
             titulo: '',

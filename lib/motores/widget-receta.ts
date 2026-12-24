@@ -8,8 +8,10 @@ import { z } from 'zod'
  * no calza no se guarda. Puro: sin red, sin Supabase, sin reloj.
  */
 
-export const FUENTES = ['cantos', 'misas', 'favoritas', 'lecturas', 'proxima_misa', 'inscripciones'] as const
-export const FORMAS = ['lista', 'ranking', 'agenda', 'numero', 'lecturas', 'playlist', 'inscripcion'] as const
+export const FUENTES = ['cantos', 'misas', 'favoritas', 'lecturas', 'proxima_misa', 'inscripciones', 'celebracion'] as const
+export const FORMAS = ['lista', 'ranking', 'agenda', 'numero', 'lecturas', 'playlist', 'inscripcion', 'escena'] as const
+/** Las celebraciones del catálogo (migración 20261224020000). */
+export const CELEBRACIONES = ['matrimonio', 'bautizo'] as const
 export type Fuente = (typeof FUENTES)[number]
 export type Forma = (typeof FORMAS)[number]
 
@@ -24,6 +26,8 @@ export const FORMAS_DE: Record<Fuente, readonly Forma[]> = {
   proxima_misa: ['playlist'],
   /** Las próximas misas con «Me anoto». */
   inscripciones: ['inscripcion'],
+  /** Los cantos marcados para matrimonio o bautizo, agrupados por momento. */
+  celebracion: ['escena'],
 }
 
 export const RecetaEsquema = z
@@ -38,6 +42,8 @@ export const RecetaEsquema = z
         orden: z.enum(['mas_cantados', 'menos_cantados', 'olvidados']).optional(),
         /** misas: próximas o ya celebradas. */
         cuando: z.enum(['proximas', 'pasadas']).optional(),
+        /** celebracion: cuál (obligatorio para esa fuente). */
+        celebracion: z.enum(CELEBRACIONES).optional(),
         tope: z.number().int().min(1).max(10).optional(),
       })
       .strict()
@@ -58,6 +64,9 @@ export const RecetaEsquema = z
     }
     if (r.fuente !== 'misas' && f.cuando) {
       ctx.addIssue({ code: 'custom', message: 'Ese filtro solo aplica a misas.' })
+    }
+    if ((r.fuente === 'celebracion') !== !!f.celebracion) {
+      ctx.addIssue({ code: 'custom', message: 'La celebración va solo, y siempre, con su fuente.' })
     }
   })
 
@@ -82,6 +91,7 @@ export function chipsDeReceta(r: Receta): { etiqueta: string; valor: string }[] 
   if (r.filtro.momento) chips.push({ etiqueta: 'momento', valor: r.filtro.momento })
   if (r.filtro.orden) chips.push({ etiqueta: 'orden', valor: r.filtro.orden.replace('_', ' ') })
   if (r.filtro.cuando) chips.push({ etiqueta: 'cuándo', valor: r.filtro.cuando })
+  if (r.filtro.celebracion) chips.push({ etiqueta: 'para', valor: r.filtro.celebracion })
   if (r.filtro.tope) chips.push({ etiqueta: 'top', valor: String(r.filtro.tope) })
   chips.push({ etiqueta: 'forma', valor: r.forma })
   return chips
@@ -92,12 +102,13 @@ export function instruccionesParaModelo(momentos: string[]): string {
   return [
     'Convierte el pedido de un integrante de un coro católico en una receta JSON para un widget.',
     'Responde SOLO un objeto JSON con esta forma:',
-    '{"nombre": string (2 a 3 palabras, máximo 24 letras, en español, sin números ni «Top»; ej. "Más cantadas", "Lecturas de hoy", "Próximas misas"), "fuente": "cantos"|"misas"|"favoritas"|"lecturas"|"proxima_misa"|"inscripciones",',
+    '{"nombre": string (2 a 3 palabras, máximo 24 letras, en español, sin números ni «Top»; ej. "Más cantadas", "Lecturas de hoy", "Próximas misas"), "fuente": "cantos"|"misas"|"favoritas"|"lecturas"|"proxima_misa"|"inscripciones"|"celebracion",',
     ' "filtro": {"momento"?: string, "orden"?: "mas_cantados"|"menos_cantados"|"olvidados",',
-    '  "cuando"?: "proximas"|"pasadas", "tope"?: entero 1-10},',
-    ' "forma": "lista"|"ranking"|"agenda"|"numero"|"lecturas"|"playlist"|"inscripcion"}',
+    '  "cuando"?: "proximas"|"pasadas", "celebracion"?: "matrimonio"|"bautizo", "tope"?: entero 1-10},',
+    ' "forma": "lista"|"ranking"|"agenda"|"numero"|"lecturas"|"playlist"|"inscripcion"|"escena"}',
     'Formas válidas: cantos → ranking|lista|numero; misas → agenda|lista|numero; favoritas → lista|numero; lecturas → lecturas (las lecturas de la misa de hoy, sin filtro);',
-    ' proxima_misa → playlist (los cantos de la próxima misa en orden, sin filtro); inscripciones → inscripcion (anotarse a las próximas misas; tope opcional).',
+    ' proxima_misa → playlist (los cantos de la próxima misa en orden, sin filtro); inscripciones → inscripcion (anotarse a las próximas misas; tope opcional);',
+    ' celebracion → escena (los cantos para un matrimonio o un bautizo, agrupados por momento; "celebracion" obligatorio; tope opcional, por momento).',
     '"momento" y "orden" solo con cantos; "cuando" solo con misas.',
     `Momentos posibles (código): ${momentos.join(', ') || 'ninguno'}.`,
     'Si el pedido no se puede hacer con esto, responde {"error": "<explicación breve en español, tuteando>"}.',

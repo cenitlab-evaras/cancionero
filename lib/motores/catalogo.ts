@@ -23,6 +23,8 @@ export type CancionDeCatalogo = {
   estado: EstadoCanto
   /** Los códigos de sus momentos litúrgicos. */
   momentos: string[]
+  /** 2026-12-24 · Los códigos de sus celebraciones aprobadas (matrimonio, bautizo). */
+  celebraciones: string[]
   conPartitura: boolean
   /** Su partitura tiene estrofas de solista (2026-10-17). */
   conSolistas: boolean
@@ -31,6 +33,7 @@ export type CancionDeCatalogo = {
 export type FiltrosDeCatalogo = {
   texto?: string
   momento?: string
+  celebracion?: string
   estado?: EstadoCanto
   partitura?: 'con' | 'sin'
   soloRepetidas?: boolean
@@ -69,6 +72,7 @@ export function filtrarCatalogo(
     (c) =>
       coincideBusqueda({ titulo: c.titulo, autor: c.autor, numero: c.fuenteNumero }, f.texto ?? '') &&
       (!f.momento || c.momentos.includes(f.momento)) &&
+      (!f.celebracion || c.celebraciones.includes(f.celebracion)) &&
       (!f.estado || c.estado === f.estado) &&
       (!f.partitura || c.conPartitura === (f.partitura === 'con')) &&
       (!f.soloRepetidas || veces.has(c.id)) &&

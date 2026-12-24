@@ -91,6 +91,9 @@ export const CAPACIDADES = [
   // compartirlo con todo el coro, del director.
   'armar_widget',
   'compartir_widget',
+  // 2026-12-24 · celebraciones: cualquiera sugiere; el director marca y aprueba.
+  'sugerir_celebracion',
+  'marcar_celebracion',
 ] as const
 export type Capacidad = (typeof CAPACIDADES)[number]
 
@@ -165,6 +168,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     cargar_canto: true,
     armar_widget: 'solo_vinculado',
     compartir_widget: 'solo_director',
+    sugerir_celebracion: 'solo_vinculado',
+    marcar_celebracion: 'solo_director',
   },
   usuario: {
     ver_coro: 'solo_vinculado',
@@ -231,6 +236,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     cargar_canto: false,
     armar_widget: 'solo_vinculado',
     compartir_widget: 'solo_director',
+    sugerir_celebracion: 'solo_vinculado',
+    marcar_celebracion: 'solo_director',
   },
   externo: {
     ver_coro: false,
@@ -273,6 +280,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     cargar_canto: false,
     armar_widget: false,
     compartir_widget: false,
+    sugerir_celebracion: false,
+    marcar_celebracion: false,
   },
 }
 

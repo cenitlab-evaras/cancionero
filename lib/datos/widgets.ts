@@ -80,7 +80,7 @@ export async function fuentesParaWidgets(
   const pideMisas = pide.has('misas') || pide.has('proxima_misa') || pide.has('inscripciones')
   const listaMisas = pideMisas ? misasDelCoro(coroId) : Promise.resolve([])
 
-  const [cantos, misas, favoritas, lecturas, proximaMisa, inscripciones] = await Promise.all([
+  const [cantos, misas, favoritas, lecturas, proximaMisa, inscripciones, celebracion] = await Promise.all([
     pide.has('cantos')
       ? Promise.all([
           repertorioConHistorial(coroId),
@@ -144,7 +144,29 @@ export async function fuentesParaWidgets(
           }))
         )
       : Promise.resolve([]),
+    pide.has('celebracion') ? cantosDeCelebracion(coroId).catch(() => []) : Promise.resolve([]),
   ])
 
-  return { cantos, misas, favoritas, lecturas, proximaMisa, inscripciones }
+  return { cantos, misas, favoritas, lecturas, proximaMisa, inscripciones, celebracion }
+}
+
+/** Los cantos marcados del coro (no archivados) con sus momentos. */
+async function cantosDeCelebracion(coroId: string): Promise<Fuentes['celebracion']> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('canto_celebracion')
+    .select('canto_id, celebracion, cantos!inner(titulo, estado, canto_momentos(momentos_liturgicos(nombre, orden)))')
+    .eq('coro_id', coroId)
+    .neq('cantos.estado', 'archivado')
+  if (error) throw error
+  return ((data ?? []) as unknown as {
+    canto_id: string
+    celebracion: string
+    cantos: { titulo: string; canto_momentos: { momentos_liturgicos: { nombre: string; orden: number } | null }[] }
+  }[]).map((f) => ({
+    cantoId: f.canto_id,
+    titulo: f.cantos.titulo,
+    celebracion: f.celebracion,
+    momentos: f.cantos.canto_momentos.flatMap((m) => (m.momentos_liturgicos ? [m.momentos_liturgicos] : [])),
+  }))
 }

@@ -83,6 +83,7 @@ export default async function RepertorioPage({
     q?: string
     vista?: string
     momento?: string
+    celebracion?: string
     estado?: string
     partitura?: string
     repetidas?: string

@@ -51,6 +51,34 @@ export default function VistaWidget({ vista }: { vista: Pintado }) {
       </div>
     )
   }
+  if (vista.forma === 'escena') {
+    if (vista.grupos.length === 0) {
+      return (
+        <p className="mt-2 text-[14px] text-texto-tenue">
+          Todavía no hay cantos marcados para {vista.celebracion === 'bautizo' ? 'bautizo' : 'matrimonio'}. Se
+          sugieren desde la lectura de cada canto.
+        </p>
+      )
+    }
+    return (
+      <div className="mt-1">
+        {vista.grupos.map((g) => (
+          <section key={g.momento} className="mt-2 first:mt-1">
+            <h3 className="text-[12px] font-bold tracking-wide text-texto-tenue uppercase">{g.momento}</h3>
+            <ul>
+              {g.filas.map((f) => (
+                <li key={f.id} className="border-b border-borde last:border-b-0">
+                  <Link href={f.href} className="tactil flex items-center py-2 text-[15px]">
+                    <span className="min-w-0 flex-1 truncate text-texto">{f.texto}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    )
+  }
   if (vista.filas.length === 0) return <p className="mt-2 text-[14px] text-texto-tenue">Nada por ahora.</p>
   return (
     <ol className="mt-2">

@@ -49,6 +49,8 @@ type FilaCanto = {
     orden?: number | null
     momentos_liturgicos: { codigo: string; nombre: string; orden: number } | null
   }[]
+  /** 2026-12-24 · Solo lo trae `catalogoDelCoro`. */
+  canto_celebracion?: { celebracion: string }[]
 }
 
 /**
@@ -283,13 +285,13 @@ export async function obtenerCanto(cantoId: string): Promise<CantoCompleto | nul
  * mismo nombre («Gabaráin» y «Cesáreo Gabaráin» serían dos).
  */
 export async function catalogosParaEditar(): Promise<{
-  momentos: { id: string; nombre: string; orden: number }[]
+  momentos: { id: string; nombre: string; orden: number; celebracion: string | null }[]
   autores: string[]
 }> {
   const supabase = await createClient()
 
   const [{ data: momentos, error: e1 }, { data: autores, error: e2 }] = await Promise.all([
-    supabase.from('momentos_liturgicos').select('id, nombre, orden').order('orden'),
+    supabase.from('momentos_liturgicos').select('id, nombre, orden, celebracion').order('orden'),
     supabase.from('autores').select('nombre').order('nombre'),
   ])
 
@@ -481,7 +483,7 @@ export async function catalogoDelCoro(
   const { data, error } = await supabase
     .from('cantos')
     .select(
-      'id, titulo, tonalidad_original, fuente_numero, fuente_pagina, estado, autores(nombre), canto_momentos(momentos_liturgicos(codigo, nombre, orden))'
+      'id, titulo, tonalidad_original, fuente_numero, fuente_pagina, estado, autores(nombre), canto_momentos(momentos_liturgicos(codigo, nombre, orden)), canto_celebracion(celebracion)'
     )
     .eq('coro_id', coroId)
     .neq('estado', 'archivado')
@@ -504,6 +506,7 @@ export async function catalogoDelCoro(
       fuentePagina: fila.fuente_pagina,
       estado: normalizarEstado(fila.estado),
       momentos: suyos.map((m) => m.codigo),
+      celebraciones: (fila.canto_celebracion ?? []).map((c) => c.celebracion),
       conPartitura: conPartitura.has(fila.id),
       conSolistas: conPartitura.get(fila.id)?.solistas ?? false,
     }
