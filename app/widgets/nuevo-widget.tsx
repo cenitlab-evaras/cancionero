@@ -51,9 +51,12 @@ export default function NuevoWidget() {
             })
           }}
         >
-          <label htmlFor="pedido-widget" className="block text-[16px] font-bold text-texto">
-            ¿Qué quieres ver?
-          </label>
+          <div className="flex items-center gap-2">
+            <label htmlFor="pedido-widget" className="min-w-0 flex-1 text-[16px] font-bold text-texto">
+              ¿Qué quieres ver?
+            </label>
+            <Plegar onClick={() => setAbierto(false)} />
+          </div>
           <textarea
             id="pedido-widget"
             value={pedido}
@@ -99,7 +102,10 @@ export default function NuevoWidget() {
         </form>
       ) : (
         <div>
-          <p className="text-[16px] font-bold text-texto">{armado.receta.nombre}</p>
+          <div className="flex items-center gap-2">
+            <p className="min-w-0 flex-1 text-[16px] font-bold text-texto">{armado.receta.nombre}</p>
+            <Plegar onClick={() => setAbierto(false)} />
+          </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {chipsDeReceta(armado.receta).map((c) => (
               <span key={c.etiqueta} className="rounded-full bg-superficie-alta px-2.5 py-0.5 text-[12px] text-texto-tenue">
@@ -157,5 +163,20 @@ function VistaPrevia({ vista }: { vista: Pintado }) {
         </li>
       ))}
     </ol>
+  )
+}
+
+/** Pliega la tarjeta y deja lo escrito: al volver a tocar «+ Widget» sigue ahí. */
+function Plegar({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Plegar"
+      aria-expanded
+      className="tactil -mr-2 grid size-10 shrink-0 place-items-center rounded-full text-texto-tenue"
+    >
+      <span aria-hidden className="rotate-180">▾</span>
+    </button>
   )
 }
