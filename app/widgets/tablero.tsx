@@ -7,6 +7,7 @@ import { pintarWidget, type Pintado } from '@/lib/motores/widget-datos'
 import NuevoWidget from './nuevo-widget'
 import AccionesWidget from './acciones-widget'
 import VistaLecturas from './vista-lecturas'
+import WidgetPlegable from './widget-plegable'
 
 /**
  * «Tus widgets» en Hoy (2026-12-24). Los guardados se pintan sin IA; si algo
@@ -28,22 +29,17 @@ export default async function TableroWidgets({ sesion }: { sesion: SesionCantora
       <div className="mt-2 grid gap-3">
         {datos &&
           widgets.map((w) => (
-            <article key={w.id} className="rounded-[18px] border border-borde bg-superficie p-4">
-              <div className="flex items-start gap-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[16px] leading-tight font-bold text-texto">{w.receta.nombre}</span>
-                  {w.compartido && (
-                    <span className="mt-0.5 block text-[12px] text-texto-tenue">
-                      {w.propio ? 'Compartido con el coro' : 'Del director'}
-                    </span>
-                  )}
-                </span>
-              </div>
+            <WidgetPlegable
+              key={w.id}
+              id={w.id}
+              titulo={w.receta.nombre}
+              detalle={w.compartido ? (w.propio ? 'Compartido con el coro' : 'Del director') : null}
+            >
               <VistaWidget vista={pintarWidget(w.receta, datos, hoy)} />
               {w.propio && (
                 <AccionesWidget id={w.id} compartido={w.compartido} puedeCompartir={puedeCompartir} />
               )}
-            </article>
+            </WidgetPlegable>
           ))}
         <NuevoWidget />
       </div>
