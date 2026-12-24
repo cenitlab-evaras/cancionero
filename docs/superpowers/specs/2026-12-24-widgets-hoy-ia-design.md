@@ -24,16 +24,18 @@ Se actualizan también `CLAUDE.md` (sección «Qué es») y el skill `pdf-a-cant
 ```ts
 type Receta = {
   nombre: string                                   // «Más cantadas en la comunión»
-  fuente: 'cantos' | 'misas' | 'favoritas'         // primera versión
+  fuente: 'cantos' | 'misas' | 'favoritas' | 'lecturas'  // lecturas: las del día (Eucaristía Diaria)
   filtro: {
     momento?: string                               // solo cantos
     orden?: 'mas_cantados' | 'menos_cantados' | 'olvidados'  // solo cantos
     cuando?: 'proximas' | 'pasadas'                // solo misas
     tope?: number                                  // 1–10
   }
-  forma: 'lista' | 'ranking' | 'agenda' | 'numero' // según la fuente
+  forma: 'lista' | 'ranking' | 'agenda' | 'numero' | 'lecturas' // según la fuente
 }
 ```
+
+Las lecturas de hoy se traen con `traerLecturasDeIglesia` (la misma de H30) y se guardan en memoria del proceso por fecha: 6 h si salió bien, 10 min si falló. Cada parte muestra su cita y el texto se abre al tocarla.
 
 Ensayos, inscripciones y sugerencias quedan para una segunda versión.
 

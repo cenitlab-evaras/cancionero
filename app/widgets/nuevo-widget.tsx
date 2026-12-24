@@ -5,8 +5,9 @@ import { armarWidget, guardarWidget } from './acciones'
 import { chipsDeReceta, type Receta } from '@/lib/motores/widget-receta'
 import type { Pintado } from '@/lib/motores/widget-datos'
 import { IconoAgregar } from '@/app/componentes/iconos'
+import VistaLecturas from './vista-lecturas'
 
-const IDEAS = ['las 5 más cantadas en la comunión', 'próximas misas', 'cantos que hace tiempo no cantamos']
+const IDEAS = ['las lecturas de hoy', 'las 5 más cantadas en la comunión', 'próximas misas', 'cantos que hace tiempo no cantamos']
 
 /** «+ Widget»: pedir en palabras → vista previa → guardar (2026-12-24). */
 export default function NuevoWidget() {
@@ -138,6 +139,7 @@ export default function NuevoWidget() {
 }
 
 function VistaPrevia({ vista }: { vista: Pintado }) {
+  if (vista.forma === 'lecturas') return <VistaLecturas partes={vista.partes} fuente={vista.fuente} />
   if (vista.forma === 'numero')
     return (
       <p className="mt-3 text-texto">

@@ -4,6 +4,26 @@ import { misasDelCoro } from '@/lib/datos/misas'
 import { favoritosDelCoro } from '@/lib/datos/favoritos'
 import { validarReceta, type Receta } from '@/lib/motores/widget-receta'
 import type { Fuentes } from '@/lib/motores/widget-datos'
+import { traerLecturasDeIglesia } from '@/lib/datos/lecturas-iglesia'
+import { hoyISO } from '@/lib/datos/historial'
+
+/**
+ * Las lecturas del día cambian una vez al día: se guardan en memoria del
+ * proceso por fecha para no pedirle la página a Eucaristía Diaria en cada
+ * apertura de Hoy. Un fallo se recuerda solo 10 minutos.
+ */
+const lecturasPorFecha = new Map<string, { valor: Fuentes['lecturas']; hasta: number }>()
+
+async function lecturasDeHoy(): Promise<Fuentes['lecturas']> {
+  const fecha = hoyISO()
+  const guardada = lecturasPorFecha.get(fecha)
+  if (guardada && guardada.hasta > Date.now()) return guardada.valor
+  const r = await traerLecturasDeIglesia(fecha)
+  const valor = r.ok ? { partes: r.partes, url: r.url } : null
+  lecturasPorFecha.clear()
+  lecturasPorFecha.set(fecha, { valor, hasta: Date.now() + (valor ? 6 * 3600_000 : 600_000) })
+  return valor
+}
 
 /**
  * Widgets de Hoy (2026-12-24). La RLS decide: los propios y los compartidos
@@ -51,7 +71,7 @@ export async function fuentesParaWidgets(coroId: string, recetas: Receta[]): Pro
   const pide = new Set(recetas.map((r) => r.fuente))
   const supabase = await createClient()
 
-  const [cantos, misas, favoritas] = await Promise.all([
+  const [cantos, misas, favoritas, lecturas] = await Promise.all([
     pide.has('cantos')
       ? Promise.all([
           repertorioConHistorial(coroId),
@@ -85,7 +105,8 @@ export async function fuentesParaWidgets(coroId: string, recetas: Receta[]): Pro
     pide.has('favoritas')
       ? favoritosDelCoro(coroId).then((fs) => fs.map((f) => ({ id: f.id, titulo: f.titulo })))
       : Promise.resolve([]),
+    pide.has('lecturas') ? lecturasDeHoy().catch(() => null) : Promise.resolve(null),
   ])
 
-  return { cantos, misas, favoritas }
+  return { cantos, misas, favoritas, lecturas }
 }

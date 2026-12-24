@@ -1,4 +1,5 @@
 import type { Receta } from './widget-receta'
+import { NOMBRE_DE_PARTE, type ParteDeLectura } from './lecturas'
 
 /**
  * Convierte filas ya leídas (con la RLS de quien mira) en lo que pinta un
@@ -11,12 +12,15 @@ export type FavoritaParaWidget = { id: string; titulo: string }
 
 export type Pintado =
   | { forma: 'numero'; valor: number; leyenda: string }
+  | { forma: 'lecturas'; partes: { nombre: string; referencia: string; texto: string }[]; fuente: string | null }
   | { forma: 'lista' | 'ranking' | 'agenda'; filas: { id: string; href: string; texto: string; detalle: string | null }[] }
 
 export type Fuentes = {
   cantos: CantoParaWidget[]
   misas: MisaParaWidget[]
   favoritas: FavoritaParaWidget[]
+  /** Las de hoy, o null si no se pidieron o no se pudieron traer. */
+  lecturas: { partes: ParteDeLectura[]; url: string } | null
 }
 
 const TOPE_POR_DEFECTO = 5
@@ -57,6 +61,18 @@ export function pintarWidget(r: Receta, datos: Fuentes, hoy: string): Pintado {
         href: `/misas/${m.id}`,
         texto: m.nombre,
         detalle: `${m.fecha} · ${m.cantidadCantos === 1 ? '1 canto' : `${m.cantidadCantos} cantos`}`,
+      })),
+    }
+  }
+
+  if (r.fuente === 'lecturas') {
+    return {
+      forma: 'lecturas',
+      fuente: datos.lecturas?.url ?? null,
+      partes: (datos.lecturas?.partes ?? []).map((p) => ({
+        nombre: NOMBRE_DE_PARTE[p.tipo],
+        referencia: p.referencia,
+        texto: p.texto,
       })),
     }
   }

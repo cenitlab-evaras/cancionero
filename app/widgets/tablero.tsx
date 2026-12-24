@@ -6,6 +6,7 @@ import { hoyISO } from '@/lib/datos/historial'
 import { pintarWidget, type Pintado } from '@/lib/motores/widget-datos'
 import NuevoWidget from './nuevo-widget'
 import AccionesWidget from './acciones-widget'
+import VistaLecturas from './vista-lecturas'
 
 /**
  * «Tus widgets» en Hoy (2026-12-24). Los guardados se pintan sin IA; si algo
@@ -51,6 +52,7 @@ export default async function TableroWidgets({ sesion }: { sesion: SesionCantora
 }
 
 export function VistaWidget({ vista }: { vista: Pintado }) {
+  if (vista.forma === 'lecturas') return <VistaLecturas partes={vista.partes} fuente={vista.fuente} />
   if (vista.forma === 'numero') {
     return (
       <p className="mt-2">

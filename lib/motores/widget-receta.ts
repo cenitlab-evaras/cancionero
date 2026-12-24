@@ -8,8 +8,8 @@ import { z } from 'zod'
  * no calza no se guarda. Puro: sin red, sin Supabase, sin reloj.
  */
 
-export const FUENTES = ['cantos', 'misas', 'favoritas'] as const
-export const FORMAS = ['lista', 'ranking', 'agenda', 'numero'] as const
+export const FUENTES = ['cantos', 'misas', 'favoritas', 'lecturas'] as const
+export const FORMAS = ['lista', 'ranking', 'agenda', 'numero', 'lecturas'] as const
 export type Fuente = (typeof FUENTES)[number]
 export type Forma = (typeof FORMAS)[number]
 
@@ -18,6 +18,8 @@ export const FORMAS_DE: Record<Fuente, readonly Forma[]> = {
   cantos: ['ranking', 'lista', 'numero'],
   misas: ['agenda', 'lista', 'numero'],
   favoritas: ['lista', 'numero'],
+  /** Las lecturas del día (Eucaristía Diaria): una sola forma. */
+  lecturas: ['lecturas'],
 }
 
 export const RecetaEsquema = z
@@ -46,6 +48,9 @@ export const RecetaEsquema = z
     const f = r.filtro
     if (r.fuente !== 'cantos' && (f.momento || f.orden)) {
       ctx.addIssue({ code: 'custom', message: 'Ese filtro solo aplica a cantos.' })
+    }
+    if (r.fuente === 'lecturas' && f.tope) {
+      ctx.addIssue({ code: 'custom', message: 'Las lecturas no llevan tope.' })
     }
     if (r.fuente !== 'misas' && f.cuando) {
       ctx.addIssue({ code: 'custom', message: 'Ese filtro solo aplica a misas.' })
@@ -83,11 +88,11 @@ export function instruccionesParaModelo(momentos: string[]): string {
   return [
     'Convierte el pedido de un integrante de un coro católico en una receta JSON para un widget.',
     'Responde SOLO un objeto JSON con esta forma:',
-    '{"nombre": string (≤60, en español), "fuente": "cantos"|"misas"|"favoritas",',
+    '{"nombre": string (≤40, corto, en español), "fuente": "cantos"|"misas"|"favoritas"|"lecturas",',
     ' "filtro": {"momento"?: string, "orden"?: "mas_cantados"|"menos_cantados"|"olvidados",',
     '  "cuando"?: "proximas"|"pasadas", "tope"?: entero 1-10},',
-    ' "forma": "lista"|"ranking"|"agenda"|"numero"}',
-    'Formas válidas: cantos → ranking|lista|numero; misas → agenda|lista|numero; favoritas → lista|numero.',
+    ' "forma": "lista"|"ranking"|"agenda"|"numero"|"lecturas"}',
+    'Formas válidas: cantos → ranking|lista|numero; misas → agenda|lista|numero; favoritas → lista|numero; lecturas → lecturas (las lecturas de la misa de hoy, sin filtro).',
     '"momento" y "orden" solo con cantos; "cuando" solo con misas.',
     `Momentos posibles (código): ${momentos.join(', ') || 'ninguno'}.`,
     'Si el pedido no se puede hacer con esto, responde {"error": "<explicación breve en español, tuteando>"}.',

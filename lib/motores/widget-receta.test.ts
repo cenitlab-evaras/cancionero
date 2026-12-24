@@ -12,6 +12,11 @@ describe('validarReceta', () => {
   it('rechaza una forma que no sirve para la fuente', () => {
     expect(validarReceta({ ...base, forma: 'agenda' }).ok).toBe(false)
   })
+  it('lecturas solo con su forma', () => {
+    expect(validarReceta({ nombre: 'Hoy', fuente: 'lecturas', filtro: {}, forma: 'lecturas' }).ok).toBe(true)
+    expect(validarReceta({ nombre: 'Hoy', fuente: 'lecturas', filtro: {}, forma: 'lista' }).ok).toBe(false)
+    expect(validarReceta({ nombre: 'Hoy', fuente: 'lecturas', filtro: { momento: 'entrada' }, forma: 'lecturas' }).ok).toBe(false)
+  })
   it('rechaza un filtro de otra fuente', () => {
     expect(validarReceta({ ...base, fuente: 'misas', forma: 'agenda', filtro: { momento: 'entrada' } }).ok).toBe(false)
     expect(validarReceta({ ...base, filtro: { cuando: 'proximas' } }).ok).toBe(false)
@@ -48,6 +53,7 @@ const datos: Fuentes = {
     { id: 'm3', nombre: 'Sin fecha', fecha: null, cantidadCantos: 0 },
   ],
   favoritas: [{ id: 'a', titulo: 'Alfa' }],
+  lecturas: { url: 'https://x', partes: [{ tipo: 'evangelio', referencia: 'Lucas 1, 26-38', texto: 'En aquel tiempo…' }] },
 }
 
 describe('pintarWidget', () => {
@@ -66,6 +72,14 @@ describe('pintarWidget', () => {
   it('agenda de próximas sin las sin fecha', () => {
     const p = pintarWidget({ nombre: 'x', fuente: 'misas', filtro: {}, forma: 'agenda' }, datos, '2026-12-24')
     expect(p.forma === 'agenda' && p.filas.map((f) => f.id)).toEqual(['m1'])
+  })
+  it('lecturas: nombre de la parte y cita', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'lecturas', filtro: {}, forma: 'lecturas' }, datos, '2026-12-24')
+    expect(p).toEqual({ forma: 'lecturas', fuente: 'https://x', partes: [{ nombre: 'Evangelio', referencia: 'Lucas 1, 26-38', texto: 'En aquel tiempo…' }] })
+  })
+  it('lecturas sin traer: lista vacía, sin romper', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'lecturas', filtro: {}, forma: 'lecturas' }, { ...datos, lecturas: null }, '2026-12-24')
+    expect(p.forma === 'lecturas' && p.partes).toEqual([])
   })
   it('pasadas, la más reciente primero', () => {
     const p = pintarWidget({ nombre: 'x', fuente: 'misas', filtro: { cuando: 'pasadas' }, forma: 'lista' }, datos, '2026-12-24')
