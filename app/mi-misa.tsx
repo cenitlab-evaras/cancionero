@@ -19,6 +19,7 @@ import {
   IconoReproducir,
   IconoSeguir,
 } from '@/app/componentes/iconos'
+import TableroWidgets from '@/app/widgets/tablero'
 import Inscripcion from './misas/[id]/inscripcion'
 
 /**
@@ -169,6 +170,8 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
             <EnlaceFila href="/favoritas" icono={<IconoFavorito />} texto="Tus favoritas" />
           </>
         )}
+
+        <TableroWidgets sesion={sesion} />
       </main>
     </>
   )

@@ -1,0 +1,70 @@
+import type { Receta } from './widget-receta'
+
+/**
+ * Convierte filas ya leídas (con la RLS de quien mira) en lo que pinta un
+ * widget. Puro: el «hoy» entra como parámetro.
+ */
+
+export type CantoParaWidget = { id: string; titulo: string; momentos: string[]; veces: number; ultima: string | null }
+export type MisaParaWidget = { id: string; nombre: string; fecha: string | null; cantidadCantos: number }
+export type FavoritaParaWidget = { id: string; titulo: string }
+
+export type Pintado =
+  | { forma: 'numero'; valor: number; leyenda: string }
+  | { forma: 'lista' | 'ranking' | 'agenda'; filas: { id: string; href: string; texto: string; detalle: string | null }[] }
+
+export type Fuentes = {
+  cantos: CantoParaWidget[]
+  misas: MisaParaWidget[]
+  favoritas: FavoritaParaWidget[]
+}
+
+const TOPE_POR_DEFECTO = 5
+
+export function pintarWidget(r: Receta, datos: Fuentes, hoy: string): Pintado {
+  const tope = r.filtro.tope ?? TOPE_POR_DEFECTO
+
+  if (r.fuente === 'cantos') {
+    let cantos = datos.cantos
+    if (r.filtro.momento) cantos = cantos.filter((c) => c.momentos.includes(r.filtro.momento!))
+    const orden = r.filtro.orden ?? 'mas_cantados'
+    if (orden === 'mas_cantados') cantos = [...cantos].sort((a, b) => b.veces - a.veces || a.titulo.localeCompare(b.titulo))
+    if (orden === 'menos_cantados') cantos = [...cantos].sort((a, b) => a.veces - b.veces || a.titulo.localeCompare(b.titulo))
+    if (orden === 'olvidados')
+      cantos = [...cantos].sort((a, b) => (a.ultima ?? '').localeCompare(b.ultima ?? '') || a.titulo.localeCompare(b.titulo))
+    if (r.forma === 'numero') return { forma: 'numero', valor: cantos.length, leyenda: 'cantos' }
+    return {
+      forma: r.forma === 'ranking' ? 'ranking' : 'lista',
+      filas: cantos.slice(0, tope).map((c) => ({
+        id: c.id,
+        href: `/repertorio/${c.id}`,
+        texto: c.titulo,
+        detalle: c.veces === 1 ? '1 vez' : `${c.veces} veces`,
+      })),
+    }
+  }
+
+  if (r.fuente === 'misas') {
+    const pasadas = r.filtro.cuando === 'pasadas'
+    const misas = datos.misas
+      .filter((m) => m.fecha !== null && (pasadas ? m.fecha < hoy : m.fecha >= hoy))
+      .sort((a, b) => (pasadas ? b.fecha!.localeCompare(a.fecha!) : a.fecha!.localeCompare(b.fecha!)))
+    if (r.forma === 'numero') return { forma: 'numero', valor: misas.length, leyenda: pasadas ? 'misas celebradas' : 'misas por delante' }
+    return {
+      forma: r.forma === 'agenda' ? 'agenda' : 'lista',
+      filas: misas.slice(0, tope).map((m) => ({
+        id: m.id,
+        href: `/misas/${m.id}`,
+        texto: m.nombre,
+        detalle: `${m.fecha} · ${m.cantidadCantos === 1 ? '1 canto' : `${m.cantidadCantos} cantos`}`,
+      })),
+    }
+  }
+
+  const favs = datos.favoritas
+  if (r.forma === 'numero') return { forma: 'numero', valor: favs.length, leyenda: 'favoritas' }
+  return {
+    forma: 'lista',
+    filas: favs.slice(0, tope).map((f) => ({ id: f.id, href: `/repertorio/${f.id}`, texto: f.titulo, detalle: null })),
+  }
+}

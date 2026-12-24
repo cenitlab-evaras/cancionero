@@ -675,7 +675,7 @@ en §19; cuando lo tienen, la fila lo dice y nombra qué cambiaría. Mientras ta
 | **Audio de referencia y grabación de voces** (§19-B6, §19-B7) | **Descartado por el dueño el 2026-09-03.** Traía almacenamiento de binarios con políticas propias, grabación desde el navegador del teléfono —con Safari en iPhone como punto frágil— y una cuota que administrar (§18-14). Con esto Cantoral queda cerrado como producto de **solo texto**: el repertorio entero pesa menos que un canto grabado a cuatro voces. → **REVISADO por el dueño el 2026-10-17:** entra el audio **generado desde la partitura** (§21, H23–H26). **La grabación de voces (B7) sigue descartada** |
 | **Enlaces a versiones en YouTube o Spotify** (§19-B11) | **Descartado por el dueño el 2026-09-03.** Cerraba además la pregunta de §18-16 sobre claves de API de terceros |
 | **Editor de partituras en el navegador · que el miembro exporte · historial de partituras** | Decididos el 2026-10-17 con el bloque de ensayo: §21.10 |
-| **IA en cualquier forma** | Ni carpeta, ni cliente de modelo, ni clave en el ejemplo de entorno |
+| **IA en cualquier forma** | Ni carpeta, ni cliente de modelo, ni clave en el ejemplo de entorno. → **REVISADO por el dueño el 2026-12-24:** entra en **un solo lugar**, los widgets de Hoy: DeepSeek (el modelo más económico) traduce el pedido escrito a una receta que la app valida con zod. Solo desde el servidor (`lib/ia/deepseek.ts`, clave `DEEPSEEK_API_KEY`), sin datos del coro en la llamada, con tope de 10 pedidos por persona al día. Ningún otro flujo usa IA. Diseño: `docs/superpowers/specs/2026-12-24-widgets-hoy-ia-design.md` |
 
 ---
 

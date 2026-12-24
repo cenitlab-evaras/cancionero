@@ -2507,6 +2507,58 @@ async function main() {
     }
   }
 
+  // --- 2026-12-24 · Widgets de Hoy --------------------------------------------
+  {
+    const { data: accesoW } = await musico.from('coro_acceso').select('coro_id').limit(1).single()
+    const coroW = accesoW!.coro_id as string
+    const receta = { nombre: 'Prueba', fuente: 'favoritas', filtro: {}, forma: 'lista' }
+
+    const { data: wMus, error: errWMus } = await musico
+      .from('widgets').insert({ coro_id: coroW, receta }).select('id').single()
+    comprobar('musico@ guarda un widget propio', !errWMus && !!wMus, errWMus?.message ?? 'guardado')
+
+    const { data: verDir } = await director.from('widgets').select('id').eq('id', wMus?.id ?? '')
+    comprobar('director@ no ve el widget privado de musico@', (verDir?.length ?? 0) === 0, `${verDir?.length ?? 0} filas`)
+
+    const { error: errCompMus } = await musico
+      .from('widgets').insert({ coro_id: coroW, receta, compartido: true }).select('id')
+    comprobar('musico@ no puede compartir un widget con el coro', !!errCompMus, errCompMus ? 'rechazado' : 'SE ESCRIBIÓ')
+
+    const { data: wDir, error: errWDir } = await director
+      .from('widgets').insert({ coro_id: coroW, receta, compartido: true }).select('id').single()
+    comprobar('director@ comparte un widget con su coro', !errWDir && !!wDir, errWDir?.message ?? 'guardado')
+
+    const { data: verMus } = await musico.from('widgets').select('id').eq('id', wDir?.id ?? '')
+    comprobar('musico@ ve el widget compartido del director', (verMus?.length ?? 0) === 1, `${verMus?.length ?? 0} filas`)
+
+    const { data: verAjeno } = await ajeno.from('widgets').select('id').in('id', [wDir?.id ?? '', wMus?.id ?? ''])
+    comprobar('ajeno@ no ve widgets de otro coro', (verAjeno?.length ?? 0) === 0, `${verAjeno?.length ?? 0} filas`)
+
+    const { data: borradoAjeno } = await musico.from('widgets').delete().eq('id', wDir?.id ?? '').select('id')
+    comprobar('musico@ no borra el widget del director', (borradoAjeno?.length ?? 0) === 0, `${borradoAjeno?.length ?? 0} filas`)
+
+    // Tope diario de pedidos a la IA: 10 entran, el 11.º no.
+    // Los pedidos no tienen política de delete: el cupo de musico@ se vacía con
+    // la clave de servicio, antes y después, para que el caso se repita.
+    const idMusicoW = (await musico.auth.getUser()).data.user!.id
+    const servicioW = process.env.SUPABASE_SECRET_KEY
+      ? createClient(URL, process.env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } })
+      : null
+    await servicioW?.from('widget_pedidos').delete().eq('autor_id', idMusicoW)
+    let pedidos = 0
+    for (let n = 0; n < 10; n++) {
+      const { error } = await musico.from('widget_pedidos').insert({})
+      if (!error) pedidos++
+    }
+    const { error: errOnce } = await musico.from('widget_pedidos').insert({})
+    comprobar('musico@: 10 pedidos a la IA por día y el 11.º se rechaza', pedidos === 10 && !!errOnce, `entraron ${pedidos}; 11.º: ${errOnce?.message ?? 'ENTRÓ'}`)
+
+    await servicioW?.from('widget_pedidos').delete().eq('autor_id', idMusicoW)
+    // Cada autor borra lo suyo (la RLS no deja borrar lo ajeno, ni al admin).
+    await musico.from('widgets').delete().eq('id', wMus?.id ?? '')
+    await director.from('widgets').delete().eq('id', wDir?.id ?? '')
+  }
+
   const fallidos = resultados.filter((r) => !r.ok)
   console.log(`\n${resultados.length - fallidos.length}/${resultados.length} comprobaciones en verde`)
   if (fallidos.length > 0) process.exit(1)

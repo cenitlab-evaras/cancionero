@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { chipsDeReceta, validarReceta } from './widget-receta'
+import { pintarWidget, type Fuentes } from './widget-datos'
+
+const base = { nombre: 'Más cantadas', fuente: 'cantos', filtro: { tope: 3 }, forma: 'ranking' }
+
+describe('validarReceta', () => {
+  it('acepta una receta bien formada', () => {
+    const r = validarReceta(base)
+    expect(r.ok).toBe(true)
+  })
+  it('rechaza una forma que no sirve para la fuente', () => {
+    expect(validarReceta({ ...base, forma: 'agenda' }).ok).toBe(false)
+  })
+  it('rechaza un filtro de otra fuente', () => {
+    expect(validarReceta({ ...base, fuente: 'misas', forma: 'agenda', filtro: { momento: 'entrada' } }).ok).toBe(false)
+    expect(validarReceta({ ...base, filtro: { cuando: 'proximas' } }).ok).toBe(false)
+  })
+  it('rechaza claves inventadas y topes fuera de rango', () => {
+    expect(validarReceta({ ...base, filtro: { sql: 'drop' } }).ok).toBe(false)
+    expect(validarReceta({ ...base, filtro: { tope: 50 } }).ok).toBe(false)
+    expect(validarReceta({ ...base, extra: 1 }).ok).toBe(false)
+  })
+  it('devuelve el motivo cuando la IA dice que no se puede', () => {
+    const r = validarReceta({ error: 'La app no sabe del clima.' })
+    expect(r).toEqual({ ok: false, motivo: 'La app no sabe del clima.' })
+  })
+  it('rechaza lo que no es objeto', () => {
+    expect(validarReceta('hola').ok).toBe(false)
+    expect(validarReceta(null).ok).toBe(false)
+  })
+  it('arma las chips', () => {
+    const r = validarReceta(base)
+    if (!r.ok) throw new Error()
+    expect(chipsDeReceta(r.receta).map((c) => c.valor)).toEqual(['cantos', '3', 'ranking'])
+  })
+})
+
+const datos: Fuentes = {
+  cantos: [
+    { id: 'a', titulo: 'Alfa', momentos: ['entrada'], veces: 2, ultima: '2026-12-01' },
+    { id: 'b', titulo: 'Beta', momentos: ['comunion'], veces: 9, ultima: '2026-12-20' },
+    { id: 'c', titulo: 'Gama', momentos: ['entrada'], veces: 0, ultima: null },
+  ],
+  misas: [
+    { id: 'm1', nombre: 'Navidad', fecha: '2026-12-25', cantidadCantos: 10 },
+    { id: 'm2', nombre: 'Adviento IV', fecha: '2026-12-20', cantidadCantos: 8 },
+    { id: 'm3', nombre: 'Sin fecha', fecha: null, cantidadCantos: 0 },
+  ],
+  favoritas: [{ id: 'a', titulo: 'Alfa' }],
+}
+
+describe('pintarWidget', () => {
+  it('ranking de más cantados con tope', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'cantos', filtro: { tope: 2 }, forma: 'ranking' }, datos, '2026-12-24')
+    expect(p.forma === 'ranking' && p.filas.map((f) => f.texto)).toEqual(['Beta', 'Alfa'])
+  })
+  it('filtra por momento y cuenta', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'cantos', filtro: { momento: 'entrada' }, forma: 'numero' }, datos, '2026-12-24')
+    expect(p).toEqual({ forma: 'numero', valor: 2, leyenda: 'cantos' })
+  })
+  it('olvidados: primero los nunca cantados', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'cantos', filtro: { orden: 'olvidados' }, forma: 'lista' }, datos, '2026-12-24')
+    expect(p.forma === 'lista' && p.filas[0].texto).toBe('Gama')
+  })
+  it('agenda de próximas sin las sin fecha', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'misas', filtro: {}, forma: 'agenda' }, datos, '2026-12-24')
+    expect(p.forma === 'agenda' && p.filas.map((f) => f.id)).toEqual(['m1'])
+  })
+  it('pasadas, la más reciente primero', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'misas', filtro: { cuando: 'pasadas' }, forma: 'lista' }, datos, '2026-12-24')
+    expect(p.forma === 'lista' && p.filas.map((f) => f.id)).toEqual(['m2'])
+  })
+})

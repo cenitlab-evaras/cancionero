@@ -15,6 +15,7 @@ import MiMisa from './mi-misa'
 import Ayuda from '@/app/componentes/ayuda'
 import { IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
 import { tituloDe } from '@/lib/marca'
+import TableroWidgets from '@/app/widgets/tablero'
 
 export async function generateMetadata(): Promise<Metadata> {
   const sesion = await obtenerSesion()
@@ -258,6 +259,8 @@ export default async function Hoy() {
             )}
           </section>
         )}
+
+        <TableroWidgets sesion={sesion} />
       </main>
     </>
   )

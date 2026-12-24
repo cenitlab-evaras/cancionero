@@ -87,6 +87,10 @@ export const CAPACIDADES = [
   // 2026-12-22 · cargar un canto NUEVO (no corregir uno): solo el admin, desde
   // Herramientas. El director sigue corrigiendo con `editar_canto`.
   'cargar_canto',
+  // 2026-12-24 · widgets de Hoy armados con IA. Armar es de cada vinculado;
+  // compartirlo con todo el coro, del director.
+  'armar_widget',
+  'compartir_widget',
 ] as const
 export type Capacidad = (typeof CAPACIDADES)[number]
 
@@ -159,6 +163,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     // `solicitud` y la rama `miembro` de `invitacion_insert` lo hacen cumplir.
     resolver_solicitud: true,
     cargar_canto: true,
+    armar_widget: 'solo_vinculado',
+    compartir_widget: 'solo_director',
   },
   usuario: {
     ver_coro: 'solo_vinculado',
@@ -223,6 +229,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     aceptar_invitacion: true,
     resolver_solicitud: false,
     cargar_canto: false,
+    armar_widget: 'solo_vinculado',
+    compartir_widget: 'solo_director',
   },
   externo: {
     ver_coro: false,
@@ -263,6 +271,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     aceptar_invitacion: true,
     resolver_solicitud: false,
     cargar_canto: false,
+    armar_widget: false,
+    compartir_widget: false,
   },
 }
 

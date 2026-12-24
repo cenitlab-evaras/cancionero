@@ -16,7 +16,7 @@ primero se pregunta.
 
 **Cantoral**: el repertorio de un coro católico en el teléfono (cifrados ChordPro, transposición,
 diagramas, misas, inscripciones, sugerencias). Next.js 16 (App Router, Turbopack) · React 19 ·
-Supabase · Tailwind 4 · zod. Sin IA dentro del producto (PRD §16): ni cliente de modelo ni claves.
+Supabase · Tailwind 4 · zod. IA solo en los widgets de Hoy (PRD §16, revisado 2026-12-24): DeepSeek desde el servidor (`lib/ia/deepseek.ts`, `DEEPSEEK_API_KEY`) traduce el pedido a una receta; ningún otro flujo usa IA.
 
 La especificación manda: `docs/PRD.md` (hitos en §17, matriz de permisos en §8.2, motores en §9,
 verificación en §15). `docs/DESIGN.md` explica los tokens de `app/globals.css` (tema oscuro único,
