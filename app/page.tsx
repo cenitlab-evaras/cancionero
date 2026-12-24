@@ -249,14 +249,6 @@ export default async function Hoy() {
               </p>
             </div>
 
-            {puedeEditarMisa && (
-              <Link
-                href="/misas/nueva"
-                className="tactil mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-acento px-5 text-base font-bold text-sobre-acento"
-              >
-                Armar una misa
-              </Link>
-            )}
           </section>
         )}
 
