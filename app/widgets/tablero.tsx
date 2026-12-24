@@ -5,9 +5,10 @@ import { widgetsDelCoro, fuentesParaWidgets } from '@/lib/datos/widgets'
 import { hoyISO } from '@/lib/datos/historial'
 import { pintarWidget, type Pintado } from '@/lib/motores/widget-datos'
 import NuevoWidget from './nuevo-widget'
-import AccionesWidget from './acciones-widget'
+import AccionesWidget, { QuitarWidget } from './acciones-widget'
 import VistaLecturas from './vista-lecturas'
 import WidgetPlegable from './widget-plegable'
+import OrdenWidgets from './orden-widgets'
 
 /**
  * «Tus widgets» en Hoy (2026-12-24). Los guardados se pintan sin IA; si algo
@@ -25,24 +26,31 @@ export default async function TableroWidgets({ sesion }: { sesion: SesionCantora
 
   return (
     <section className="mt-7">
-      <h2 className="text-[12px] font-bold tracking-[0.12em] text-texto-tenue uppercase">Tus widgets</h2>
-      <div className="mt-2 grid gap-3">
-        {datos &&
-          widgets.map((w) => (
-            <WidgetPlegable
-              key={w.id}
-              id={w.id}
-              titulo={w.receta.nombre}
-              detalle={w.compartido ? (w.propio ? 'Compartido con el coro' : 'Del director') : null}
-            >
-              <VistaWidget vista={pintarWidget(w.receta, datos, hoy)} />
-              {w.propio && (
-                <AccionesWidget id={w.id} compartido={w.compartido} puedeCompartir={puedeCompartir} />
-              )}
-            </WidgetPlegable>
-          ))}
-        <NuevoWidget />
-      </div>
+      <OrdenWidgets
+        coroId={sesion.coroActivo.id}
+        pie={<NuevoWidget />}
+        items={
+          datos
+            ? widgets.map((w) => ({
+                id: w.id,
+                titulo: w.receta.nombre,
+                nodo: (
+                  <WidgetPlegable
+                    id={w.id}
+                    titulo={w.receta.nombre}
+                    detalle={w.compartido ? (w.propio ? 'Compartido con el coro' : 'Del director') : null}
+                    esquina={w.propio ? <QuitarWidget id={w.id} titulo={w.receta.nombre} /> : null}
+                  >
+                    <VistaWidget vista={pintarWidget(w.receta, datos, hoy)} />
+                    {w.propio && puedeCompartir && (
+                      <AccionesWidget id={w.id} compartido={w.compartido} puedeCompartir={puedeCompartir} />
+                    )}
+                  </WidgetPlegable>
+                ),
+              }))
+            : []
+        }
+      />
     </section>
   )
 }

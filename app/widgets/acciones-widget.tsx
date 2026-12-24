@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { compartirWidget, quitarWidget } from './acciones'
+import { IconoCerrar } from '@/app/componentes/iconos'
 
 export default function AccionesWidget({
   id,
@@ -34,17 +35,24 @@ export default function AccionesWidget({
             {compartido ? 'Dejar de compartir' : 'Compartir con el coro'}
           </button>
         )}
-        <button
-          type="button"
-          disabled={pendiente}
-          onClick={() => correr(() => quitarWidget(id))}
-          aria-label="Quitar widget"
-          className="tactil min-h-9 rounded-full border border-borde-fuerte px-3 text-[12px] font-bold text-texto-tenue"
-        >
-          Quitar
-        </button>
       </span>
       {error && <span className="text-[12px] text-peligro">{error}</span>}
     </div>
+  )
+}
+
+/** La X de la esquina: quita el widget (el dueño, 2026-12-24). */
+export function QuitarWidget({ id, titulo }: { id: string; titulo: string }) {
+  const [pendiente, iniciar] = useTransition()
+  return (
+    <button
+      type="button"
+      disabled={pendiente}
+      onClick={() => iniciar(async () => void (await quitarWidget(id)))}
+      aria-label={`Quitar ${titulo}`}
+      className="tactil -mr-2 grid size-10 shrink-0 place-items-center rounded-full text-texto-tenue hover:text-texto disabled:opacity-40"
+    >
+      <IconoCerrar tamano={16} />
+    </button>
   )
 }
