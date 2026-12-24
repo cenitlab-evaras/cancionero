@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chipsDeReceta, validarReceta } from './widget-receta'
+import { acortarNombre, chipsDeReceta, validarReceta } from './widget-receta'
 import { pintarWidget, type Fuentes } from './widget-datos'
 
 const base = { nombre: 'Más cantadas', fuente: 'cantos', filtro: { tope: 3 }, forma: 'ranking' }
@@ -85,4 +85,12 @@ describe('pintarWidget', () => {
     const p = pintarWidget({ nombre: 'x', fuente: 'misas', filtro: { cuando: 'pasadas' }, forma: 'lista' }, datos, '2026-12-24')
     expect(p.forma === 'lista' && p.filas.map((f) => f.id)).toEqual(['m2'])
   })
+})
+
+describe('acortarNombre', () => {
+  it('saca «Top 5» y corta en palabra entera', () => {
+    expect(acortarNombre('Top 5 más cantadas en la comunión')).toBe('Más cantadas')
+  })
+  it('deja igual lo que ya es corto', () => expect(acortarNombre('Lecturas de hoy')).toBe('Lecturas de hoy'))
+  it('una palabra larguísima se corta igual', () => expect(acortarNombre('a'.repeat(40)).length).toBe(24))
 })

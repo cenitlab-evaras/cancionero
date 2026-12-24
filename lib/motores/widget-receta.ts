@@ -69,7 +69,7 @@ export function validarReceta(
   }
   const r = RecetaEsquema.safeParse(crudo)
   if (!r.success) return { ok: false, motivo: 'No pude armarlo con lo que la app tiene.' }
-  return { ok: true, receta: r.data }
+  return { ok: true, receta: { ...r.data, nombre: acortarNombre(r.data.nombre) } }
 }
 
 /** Las chips de la vista previa: lo que entendió la IA, en palabras. */
@@ -88,7 +88,7 @@ export function instruccionesParaModelo(momentos: string[]): string {
   return [
     'Convierte el pedido de un integrante de un coro católico en una receta JSON para un widget.',
     'Responde SOLO un objeto JSON con esta forma:',
-    '{"nombre": string (≤40, corto, en español), "fuente": "cantos"|"misas"|"favoritas"|"lecturas",',
+    '{"nombre": string (2 a 3 palabras, máximo 24 letras, en español, sin números ni «Top»; ej. "Más cantadas", "Lecturas de hoy", "Próximas misas"), "fuente": "cantos"|"misas"|"favoritas"|"lecturas",',
     ' "filtro": {"momento"?: string, "orden"?: "mas_cantados"|"menos_cantados"|"olvidados",',
     '  "cuando"?: "proximas"|"pasadas", "tope"?: entero 1-10},',
     ' "forma": "lista"|"ranking"|"agenda"|"numero"|"lecturas"}',
@@ -100,3 +100,27 @@ export function instruccionesParaModelo(momentos: string[]): string {
 }
 
 export const TOPE_PEDIDOS_DIARIOS = 10
+
+export const LARGO_NOMBRE = 24
+
+/**
+ * El título del widget, corto (el dueño, 2026-12-24): sin «Top N» al inicio y
+ * cortado en una palabra entera antes de 24 letras. La IA ya lo pide corto;
+ * esto lo asegura aunque no obedezca.
+ */
+export function acortarNombre(nombre: string): string {
+  let n = nombre.replace(/\s+/g, ' ').trim().replace(/^top\s*\d*\s*/i, '').replace(/^\d+\s+/, '')
+  n = n.charAt(0).toUpperCase() + n.slice(1)
+  if (n.length <= LARGO_NOMBRE) return n || nombre.trim().slice(0, LARGO_NOMBRE)
+  const palabras = n.split(' ')
+  let corto = ''
+  for (const p of palabras) {
+    const siguiente = corto ? `${corto} ${p}` : p
+    if (siguiente.length > LARGO_NOMBRE) break
+    corto = siguiente
+  }
+  // Sin cortar en «de», «en», «la»…: queda feo al final.
+  const colgada = /\s+(de|del|en|la|las|el|los|y|a|que|con|para)$/i
+  while (colgada.test(corto)) corto = corto.replace(colgada, '')
+  return corto || n.slice(0, LARGO_NOMBRE)
+}
