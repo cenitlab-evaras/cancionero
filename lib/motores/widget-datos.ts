@@ -12,6 +12,8 @@ export type FavoritaParaWidget = { id: string; titulo: string }
 
 export type Pintado =
   | { forma: 'numero'; valor: number; leyenda: string }
+  | { forma: 'playlist'; misa: { id: string; nombre: string; fecha: string | null } | null; filas: { id: string; href: string; texto: string; detalle: string }[] }
+  | { forma: 'inscripcion'; misas: { id: string; nombre: string; fecha: string; anotado: boolean }[] }
   | { forma: 'lecturas'; partes: { nombre: string; referencia: string; texto: string }[]; fuente: string | null }
   | { forma: 'lista' | 'ranking' | 'agenda'; filas: { id: string; href: string; texto: string; detalle: string | null }[] }
 
@@ -21,6 +23,15 @@ export type Fuentes = {
   favoritas: FavoritaParaWidget[]
   /** Las de hoy, o null si no se pidieron o no se pudieron traer. */
   lecturas: { partes: ParteDeLectura[]; url: string } | null
+  /** La de hoy o la próxima, con sus cantos en orden. */
+  proximaMisa: {
+    id: string
+    nombre: string
+    fecha: string | null
+    cantos: { filaId: string; titulo: string; momento: string; momentoOrden: number; orden: number }[]
+  } | null
+  /** Próximas misas (desde hoy) y si quien mira ya está anotado. */
+  inscripciones: { id: string; nombre: string; fecha: string | null; anotado: boolean }[]
 }
 
 const TOPE_POR_DEFECTO = 5
@@ -62,6 +73,29 @@ export function pintarWidget(r: Receta, datos: Fuentes, hoy: string): Pintado {
         texto: m.nombre,
         detalle: `${m.fecha} · ${m.cantidadCantos === 1 ? '1 canto' : `${m.cantidadCantos} cantos`}`,
       })),
+    }
+  }
+
+  if (r.fuente === 'proxima_misa') {
+    const m = datos.proximaMisa
+    return {
+      forma: 'playlist',
+      misa: m ? { id: m.id, nombre: m.nombre, fecha: m.fecha } : null,
+      filas: m
+        ? [...m.cantos]
+            .sort((a, b) => a.momentoOrden - b.momentoOrden || a.orden - b.orden)
+            .map((c) => ({ id: c.filaId, href: `/misas/${m.id}/${c.filaId}`, texto: c.titulo, detalle: c.momento }))
+        : [],
+    }
+  }
+
+  if (r.fuente === 'inscripciones') {
+    return {
+      forma: 'inscripcion',
+      misas: datos.inscripciones
+        .filter((m): m is typeof m & { fecha: string } => m.fecha !== null && m.fecha >= hoy)
+        .sort((a, b) => a.fecha.localeCompare(b.fecha))
+        .slice(0, r.filtro.tope ?? 3),
     }
   }
 

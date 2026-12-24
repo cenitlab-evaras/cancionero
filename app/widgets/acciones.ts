@@ -55,7 +55,7 @@ export async function armarWidget(
   const v = validarReceta(r.json)
   if (!v.ok) return { ok: false, error: v.motivo }
 
-  const datos = await fuentesParaWidgets(coroId, [v.receta])
+  const datos = await fuentesParaWidgets(coroId, [v.receta], sesion.usuarioId)
   return { ok: true, receta: v.receta, vista: pintarWidget(v.receta, datos, hoyISO()) }
 }
 

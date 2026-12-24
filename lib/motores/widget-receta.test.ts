@@ -54,6 +54,21 @@ const datos: Fuentes = {
   ],
   favoritas: [{ id: 'a', titulo: 'Alfa' }],
   lecturas: { url: 'https://x', partes: [{ tipo: 'evangelio', referencia: 'Lucas 1, 26-38', texto: 'En aquel tiempo…' }] },
+  proximaMisa: {
+    id: 'm1',
+    nombre: 'Navidad',
+    fecha: '2026-12-25',
+    cantos: [
+      { filaId: 'f2', titulo: 'Pan de vida', momento: 'Comunión', momentoOrden: 9, orden: 0 },
+      { filaId: 'f1', titulo: 'Vienen con alegría', momento: 'Entrada', momentoOrden: 1, orden: 0 },
+    ],
+  },
+  inscripciones: [
+    { id: 'm2', nombre: 'Adviento IV', fecha: '2026-12-20', anotado: true },
+    { id: 'm4', nombre: 'Año nuevo', fecha: '2027-01-01', anotado: false },
+    { id: 'm1', nombre: 'Navidad', fecha: '2026-12-25', anotado: true },
+    { id: 'm3', nombre: 'Sin fecha', fecha: null, anotado: false },
+  ],
 }
 
 describe('pintarWidget', () => {
@@ -80,6 +95,21 @@ describe('pintarWidget', () => {
   it('lecturas sin traer: lista vacía, sin romper', () => {
     const p = pintarWidget({ nombre: 'x', fuente: 'lecturas', filtro: {}, forma: 'lecturas' }, { ...datos, lecturas: null }, '2026-12-24')
     expect(p.forma === 'lecturas' && p.partes).toEqual([])
+  })
+  it('playlist: cantos de la próxima misa en orden litúrgico, abriendo la lectura', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'proxima_misa', filtro: {}, forma: 'playlist' }, datos, '2026-12-24')
+    expect(p.forma === 'playlist' && p.filas.map((f) => [f.texto, f.href])).toEqual([
+      ['Vienen con alegría', '/misas/m1/f1'],
+      ['Pan de vida', '/misas/m1/f2'],
+    ])
+  })
+  it('playlist sin misa por delante', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'proxima_misa', filtro: {}, forma: 'playlist' }, { ...datos, proximaMisa: null }, '2026-12-24')
+    expect(p).toEqual({ forma: 'playlist', misa: null, filas: [] })
+  })
+  it('inscripciones: solo las por delante con fecha, en orden', () => {
+    const p = pintarWidget({ nombre: 'x', fuente: 'inscripciones', filtro: {}, forma: 'inscripcion' }, datos, '2026-12-24')
+    expect(p.forma === 'inscripcion' && p.misas.map((m) => [m.id, m.anotado])).toEqual([['m1', true], ['m4', false]])
   })
   it('pasadas, la más reciente primero', () => {
     const p = pintarWidget({ nombre: 'x', fuente: 'misas', filtro: { cuando: 'pasadas' }, forma: 'lista' }, datos, '2026-12-24')

@@ -5,9 +5,9 @@ import { armarWidget, guardarWidget } from './acciones'
 import { chipsDeReceta, type Receta } from '@/lib/motores/widget-receta'
 import type { Pintado } from '@/lib/motores/widget-datos'
 import { IconoAgregar } from '@/app/componentes/iconos'
-import VistaLecturas from './vista-lecturas'
+import VistaWidget from './vista-widget'
 
-const IDEAS = ['las lecturas de hoy', 'las 5 más cantadas en la comunión', 'próximas misas', 'cantos que hace tiempo no cantamos']
+const IDEAS = ['las lecturas de hoy', 'los cantos de la próxima misa', 'anotarme a las misas', 'las 5 más cantadas en la comunión', 'próximas misas', 'cantos que hace tiempo no cantamos']
 
 /** «+ Widget»: pedir en palabras → vista previa → guardar (2026-12-24). */
 export default function NuevoWidget() {
@@ -113,7 +113,7 @@ export default function NuevoWidget() {
               </span>
             ))}
           </div>
-          <VistaPrevia vista={armado.vista} />
+          <VistaWidget vista={armado.vista} />
           {error && <p role="alert" className="mt-2 text-[14px] text-peligro">{error}</p>}
           <div className="mt-3 flex gap-2">
             <button
@@ -141,28 +141,6 @@ export default function NuevoWidget() {
         </div>
       )}
     </div>
-  )
-}
-
-function VistaPrevia({ vista }: { vista: Pintado }) {
-  if (vista.forma === 'lecturas') return <VistaLecturas partes={vista.partes} fuente={vista.fuente} />
-  if (vista.forma === 'numero')
-    return (
-      <p className="mt-3 text-texto">
-        <b className="text-[28px]">{vista.valor}</b> <span className="text-texto-tenue">{vista.leyenda}</span>
-      </p>
-    )
-  if (vista.filas.length === 0) return <p className="mt-3 text-[14px] text-texto-tenue">Por ahora no hay nada que mostrar.</p>
-  return (
-    <ol className="mt-3">
-      {vista.filas.map((f, i) => (
-        <li key={f.id} className="flex gap-3 border-b border-borde py-1.5 text-[14px] last:border-b-0">
-          {vista.forma === 'ranking' && <span className="w-5 text-right font-bold text-acento">{i + 1}</span>}
-          <span className="min-w-0 flex-1 truncate text-texto">{f.texto}</span>
-          {f.detalle && <span className="text-texto-tenue">{f.detalle}</span>}
-        </li>
-      ))}
-    </ol>
   )
 }
 

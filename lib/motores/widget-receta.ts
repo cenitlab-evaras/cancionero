@@ -8,8 +8,8 @@ import { z } from 'zod'
  * no calza no se guarda. Puro: sin red, sin Supabase, sin reloj.
  */
 
-export const FUENTES = ['cantos', 'misas', 'favoritas', 'lecturas'] as const
-export const FORMAS = ['lista', 'ranking', 'agenda', 'numero', 'lecturas'] as const
+export const FUENTES = ['cantos', 'misas', 'favoritas', 'lecturas', 'proxima_misa', 'inscripciones'] as const
+export const FORMAS = ['lista', 'ranking', 'agenda', 'numero', 'lecturas', 'playlist', 'inscripcion'] as const
 export type Fuente = (typeof FUENTES)[number]
 export type Forma = (typeof FORMAS)[number]
 
@@ -20,6 +20,10 @@ export const FORMAS_DE: Record<Fuente, readonly Forma[]> = {
   favoritas: ['lista', 'numero'],
   /** Las lecturas del día (Eucaristía Diaria): una sola forma. */
   lecturas: ['lecturas'],
+  /** Los cantos de la próxima misa, en orden: la playlist del domingo. */
+  proxima_misa: ['playlist'],
+  /** Las próximas misas con «Me anoto». */
+  inscripciones: ['inscripcion'],
 }
 
 export const RecetaEsquema = z
@@ -49,7 +53,7 @@ export const RecetaEsquema = z
     if (r.fuente !== 'cantos' && (f.momento || f.orden)) {
       ctx.addIssue({ code: 'custom', message: 'Ese filtro solo aplica a cantos.' })
     }
-    if (r.fuente === 'lecturas' && f.tope) {
+    if ((r.fuente === 'lecturas' || r.fuente === 'proxima_misa') && f.tope) {
       ctx.addIssue({ code: 'custom', message: 'Las lecturas no llevan tope.' })
     }
     if (r.fuente !== 'misas' && f.cuando) {
@@ -88,11 +92,12 @@ export function instruccionesParaModelo(momentos: string[]): string {
   return [
     'Convierte el pedido de un integrante de un coro católico en una receta JSON para un widget.',
     'Responde SOLO un objeto JSON con esta forma:',
-    '{"nombre": string (2 a 3 palabras, máximo 24 letras, en español, sin números ni «Top»; ej. "Más cantadas", "Lecturas de hoy", "Próximas misas"), "fuente": "cantos"|"misas"|"favoritas"|"lecturas",',
+    '{"nombre": string (2 a 3 palabras, máximo 24 letras, en español, sin números ni «Top»; ej. "Más cantadas", "Lecturas de hoy", "Próximas misas"), "fuente": "cantos"|"misas"|"favoritas"|"lecturas"|"proxima_misa"|"inscripciones",',
     ' "filtro": {"momento"?: string, "orden"?: "mas_cantados"|"menos_cantados"|"olvidados",',
     '  "cuando"?: "proximas"|"pasadas", "tope"?: entero 1-10},',
-    ' "forma": "lista"|"ranking"|"agenda"|"numero"|"lecturas"}',
-    'Formas válidas: cantos → ranking|lista|numero; misas → agenda|lista|numero; favoritas → lista|numero; lecturas → lecturas (las lecturas de la misa de hoy, sin filtro).',
+    ' "forma": "lista"|"ranking"|"agenda"|"numero"|"lecturas"|"playlist"|"inscripcion"}',
+    'Formas válidas: cantos → ranking|lista|numero; misas → agenda|lista|numero; favoritas → lista|numero; lecturas → lecturas (las lecturas de la misa de hoy, sin filtro);',
+    ' proxima_misa → playlist (los cantos de la próxima misa en orden, sin filtro); inscripciones → inscripcion (anotarse a las próximas misas; tope opcional).',
     '"momento" y "orden" solo con cantos; "cuando" solo con misas.',
     `Momentos posibles (código): ${momentos.join(', ') || 'ninguno'}.`,
     'Si el pedido no se puede hacer con esto, responde {"error": "<explicación breve en español, tuteando>"}.',

@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { repertorioConHistorial } from '@/lib/datos/historial'
-import { misasDelCoro } from '@/lib/datos/misas'
+import { misasDelCoro, obtenerMisa } from '@/lib/datos/misas'
+import { misaDeInicio } from '@/lib/motores/agenda'
 import { favoritosDelCoro } from '@/lib/datos/favoritos'
 import { validarReceta, type Receta } from '@/lib/motores/widget-receta'
 import type { Fuentes } from '@/lib/motores/widget-datos'
@@ -67,11 +68,19 @@ export async function momentosDelCoro(coroId: string): Promise<string[]> {
 }
 
 /** Solo lee las fuentes que piden las recetas a pintar. */
-export async function fuentesParaWidgets(coroId: string, recetas: Receta[]): Promise<Fuentes> {
+export async function fuentesParaWidgets(
+  coroId: string,
+  recetas: Receta[],
+  usuarioId: string
+): Promise<Fuentes> {
   const pide = new Set(recetas.map((r) => r.fuente))
   const supabase = await createClient()
 
-  const [cantos, misas, favoritas, lecturas] = await Promise.all([
+  // Las misas las piden tres fuentes: se leen una sola vez.
+  const pideMisas = pide.has('misas') || pide.has('proxima_misa') || pide.has('inscripciones')
+  const listaMisas = pideMisas ? misasDelCoro(coroId) : Promise.resolve([])
+
+  const [cantos, misas, favoritas, lecturas, proximaMisa, inscripciones] = await Promise.all([
     pide.has('cantos')
       ? Promise.all([
           repertorioConHistorial(coroId),
@@ -98,7 +107,7 @@ export async function fuentesParaWidgets(coroId: string, recetas: Receta[]): Pro
         })
       : Promise.resolve([]),
     pide.has('misas')
-      ? misasDelCoro(coroId).then((ms) =>
+      ? listaMisas.then((ms) =>
           ms.map((m) => ({ id: m.id, nombre: m.nombre, fecha: m.fecha, cantidadCantos: m.cantidadCantos }))
         )
       : Promise.resolve([]),
@@ -106,7 +115,36 @@ export async function fuentesParaWidgets(coroId: string, recetas: Receta[]): Pro
       ? favoritosDelCoro(coroId).then((fs) => fs.map((f) => ({ id: f.id, titulo: f.titulo })))
       : Promise.resolve([]),
     pide.has('lecturas') ? lecturasDeHoy().catch(() => null) : Promise.resolve(null),
+    pide.has('proxima_misa')
+      ? listaMisas.then(async (ms) => {
+          const resumen = misaDeInicio(ms, hoyISO())
+          const m = resumen ? await obtenerMisa(resumen.id) : null
+          if (!m) return null
+          return {
+            id: m.id,
+            nombre: m.nombre,
+            fecha: m.fecha,
+            cantos: m.cantos.map((c) => ({
+              filaId: c.id,
+              titulo: c.titulo,
+              momento: c.momentoNombre,
+              momentoOrden: c.momentoOrden,
+              orden: c.orden,
+            })),
+          }
+        })
+      : Promise.resolve(null),
+    pide.has('inscripciones')
+      ? listaMisas.then((ms) =>
+          ms.map((m) => ({
+            id: m.id,
+            nombre: m.nombre,
+            fecha: m.fecha,
+            anotado: m.quienes.some((q) => q.perfilId === usuarioId),
+          }))
+        )
+      : Promise.resolve([]),
   ])
 
-  return { cantos, misas, favoritas, lecturas }
+  return { cantos, misas, favoritas, lecturas, proximaMisa, inscripciones }
 }

@@ -37,7 +37,9 @@ type Receta = {
 
 Las lecturas de hoy se traen con `traerLecturasDeIglesia` (la misma de H30) y se guardan en memoria del proceso por fecha: 6 h si salió bien, 10 min si falló. Cada parte muestra su cita y el texto se abre al tocarla.
 
-Ensayos, inscripciones y sugerencias quedan para una segunda versión.
+**Playlist** (`proxima_misa` → `playlist`): los cantos de la misa de hoy o la próxima, en orden litúrgico; cada uno abre la lectura de esa misa (con play). **Inscripciones** (`inscripciones` → `inscripcion`): las próximas misas con «Me anoto», que guarda lo mismo que el «Voy» de Mi misa (`aporte = 'asistencia'`) con las actions de siempre.
+
+Quedan fuera: escenas por celebración (Matrimonio, Bautizo…), porque el repertorio no tiene ese dato; ensayos y sugerencias.
 
 - Un esquema zod (`lib/motores/widget-receta.ts`) valida la salida de la IA. Una receta inválida
   no se guarda: se muestra «No pude armarlo» con la sugerencia de reformular.
