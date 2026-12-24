@@ -74,32 +74,19 @@ export default function FilaCanto({
         >
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[16px] leading-tight font-semibold">{canto.titulo}</span>
-            {(canto.tono || canto.autor) && (
+            {/* Sin el tono en la lista (feedback del dueño, 2026-12-24: «es
+                innecesario»): se ve al abrir el canto. Las veces cantadas van
+                en texto chico junto al autor, no en una regleta que compite
+                con el título. */}
+            {(canto.autor || canto.veces > 0) && (
               <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-texto-tenue">
-                {canto.tono && (
-                  <span className="font-cifrado text-[13px] font-bold text-acorde">{canto.tono}</span>
-                )}
-                {canto.tono && canto.autor && <span aria-hidden>·</span>}
                 {canto.autor && <span className="truncate">{canto.autor}</span>}
-              </span>
-            )}
-            {/* La regleta: cuánto se cantó, contra la más cantada del coro.
-                Solo en las que tienen historia: una vía vacía en cada fila
-                sería una raya más, no un dato. */}
-            {canto.veces > 0 && (
-              <span className="mt-1 flex items-center gap-2 text-sm text-texto-tenue">
-                <span className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-superficie-alta" aria-hidden>
-                  <span
-                    className="block h-full rounded-full bg-acento"
-                    style={{ width: `${canto.intensidad}%` }}
-                  />
-                </span>
-                <span className="shrink-0 tabular-nums">
-                  {canto.veces}×
-                  <span className="sr-only">
-                    {canto.veces === 1 ? ' cantada una vez' : ` cantada ${canto.veces} veces`}
+                {canto.autor && canto.veces > 0 && <span aria-hidden>·</span>}
+                {canto.veces > 0 && (
+                  <span className="shrink-0 tabular-nums">
+                    {canto.veces === 1 ? 'cantada 1 vez' : `cantada ${canto.veces} veces`}
                   </span>
-                </span>
+                )}
               </span>
             )}
           </span>

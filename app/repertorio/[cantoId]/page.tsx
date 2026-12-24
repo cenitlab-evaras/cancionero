@@ -467,6 +467,20 @@ export default async function CantoPage({
           mostrarTono={mostrarAcordes && !facil}
           tamanoLetra={tamanoLetra}
           mostrarAcordes={mostrarAcordes}
+          principal={
+            <Controles
+              cantoId={canto.id}
+              coroId={sesion.coroActivo!.id}
+              transposicion={transposicion}
+              tamanoLetra={tamanoLetra}
+              tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
+              mostrarAcordes={mostrarAcordes}
+              simple={facil}
+              sinTamano
+              sinTransposicion
+              enBarra
+            />
+          }
           panel={
             <>
               {/* Las herramientas que no son de tocar (maqueta «Teleprompter»):
@@ -481,17 +495,6 @@ export default async function CantoPage({
                   </EnlaceIcono>
                 )}
               </div>
-              <Controles
-                cantoId={canto.id}
-                coroId={sesion.coroActivo!.id}
-                transposicion={transposicion}
-                tamanoLetra={tamanoLetra}
-                tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
-                mostrarAcordes={mostrarAcordes}
-                simple={facil}
-                sinTamano
-                sinTransposicion
-              />
               {/* Sin avatar en la lectura: el comentario se pide desde acá. */}
               <FilaEnviarComentario />
             </>

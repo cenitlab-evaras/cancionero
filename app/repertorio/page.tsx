@@ -42,8 +42,8 @@ function hrefDeVista(vista: 'todas' | null, q: string) {
 }
 
 /**
- * «Momentos / Todas»: el segmento Escenario (2026-12-18), compacto al lado del
- * título desde el 2026-12-22 (el encabezado ocupaba un tercio de la pantalla).
+ * «Momentos / Todas»: el segmento Escenario (2026-12-18). Desde el 2026-12-24
+ * abre la fila de los momentos, sin título grande encima (feedback del dueño).
  * «Seleccionar» se fue junto al buscador: es una acción, no una vista.
  */
 function SegmentoVista({ vista, q, modoSeleccion }: { vista: 'todas' | undefined; q: string; modoSeleccion: boolean }) {
@@ -234,13 +234,13 @@ export default async function RepertorioPage({
             selección no sobrevive a un cambio de modo ni de vista. */}
         <ProveedorSeleccion key={modoSeleccion ? 'seleccion' : 'normal'} habilitado={modoSeleccion}>
         <div className="sticky top-0 z-(--z-barra) -mx-4 -mt-3 bg-fondo px-4 py-2">
-          <div className="flex items-center justify-between gap-3">
-            {/* «Canciones» siempre: el segmento ya dice qué vista es. Sin
-                «Nuevo»: cargar un canto es del admin, desde Herramientas. */}
-            <h1 className="titulo-pantalla min-w-0 truncate leading-tight">Canciones</h1>
-            <SegmentoVista vista={vista} q={q} modoSeleccion={modoSeleccion} />
-          </div>
-          <div className="mt-2 flex items-center gap-2">
+          {/* Encabezado en dos filas (feedback del dueño, 2026-12-24: «los
+              botones de arriba usan mucho espacio»): sin el título grande —la
+              pestaña Cantar de abajo ya dice dónde estás; queda para lectores
+              de pantalla—, el buscador manda arriba y «Momentos / Todas» va
+              como primer control de la fila de momentos. */}
+          <h1 className="sr-only">Canciones</h1>
+          <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
               <Buscador valorInicial={q} vista={vista} filtros={sp} className="" />
             </div>
@@ -258,7 +258,10 @@ export default async function RepertorioPage({
               </Link>
             )}
           </div>
-          {vista !== 'todas' && <Atajos momentos={momentos} className="mt-1 min-w-0" />}
+          <div className="mt-2 flex min-w-0 items-center gap-2">
+            <SegmentoVista vista={vista} q={q} modoSeleccion={modoSeleccion} />
+            {vista !== 'todas' && <Atajos momentos={momentos} className="min-w-0 flex-1" />}
+          </div>
         </div>
 
         {vista === 'todas' ? (

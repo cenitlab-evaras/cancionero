@@ -42,6 +42,7 @@ export default function BarraLecturaEscenario({
   mostrarAcordes,
   siguiente,
   panel,
+  principal,
 }: {
   cantoId: string
   coroId: string
@@ -62,6 +63,8 @@ export default function BarraLecturaEscenario({
   siguiente?: { href: string; titulo: string | null }
   /** El contenido del panel de controles, si esta pantalla lo tiene. */
   panel?: ReactNode
+  /** Lo primero de la barra (el play del auto-scroll); con panel, el tono pasa al panel. */
+  principal?: ReactNode
 }) {
   const router = useRouter()
   const [, iniciarTransicion] = useTransition()
@@ -126,22 +129,8 @@ export default function BarraLecturaEscenario({
   const nombreTamano = NOMBRES_TAMANO[presetDePixeles(tamanoOptimista)]
   const nombreSiguiente = NOMBRES_TAMANO[presetDePixeles(cicloTamano(tamanoOptimista))]
 
-  return (
-    <div data-barra-lectura-escenario className="border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
-      {aviso && (
-        <p role="status" className="mx-auto max-w-2xl px-4 pt-1 text-xs text-peligro">
-          {aviso}
-        </p>
-      )}
-
-      {panel !== undefined && (
-        <PanelLectura abierto={panelAbierto} onCambio={setPanelAbierto}>
-          {panel}
-        </PanelLectura>
-      )}
-
-      <div className="mx-auto flex w-full max-w-2xl items-center gap-1 px-2 py-1">
-        {mostrarTono ? (
+  const tonoEnPanel = principal !== undefined && panel !== undefined
+  const bloqueTono = mostrarTono ? (
           <div className="flex min-w-0 flex-1 items-center justify-center gap-0.5">
             {!soloVer && (
               <button
@@ -188,9 +177,29 @@ export default function BarraLecturaEscenario({
               </button>
             )}
           </div>
-        ) : (
-          <span className="flex-1" />
-        )}
+          ) : null
+
+  return (
+    <div data-barra-lectura-escenario className="border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
+      {aviso && (
+        <p role="status" className="mx-auto max-w-2xl px-4 pt-1 text-xs text-peligro">
+          {aviso}
+        </p>
+      )}
+
+      {panel !== undefined && (
+        <PanelLectura abierto={panelAbierto} onCambio={setPanelAbierto}>
+          {/* El tono arriba, junto a Do·Re·Mi; «Enviar comentario» queda al final. */}
+          {tonoEnPanel && bloqueTono && <div className="flex px-2 pt-1">{bloqueTono}</div>}
+          {panel}
+        </PanelLectura>
+      )}
+
+      <div className="mx-auto flex w-full max-w-2xl items-center gap-1 px-2 py-1">
+        {/* Adelante va lo de leer (feedback del dueño, 2026-12-24): el play del
+            auto-scroll y el Aa. El tono baja al panel, junto a Do·Re·Mi. Sin
+            `principal` (o sin panel), la barra es la de antes, con el tono. */}
+        {tonoEnPanel ? principal : (bloqueTono ?? <span className="flex-1" />)}
 
         {/* Aa: cicla los tres presets y guarda el píxel del siguiente. */}
         <button

@@ -42,6 +42,7 @@ export default function Controles({
   sinAutoScroll = false,
   sinTamano = false,
   sinTransposicion = false,
+  enBarra = false,
 }: {
   cantoId: string
   coroId: string
@@ -79,6 +80,11 @@ export default function Controles({
    * veces el mismo control; el auto-scroll sigue viviendo acá.
    */
   sinTransposicion?: boolean
+  /**
+   * En la barra fija de la lectura (feedback del dueño, 2026-12-24): solo el
+   * play del auto-scroll y, mientras corre, su velocidad. Sin borde ni panel.
+   */
+  enBarra?: boolean
 }) {
   const router = useRouter()
   const [, iniciarTransicion] = useTransition()
@@ -117,6 +123,23 @@ export default function Controles({
   const enOriginal = optimista.transposicion === 0
   const signo =
     optimista.transposicion > 0 ? `+${optimista.transposicion}` : `${optimista.transposicion}`
+
+  if (enBarra) {
+    return (
+      <div className="flex min-w-0 flex-1 items-center gap-1">
+        <BotonIcono
+          etiqueta={scroll.andando ? 'Pausar el desplazamiento' : 'Desplazar solo'}
+          apariencia="borde"
+          aria-pressed={scroll.andando}
+          onClick={scroll.alternar}
+          className={scroll.andando ? '!border-texto !bg-superficie-alta' : ''}
+        >
+          {scroll.andando ? <IconoPausa /> : <IconoReproducir />}
+        </BotonIcono>
+        {scroll.andando && <Velocidad velocidad={scroll.velocidad} setVelocidad={scroll.setVelocidad} />}
+      </div>
+    )
+  }
 
   return (
     // El `sticky` no vive acá: lo pone la pila inferior de la página, para que

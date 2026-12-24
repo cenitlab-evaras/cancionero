@@ -297,29 +297,32 @@ export default async function EjecucionPage({
             tamanoLetra={tamanoLetra}
             mostrarAcordes={mostrarAcordes}
             siguiente={siguiente}
+            principal={
+              <Controles
+                cantoId={canto.id}
+                coroId={sesion.coroActivo!.id}
+                transposicion={transposicion}
+                tamanoLetra={tamanoLetra}
+                tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
+                mostrarAcordes={mostrarAcordes}
+                simple={facil}
+                sinTamano
+                sinTransposicion
+                enBarra
+                misa={{
+                  misaId: misa.id,
+                  filaId: fila.id,
+                  fijado: tono.fijado,
+                  puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
+                }}
+              />
+            }
             panel={
               <>
                 <div className="flex items-center gap-1 px-2 pt-1">
                   {!facil && <Notacion latina={herramientas.latina} />}
                   <ConmutadorTema />
                 </div>
-                <Controles
-                  cantoId={canto.id}
-                  coroId={sesion.coroActivo!.id}
-                  transposicion={transposicion}
-                  tamanoLetra={tamanoLetra}
-                  tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
-                  mostrarAcordes={mostrarAcordes}
-                  simple={facil}
-                  sinTamano
-                  sinTransposicion
-                  misa={{
-                    misaId: misa.id,
-                    filaId: fila.id,
-                    fijado: tono.fijado,
-                    puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
-                  }}
-                />
                 <FilaEnviarComentario />
               </>
             }
