@@ -9,6 +9,8 @@ import Cabecera from '@/app/componentes/cabecera'
 import ListaMiembros from './lista'
 import { fichasDelCoro } from '@/lib/datos/ficha'
 import { tituloDe } from '@/lib/marca'
+import { qrsDelCoro } from '@/lib/datos/invitaciones-qr'
+import InvitarConQr from './invitar-qr'
 
 export const metadata = { title: tituloDe('Miembros del coro') }
 
@@ -59,12 +61,14 @@ export default async function MiembrosPage() {
   // pantalla no ofrece lo que la matriz no concede (§8.3).
   // 2026-11-25: las invitaciones de miembro del coro son del director; la RLS
   // deja ver solo las de su coro que además son de miembro.
-  const [perfiles, fichas, invitaciones] = await Promise.all([
+  const invitaConQr = sesion.coroActivo.rolLocal === 'director' && puede(sesion.sujeto, 'invitar_miembro')
+  const [perfiles, fichas, invitaciones, qrs] = await Promise.all([
     perfilesConVinculo(sesion.coroActivo.id),
     puede(sesion.sujeto, 'ver_ficha_del_coro')
       ? fichasDelCoro(sesion.coroActivo.id)
       : Promise.resolve([]),
     invitacionesPendientes(sesion.coroActivo.id),
+    invitaConQr ? qrsDelCoro(sesion.coroActivo.id).catch(() => []) : Promise.resolve([]),
   ])
   const resumen = resumenDeMiembros(perfiles)
 
@@ -86,6 +90,8 @@ export default async function MiembrosPage() {
           fichas={fichas}
           invitaciones={invitaciones}
         />
+
+        {invitaConQr && <InvitarConQr qrs={qrs} />}
       </main>
     </>
   )

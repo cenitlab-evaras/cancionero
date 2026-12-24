@@ -2559,6 +2559,64 @@ async function main() {
     await director.from('widgets').delete().eq('id', wDir?.id ?? '')
   }
 
+  // --- 2026-12-24 · Invitación personal por QR ---------------------------------
+  {
+    const { data: accesoQ } = await director.from('coro_acceso').select('coro_id').eq('rol_local', 'director').limit(1).single()
+    const coroQ = accesoQ!.coro_id as string
+    const idDirQ = (await director.auth.getUser()).data.user!.id
+    const tokenQ = tokenNuevo()
+    const hashQ = hashDeToken(tokenQ)
+    const vence = new Date(Date.now() + 7 * 86_400_000).toISOString()
+
+    const { data: qr, error: errQr } = await director
+      .from('invitacion_qr')
+      .insert({ coro_id: coroQ, nombre: 'Prueba QR', token_hash: hashQ, creada_por: idDirQ, expira_en: vence })
+      .select('id')
+      .single()
+    comprobar('director@ crea un QR de invitación para su coro', !errQr && !!qr, errQr?.message ?? 'creado')
+
+    const { error: errQrMus } = await musico
+      .from('invitacion_qr')
+      .insert({ coro_id: coroQ, nombre: 'X', token_hash: hashDeToken(tokenNuevo()), creada_por: idDirQ, expira_en: vence })
+    comprobar('musico@ no puede crear QR de invitación', !!errQrMus, errQrMus ? 'rechazado' : 'SE ESCRIBIÓ')
+
+    const { data: verQrMus } = await musico.from('invitacion_qr').select('id')
+    const { data: verQrAjeno } = await ajeno.from('invitacion_qr').select('id')
+    comprobar('musico@ y ajeno@ no ven los QR del coro', (verQrMus?.length ?? 0) === 0 && (verQrAjeno?.length ?? 0) === 0, `${verQrMus?.length ?? 0} / ${verQrAjeno?.length ?? 0} filas`)
+
+    const { error: errUsar } = await director.from('invitacion_qr').update({ usada_en: new Date().toISOString() }).eq('id', qr?.id ?? '')
+    comprobar('nadie marca un QR como usado a mano (solo la función)', !!errUsar, errUsar ? 'rechazado' : 'SE ESCRIBIÓ')
+
+    const anonQ = createClient(URL, PUBLISHABLE, { auth: { autoRefreshToken: false, persistSession: false } })
+    const { data: pub } = await anonQ.rpc('invitacion_qr_publica', { p_hash: hashQ })
+    const { data: pubMal } = await anonQ.rpc('invitacion_qr_publica', { p_hash: hashDeToken(tokenNuevo()) })
+    comprobar(
+      'sin sesión, un QR válido muestra solo coro y nombre; uno inventado, nada',
+      (pub as { nombre: string }[] | null)?.[0]?.nombre === 'Prueba QR' && ((pubMal as unknown[] | null)?.length ?? 0) === 0,
+      `${JSON.stringify(pub)} / ${(pubMal as unknown[] | null)?.length ?? 0}`
+    )
+    const { error: errAnonAcepta } = await anonQ.rpc('aceptar_invitacion_qr', { p_hash: hashQ })
+    comprobar('sin sesión no se acepta un QR', !!errAnonAcepta, errAnonAcepta ? 'rechazado' : 'SE ACEPTÓ')
+
+    const { error: errAcepta } = await ajeno.rpc('aceptar_invitacion_qr', { p_hash: hashQ })
+    const { data: ahoraVe } = await ajeno.from('coro_acceso').select('rol_local').eq('coro_id', coroQ)
+    comprobar('ajeno@ acepta el QR y queda como miembro', !errAcepta && ahoraVe?.[0]?.rol_local === 'miembro', errAcepta?.message ?? `rol ${ahoraVe?.[0]?.rol_local}`)
+
+    const { error: errDosVeces } = await musico.rpc('aceptar_invitacion_qr', { p_hash: hashQ })
+    comprobar('el QR sirve una sola vez', !!errDosVeces, errDosVeces ? 'rechazado' : 'SE ACEPTÓ DOS VECES')
+
+    // Limpieza: ajeno@ vuelve a ser ajeno, y el QR de prueba se borra.
+    const secretaQ = process.env.SUPABASE_SECRET_KEY
+    if (secretaQ) {
+      const servicioQ = createClient(URL, secretaQ, { auth: { autoRefreshToken: false, persistSession: false } })
+      const idAjenoQ = (await ajeno.auth.getUser()).data.user!.id
+      await servicioQ.from('coro_acceso').delete().eq('perfil_id', idAjenoQ).eq('coro_id', coroQ)
+      await servicioQ.from('invitacion_qr').delete().eq('coro_id', coroQ).eq('nombre', 'Prueba QR')
+    } else {
+      console.log('  ! sin SUPABASE_SECRET_KEY: ajeno@ quedó en el coro de prueba')
+    }
+  }
+
   const fallidos = resultados.filter((r) => !r.ok)
   console.log(`\n${resultados.length - fallidos.length}/${resultados.length} comprobaciones en verde`)
   if (fallidos.length > 0) process.exit(1)

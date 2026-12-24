@@ -78,7 +78,10 @@ Piezas que hay que leer juntas:
   (`docs/superpowers/specs/2026-12-20-qr-bot-solicitudes-design.md` §3), y los comentarios con
   captura (`docs/superpowers/specs/2026-12-22-feedback-design.md`): borrar la captura huérfana si
   el insert falla después de subirla (`app/feedback/acciones.ts`) y purgar las capturas de los
-  comentarios revisados hace 30 días (`lib/datos/feedback.ts`)).
+  comentarios revisados hace 30 días (`lib/datos/feedback.ts`)), y crear la cuenta de quien se une con
+  un QR de invitación personal (`app/unirse/acciones.ts`, 2026-12-24): solo `auth.admin.createUser`,
+  después de comprobar que el QR sirve; el vínculo y la aprobación los hace `aceptar_invitacion_qr`
+  con la sesión de la persona).
 - `supabase/migrations/` — esquema `public`. Roles: global en `perfiles.rol`
   (`admin`/`usuario`/`externo`), local en `coro_acceso.rol_local` (`director`/`miembro`). Las
   tablas con alcance de coro llevan `coro_id` denormalizado (con foránea compuesta cuando hace
