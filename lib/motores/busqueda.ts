@@ -70,3 +70,18 @@ export function coincideOpcion(opcion: OpcionBuscable, termino: string): boolean
   )
   return palabras.every((p) => pajar.includes(p))
 }
+
+/** Lo mínimo escrito para ofrecer un canto desde el widget (el dueño, 2026-12-25). */
+export const MINIMO_COINCIDENCIA_FUERTE = 4
+
+/**
+ * ¿Lo escrito es, casi seguro, el título de este canto? La red de seguridad
+ * de «¿Qué quieres ver?» (2026-12-25): el título normalizado EMPIEZA con el
+ * texto normalizado (o es igual), y el texto tiene al menos 4 caracteres.
+ * Más laxo sería ruido sobre un pedido de widget legítimo.
+ */
+export function esCoincidenciaFuerte(titulo: string, texto: string): boolean {
+  const aguja = normalizarBusqueda(texto)
+  if (aguja.length < MINIMO_COINCIDENCIA_FUERTE) return false
+  return normalizarBusqueda(titulo).startsWith(aguja)
+}

@@ -1,21 +1,78 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import Link from 'next/link'
+import { useEffect, useRef, useState, useTransition } from 'react'
 import { armarWidget, guardarWidget } from './acciones'
 import { chipsDeReceta, type Receta } from '@/lib/motores/widget-receta'
 import type { Pintado } from '@/lib/motores/widget-datos'
+import { ideasDelWidget } from '@/lib/motores/widget-ideas'
+import { esCoincidenciaFuerte, MINIMO_COINCIDENCIA_FUERTE, normalizarBusqueda } from '@/lib/motores/busqueda'
 import { IconoAgregar } from '@/app/componentes/iconos'
 import VistaWidget from './vista-widget'
 
-const IDEAS = ['las lecturas de hoy', 'los cantos de la próxima celebración', 'anotarme a las celebraciones', 'cantos para matrimonio', 'mis favoritas', 'las 5 más cantadas en la comunión', 'próximas celebraciones', 'cantos que hace tiempo no cantamos']
+/** Se pregunta cuando se deja de teclear, no en cada letra. */
+const ESPERA_AVISO_MS = 300
 
-/** «+ Widget»: pedir en palabras → vista previa → guardar (2026-12-24). */
-export default function NuevoWidget() {
+type CantoProbable = { id: string; titulo: string; varios: boolean; texto: string }
+
+/**
+ * «+ Widget»: pedir en palabras → vista previa → guardar (2026-12-24).
+ *
+ * 2026-12-25 (el dueño): solo 3 ideas a la vista —según quién mira, motor
+ * `ideasDelWidget`— y «Más ideas» despliega el resto. Y una red de seguridad:
+ * si lo escrito es el comienzo del título de un canto, se ofrece abrirlo (la
+ * misma búsqueda del buscador de Hoy, sin IA). No bloquea «Armar».
+ */
+export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [pedido, setPedido] = useState('')
   const [armado, setArmado] = useState<{ receta: Receta; vista: Pintado } | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [masIdeas, setMasIdeas] = useState(false)
+  const [probable, setProbable] = useState<CantoProbable | null>(null)
   const [pendiente, iniciar] = useTransition()
+  const ideas = ideasDelWidget(dirige)
+  const tarjeta = useRef<HTMLDivElement>(null)
+
+  // Al abrir, la tarjeta entera a la vista: «Armar» sin desplazarse (2026-12-25).
+  useEffect(() => {
+    if (abierto) tarjeta.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [abierto])
+
+  const texto = pedido.trim()
+  const buscable = abierto && !armado && normalizarBusqueda(texto).length >= MINIMO_COINCIDENCIA_FUERTE
+
+  useEffect(() => {
+    if (!buscable) return
+    const control = new AbortController()
+    const espera = setTimeout(async () => {
+      try {
+        const r = await fetch(`/api/buscar?q=${encodeURIComponent(texto)}`, { signal: control.signal })
+        if (!r.ok) return
+        const { cantos } = (await r.json()) as { cantos: { id: string; titulo: string }[] }
+        const fuertes = cantos.filter((c) => esCoincidenciaFuerte(c.titulo, texto))
+        setProbable(
+          fuertes.length ? { id: fuertes[0].id, titulo: fuertes[0].titulo, varios: fuertes.length > 1, texto } : null
+        )
+      } catch {
+        // Abortada por una tecla nueva o sin red: el aviso es solo una ayuda.
+      }
+    }, ESPERA_AVISO_MS)
+    return () => {
+      clearTimeout(espera)
+      control.abort()
+    }
+  }, [buscable, texto])
+
+  // Solo se muestra el aviso que corresponde a lo que está escrito ahora.
+  const aviso = buscable && probable?.texto === texto ? probable : null
+  const avisoId = aviso?.id ?? null
+
+  // El aviso empuja «Armar» hacia abajo: si lo deja bajo la barra, se sube
+  // lo justo (`nearest` no mueve nada si ya se ve).
+  useEffect(() => {
+    if (avisoId) tarjeta.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }, [avisoId])
 
   const reiniciar = () => {
     setAbierto(false)
@@ -38,7 +95,7 @@ export default function NuevoWidget() {
   }
 
   return (
-    <div className="rounded-[18px] border border-acento/30 bg-superficie p-4">
+    <div ref={tarjeta} className="scroll-mb-24 rounded-[18px] border border-acento/30 bg-superficie p-4">
       {!armado ? (
         <form
           onSubmit={(e) => {
@@ -66,8 +123,32 @@ export default function NuevoWidget() {
             placeholder="las 5 canciones que más cantamos en la entrada"
             className="mt-2 w-full rounded-xl border border-borde-fuerte bg-fondo p-3 text-[16px] text-texto"
           />
+          {aviso && (
+            <p
+              role="status"
+              className="mt-2 flex flex-wrap items-center gap-x-2 rounded-xl bg-superficie-alta px-3 py-1 text-[14px] text-texto"
+            >
+              <span className="py-2">
+                ¿Buscas el canto <b>«{aviso.titulo}»</b>?
+              </span>
+              <Link
+                href={`/repertorio/${aviso.id}?desde=hoy`}
+                className="tactil inline-flex items-center font-bold text-acento"
+              >
+                Ábrelo →
+              </Link>
+              {aviso.varios && (
+                <Link
+                  href={`/buscar?q=${encodeURIComponent(aviso.texto)}`}
+                  className="tactil inline-flex items-center text-texto-tenue underline underline-offset-2"
+                >
+                  ver más
+                </Link>
+              )}
+            </p>
+          )}
           <div className="mt-1 flex flex-wrap gap-1.5">
-            {IDEAS.map((idea) => (
+            {[...ideas.visibles, ...(masIdeas ? ideas.resto : [])].map((idea) => (
               <button
                 key={idea}
                 type="button"
@@ -77,6 +158,16 @@ export default function NuevoWidget() {
                 {idea}
               </button>
             ))}
+            {ideas.resto.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setMasIdeas((v) => !v)}
+                aria-expanded={masIdeas}
+                className="tactil px-1 text-[13px] text-texto-tenue underline underline-offset-[3px]"
+              >
+                {masIdeas ? 'Menos ideas ▴' : 'Más ideas ▾'}
+              </button>
+            )}
           </div>
           {error && (
             <p role="alert" className="mt-3 rounded-xl bg-peligro/15 p-3 text-[14px] text-peligro">

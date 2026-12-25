@@ -27,7 +27,7 @@ export default async function TableroWidgets({ sesion }: { sesion: SesionCantora
     <section className="mt-7">
       <OrdenWidgets
         coroId={sesion.coroActivo.id}
-        pie={<NuevoWidget />}
+        pie={<NuevoWidget dirige={puede(sesion.sujeto, 'editar_misa')} />}
         items={
           datos
             ? widgets.map((w) => ({

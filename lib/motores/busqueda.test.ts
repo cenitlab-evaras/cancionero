@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { coincideBusqueda, coincideOpcion, normalizarBusqueda } from './busqueda'
+import { coincideBusqueda, coincideOpcion, esCoincidenciaFuerte, normalizarBusqueda } from './busqueda'
 
 // RF-02 del funcional: la búsqueda coincide por título O por autor, sin
 // distinguir mayúsculas ni acentos.
@@ -109,5 +109,36 @@ describe('coincideOpcion', () => {
 
   test('un término vacío coincide con todo', () => {
     expect(coincideOpcion({ texto: 'Miembros' }, '  ')).toBe(true)
+  })
+})
+
+// Red de seguridad del widget (2026-12-25): si lo escrito en «¿Qué quieres
+// ver?» es el comienzo de un título, se ofrece abrir el canto. Solo coincidencia
+// FUERTE: el título empieza con lo escrito (o es igual), con 4 letras o más.
+describe('esCoincidenciaFuerte', () => {
+  test('el título empieza con lo escrito, sin tildes ni mayúsculas', () => {
+    expect(esCoincidenciaFuerte('Ven y verás', 'ven y veras')).toBe(true)
+    expect(esCoincidenciaFuerte('Ven y verás', 'VEN Y')).toBe(true)
+  })
+
+  test('igual al título también vale', () => {
+    expect(esCoincidenciaFuerte('Ven y verás', 'Ven y verás')).toBe(true)
+  })
+
+  test('en medio del título no basta', () => {
+    expect(esCoincidenciaFuerte('Espíritu Santo, ven', 'santo')).toBe(false)
+  })
+
+  test('menos de 4 caracteres no cuenta, aunque sea el comienzo', () => {
+    expect(esCoincidenciaFuerte('Ven y verás', 'ven')).toBe(false)
+    expect(esCoincidenciaFuerte('Ven y verás', ' v e')).toBe(false)
+  })
+
+  test('un pedido de widget que sigue más allá del título no coincide', () => {
+    expect(esCoincidenciaFuerte('Ven', 'ven a ver mis favoritas')).toBe(false)
+  })
+
+  test('la ñ no es una n', () => {
+    expect(esCoincidenciaFuerte('Niño Dios', 'nino dios')).toBe(false)
   })
 })
