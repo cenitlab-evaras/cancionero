@@ -24,7 +24,7 @@ import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
-import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
+import { textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
@@ -218,13 +218,7 @@ export default async function CantoPage({
     latina: herramientasLectura.latina,
   }).quienCanta.some(Boolean)
 
-  // Fase 2 Escenario (2026-12-16): la línea de contexto («Momento · Tono E»)
-  // y la fuente del cancionero al pie, ambas visibles sin abrir «Sobre este
-  // canto».
-  const contextoLectura = textoContextoLectura({
-    momento: canto.momentos.map((m) => m.nombre).join(', ') || null,
-    tono: tonalidadActual ? nombrar(tonalidadActual) : null,
-  })
+  // La fuente del cancionero al pie, visible sin abrir «Sobre este canto».
   const fuenteCanto = textoFuenteCanto({
     fuenteTitulo: canto.fuenteTitulo,
     fuenteNumero: canto.fuenteNumero,
@@ -282,33 +276,14 @@ export default async function CantoPage({
           <CorazonLectura cantoId={canto.id} anclado={favorito} />
         </div>
 
-        {/* La línea de contexto Escenario (Fase 2): momento y tono de un
-            vistazo, como eyebrow de 12 px. El momento salió de la línea de
-            abajo: ahora vive acá, que es su lugar en Escenario. */}
-        {contextoLectura && (
-          <p className="mt-2 px-4 text-xs text-texto-tenue">{contextoLectura}</p>
-        )}
-
-        {/* Una línea, y solo con lo que se sabe: sin «Autor no declarado»
-            ocupando el mejor lugar de la pantalla. */}
-        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 px-4 text-sm text-texto-tenue">
-          {/* H10 · El miembro tiene que enterarse acá, no solo en el listado:
-              esta es la pantalla donde se para a tocar. */}
-          {etiquetaEstado(canto.estado) && (
-            <span className="rounded border border-borde-fuerte px-1.5 text-sm font-bold text-texto">
-              {etiquetaEstado(canto.estado)}
-            </span>
-          )}
-          {[
-            canto.autor,
-            canto.tonalidadOriginal ? `original en ${nombrar(canto.tonalidadOriginal)}` : null,
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-          {!facil && herramientas.darTono && tonoParaDar && (
+        {/* 2026-12-25 · El dueño: arriba sobra el contexto. El momento ya lo da
+            la lista y el tono vive en la barra; autor, estado y tono original
+            bajan al pie, junto a la fuente. Arriba queda solo «Dar el tono». */}
+        {!facil && herramientas.darTono && tonoParaDar && (
+          <p className="mt-2 px-4">
             <DarTono tonalidad={tonoParaDar} etiqueta={nombrar(tonoParaDar)} />
-          )}
-        </p>
+          </p>
+        )}
 
         {partitura && !facil && <PestanasCanto cantoId={canto.id} activa="cifrado" />}
 
@@ -341,7 +316,24 @@ export default async function CantoPage({
 
         {/* Fase 2 Escenario: la fuente del cancionero al pie, visible sin abrir
             «Sobre este canto» (antes vivía solo adentro del `<details>`). */}
-        {fuenteCanto && <p className="mt-4 px-4 text-xs text-texto-tenue">{fuenteCanto}</p>}
+        {/* El pie del canto: estado (H10, el miembro tiene que enterarse en
+            esta pantalla), autor, tono original y fuente. Solo lo que se sabe. */}
+        <div className="mt-6 flex flex-col gap-1 px-4 text-xs text-texto-tenue">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {etiquetaEstado(canto.estado) && (
+              <span className="rounded border border-borde-fuerte px-1.5 font-bold text-texto">
+                {etiquetaEstado(canto.estado)}
+              </span>
+            )}
+            {[
+              canto.autor,
+              canto.tonalidadOriginal ? `original en ${nombrar(canto.tonalidadOriginal)}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {fuenteCanto && <p>{fuenteCanto}</p>}
+        </div>
 
         {/* El aviso es solo para el canto que NO TIENE acordes. Con los acordes
             apagados a propósito, decir "no tiene acordes" sería mentir (H11). */}
