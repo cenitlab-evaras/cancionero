@@ -53,7 +53,7 @@ export default function FormularioEntrar() {
     'tactil rounded-lg border border-borde-fuerte bg-superficie px-3 text-base text-texto transition-colors placeholder:text-texto-tenue hover:border-texto-tenue focus:border-acento'
 
   return (
-    <form onSubmit={entrar} className="mt-8 flex flex-col gap-4">
+    <form method="post" onSubmit={entrar} className="mt-8 flex flex-col gap-4">
       <label className="flex flex-col gap-1.5">
         <span className="text-sm text-texto-tenue">Correo</span>
         <input

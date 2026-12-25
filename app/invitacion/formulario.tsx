@@ -69,7 +69,7 @@ export default function FormularioInvitacion({ inv, nuevo }: { inv: string; nuev
     'tactil rounded-lg border border-borde-fuerte bg-superficie px-3 text-base text-texto transition-colors placeholder:text-texto-tenue hover:border-texto-tenue focus:border-acento'
 
   return (
-    <form onSubmit={unirse} className="mt-8 flex flex-col gap-4">
+    <form method="post" onSubmit={unirse} className="mt-8 flex flex-col gap-4">
       {nuevo && (
         <>
           <label className="flex flex-col gap-1.5">

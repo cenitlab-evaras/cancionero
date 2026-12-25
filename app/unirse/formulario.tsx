@@ -32,6 +32,7 @@ export default function FormularioUnirse({ token, conSesion }: { token: string; 
 
   return (
     <form
+      method="post"
       className="mt-8 flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault()
