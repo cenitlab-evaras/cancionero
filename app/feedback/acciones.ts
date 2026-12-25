@@ -49,6 +49,8 @@ const NO_ENVIO = 'No pudimos enviar tu comentario. Inténtalo de nuevo.'
 export async function cuantosQuedanHoy(): Promise<number | null> {
   const sesion = await obtenerSesion()
   if (!sesion) return null
+  // El admin no tiene tope: ni se cuenta (la base tampoco lo cuenta).
+  if (sesion.sujeto.rol === 'admin') return quedanHoy(0, true)
   const supabase = await createClient()
   // El mismo corte que el trigger `feedback_tope_diario`, calculado en el servidor.
   const { count, error } = await supabase

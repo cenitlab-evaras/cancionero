@@ -176,7 +176,9 @@ export function capturasParaBorrar(
 }
 
 /** Cuántos comentarios le quedan hoy a quien ya envió `enviadosHoy`. */
-export function quedanHoy(enviadosHoy: number): number {
+/** Cuántos le quedan hoy; `null` para el admin, que no tiene tope (2026-12-25). */
+export function quedanHoy(enviadosHoy: number, sinTope = false): number | null {
+  if (sinTope) return null
   return Math.max(0, TOPE_DIARIO - enviadosHoy)
 }
 

@@ -250,6 +250,10 @@ describe('cupo, contador y ruta', () => {
     expect(quedanHoy(5)).toBe(0)
     expect(quedanHoy(7)).toBe(0)
   })
+  test('quedanHoy: el admin no tiene tope (null = sin contador ni bloqueo)', () => {
+    expect(quedanHoy(9, true)).toBeNull()
+    expect(quedanHoy(0, true)).toBeNull()
+  })
   test('mostrarContador desde 1.800', () => {
     expect(mostrarContador(1799)).toBe(false)
     expect(mostrarContador(1800)).toBe(true)

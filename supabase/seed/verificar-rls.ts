@@ -2306,11 +2306,12 @@ async function main() {
       const rutaMusico = objeto(idMusico, 1)
       const rutaDirector = objeto(idDirector, 1)
       const limpiar = async () => {
-        await servicio.from('feedback').delete().in('autor_id', [idMusico, idDirector])
+        await servicio.from('feedback').delete().in('autor_id', [idMusico, idDirector, idAdmin])
         const propios = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => objeto(idMusico, n))
+        const delAdmin = [1, 2, 3, 4, 5, 6].map((n) => objeto(idAdmin, n))
         await servicio.storage
           .from('feedback')
-          .remove([...propios, rutaDirector, `${idMusico}/rls-prueba.jpg`])
+          .remove([...propios, ...delAdmin, rutaDirector, `${idMusico}/rls-prueba.jpg`])
       }
       await limpiar()
 
@@ -2503,6 +2504,20 @@ async function main() {
       // Por autor: el director no queda bloqueado por el cupo del músico.
       const { error: errCupoDir } = await bucketFb(director).upload(rutaDirector, jpg(2048), { contentType: 'image/jpeg' })
       comprobar('el cupo de capturas es por autor (director@ sí sube)', !errCupoDir, errCupoDir?.message ?? 'subido')
+
+      // 2026-12-25 · El admin no tiene tope: ni de comentarios ni de capturas.
+      let comentariosAdmin = 0
+      for (let n = 1; n <= 6; n++) {
+        const { error } = await admin.from('feedback').insert({ texto: `rls-prueba admin ${n}` })
+        if (!error) comentariosAdmin++
+      }
+      comprobar('admin@ escribe 6 comentarios en el día (sin tope)', comentariosAdmin === 6, `${comentariosAdmin} de 6`)
+      let capturasAdmin = 0
+      for (let n = 1; n <= 6; n++) {
+        const { error } = await bucketFb(admin).upload(objeto(idAdmin, n), jpg(2048), { contentType: 'image/jpeg' })
+        if (!error) capturasAdmin++
+      }
+      comprobar('admin@ sube 6 capturas en el día (sin tope)', capturasAdmin === 6, `${capturasAdmin} de 6`)
 
       await limpiar()
     }
