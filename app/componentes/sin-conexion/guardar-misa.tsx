@@ -13,7 +13,14 @@ import { IconoListo } from '../iconos'
  * Solo se monta para la misa de hoy o una que viene; la ruta igual lo vuelve a
  * comprobar y responde 204 a las demás.
  */
-export default function GuardarMisaSinConexion({ misaId }: { misaId: string }) {
+export default function GuardarMisaSinConexion({
+  misaId,
+  className = 'mt-1 text-sm',
+}: {
+  misaId: string
+  /** Margen y tamaño, según dónde se dibuje el aviso. */
+  className?: string
+}) {
   const [lista, setLista] = useState(false)
 
   useEffect(() => {
@@ -36,7 +43,7 @@ export default function GuardarMisaSinConexion({ misaId }: { misaId: string }) {
 
   if (!lista) return null
   return (
-    <p role="status" className="mt-1 flex items-center gap-1.5 text-sm text-texto-tenue">
+    <p role="status" className={`flex items-center gap-1.5 text-texto-tenue ${className}`}>
       <IconoListo tamano={16} className="shrink-0" />
       Lista sin conexión
     </p>

@@ -1,19 +1,20 @@
 import { describe, expect, test } from 'vitest'
 import {
+  agruparPorMomento,
   avataresDeAnotados,
-  lineaDeCabecera,
+  conMayuscula,
   nombreDeNivel,
-  nombresDeAnotados,
+  pestanaDe,
   resumenDeAportes,
-  resumenDeDetalles,
-  textoDeMiInscripcion,
+  textoDeAporte,
+  textoFichaQuienVa,
   textoDeNivel,
 } from './detalle-celebracion'
 
 /**
- * El detalle de una celebración, dirección B «Hoja + panel» (2026-12-25): los
- * cinco íconos mudos pasan a Detalles rotulados, y Quién va se compacta en
- * avatares, nombres y un resumen. Todo eso es texto calculado al leer.
+ * El detalle de una celebración, dirección C «Pestañas» (2026-12-25): los
+ * cinco íconos mudos pasan a fichas con texto, los cantos se agrupan por
+ * momento y Quién va tiene su pestaña. Todo eso es texto calculado al leer.
  */
 
 describe('textoDeNivel', () => {
@@ -36,64 +37,6 @@ describe('nombreDeNivel', () => {
   })
 })
 
-describe('resumenDeDetalles', () => {
-  test('la línea plegada: tipo · lugar · coro · complejidad', () => {
-    expect(
-      resumenDeDetalles({ tipo: 'Misa', lugar: 'Capilla San José', coro: 'Coro San José', nivel: 'media' })
-    ).toBe('Misa · Capilla San José · Coro San José · Complejidad media')
-  })
-  test('sin lugar (o en blanco) no deja un hueco entre puntos', () => {
-    expect(resumenDeDetalles({ tipo: 'Ensayo', lugar: null, coro: 'Coro', nivel: 'baja' })).toBe(
-      'Ensayo · Coro · Complejidad baja'
-    )
-    expect(resumenDeDetalles({ tipo: 'Ensayo', lugar: '   ', coro: 'Coro', nivel: 'baja' })).toBe(
-      'Ensayo · Coro · Complejidad baja'
-    )
-  })
-})
-
-describe('lineaDeCabecera', () => {
-  test('cantos, lecturas y anotados', () => {
-    expect(lineaDeCabecera({ cantos: 8, conLecturas: true, anotados: 3 })).toBe(
-      '8 cantos · con lecturas · 3 anotados'
-    )
-  })
-  test('singulares', () => {
-    expect(lineaDeCabecera({ cantos: 1, conLecturas: false, anotados: 1 })).toBe('1 canto · 1 anotado')
-  })
-  test('sin cantos, sin lecturas y nadie anotado', () => {
-    expect(lineaDeCabecera({ cantos: 0, conLecturas: false, anotados: 0 })).toBe('Sin cantos')
-  })
-  test('los anotados que no se pueden ver no se cuentan', () => {
-    expect(lineaDeCabecera({ cantos: 5, conLecturas: false, anotados: null })).toBe('5 cantos')
-  })
-})
-
-describe('nombresDeAnotados', () => {
-  test('solo el primer nombre, unidos con «y»', () => {
-    expect(nombresDeAnotados([{ nombre: 'Marta Díaz' }])).toBe('Marta')
-    expect(nombresDeAnotados([{ nombre: 'Marta Díaz' }, { nombre: 'Javier Rojas' }])).toBe('Marta y Javier')
-    expect(
-      nombresDeAnotados([{ nombre: 'Marta Díaz' }, { nombre: 'Javier Rojas' }, { nombre: 'Camila Soto' }])
-    ).toBe('Marta, Javier y Camila')
-  })
-  test('quien pregunta va primero y se dice «Tú»', () => {
-    expect(
-      nombresDeAnotados([{ nombre: 'Marta Díaz' }, { nombre: 'Pedro Paz', esYo: true }])
-    ).toBe('Tú y Marta')
-  })
-  test('más de tres: los primeros y cuántos más', () => {
-    const p = ['Ana A', 'Bea B', 'Carla C', 'Dora D', 'Eva E'].map((nombre) => ({ nombre }))
-    expect(nombresDeAnotados(p)).toBe('Ana, Bea y 3 más')
-  })
-  test('sin nombre cargado: «Alguien», no un hueco', () => {
-    expect(nombresDeAnotados([{ nombre: null }, { nombre: '  ' }])).toBe('Alguien y Alguien')
-  })
-  test('nadie: cadena vacía', () => {
-    expect(nombresDeAnotados([])).toBe('')
-  })
-})
-
 describe('resumenDeAportes', () => {
   test('cuántos cantan, tocan y van sin decir cómo', () => {
     expect(
@@ -110,16 +53,6 @@ describe('resumenDeAportes', () => {
   })
   test('nadie: cadena vacía', () => {
     expect(resumenDeAportes([])).toBe('')
-  })
-})
-
-describe('textoDeMiInscripcion', () => {
-  test('lo que dice el botón de Anotarme', () => {
-    expect(textoDeMiInscripcion(null)).toBe('Anotarme')
-    expect(textoDeMiInscripcion({ aporte: 'vocal', instrumento: null })).toBe('Voy a cantar')
-    expect(textoDeMiInscripcion({ aporte: 'instrumental', instrumento: 'guitarra' })).toBe('Voy con guitarra')
-    expect(textoDeMiInscripcion({ aporte: 'instrumental', instrumento: 'percusion' })).toBe('Voy con percusión')
-    expect(textoDeMiInscripcion({ aporte: 'asistencia', instrumento: null })).toBe('Voy')
   })
 })
 
@@ -165,5 +98,69 @@ describe('avataresDeAnotados', () => {
     const r = avataresDeAnotados(muchos, [], null, 4)
     expect(r.visibles).toHaveLength(4)
     expect(r.resto).toBe(2)
+  })
+})
+
+describe('conMayuscula', () => {
+  test('la fecha larga empieza con mayúscula', () => {
+    expect(conMayuscula('domingo 27 de diciembre')).toBe('Domingo 27 de diciembre')
+    expect(conMayuscula('')).toBe('')
+  })
+})
+
+describe('agruparPorMomento', () => {
+  test('los cantos seguidos del mismo momento van juntos, en el orden de la celebración', () => {
+    const cantos = [
+      { id: '1', momento: 'Entrada' },
+      { id: '2', momento: 'Comunión' },
+      { id: '3', momento: 'Comunión' },
+      { id: '4', momento: 'Salida' },
+    ]
+    expect(agruparPorMomento(cantos)).toEqual([
+      { momento: 'Entrada', cantos: [cantos[0]] },
+      { momento: 'Comunión', cantos: [cantos[1], cantos[2]] },
+      { momento: 'Salida', cantos: [cantos[3]] },
+    ])
+  })
+  test('un momento que vuelve más adelante abre otro grupo: no se reordena la celebración', () => {
+    const cantos = [
+      { id: '1', momento: 'Comunión' },
+      { id: '2', momento: 'Acción de gracias' },
+      { id: '3', momento: 'Comunión' },
+    ]
+    expect(agruparPorMomento(cantos).map((g) => g.momento)).toEqual(['Comunión', 'Acción de gracias', 'Comunión'])
+  })
+  test('sin cantos, sin grupos', () => {
+    expect(agruparPorMomento([])).toEqual([])
+  })
+})
+
+describe('textoFichaQuienVa', () => {
+  test('cuántos van, o que nadie se anotó', () => {
+    expect(textoFichaQuienVa(3)).toBe('3 van')
+    expect(textoFichaQuienVa(1)).toBe('1 va')
+    expect(textoFichaQuienVa(0)).toBe('Nadie anotado')
+  })
+})
+
+describe('textoDeAporte', () => {
+  test('la voz de quien canta si se puede ver; si no, «Canta»', () => {
+    expect(textoDeAporte({ aporte: 'vocal', instrumento: null }, 'soprano')).toBe('Soprano')
+    expect(textoDeAporte({ aporte: 'vocal', instrumento: null }, null)).toBe('Canta')
+  })
+  test('el instrumento de quien toca, y «Va» para quien no dijo cómo', () => {
+    expect(textoDeAporte({ aporte: 'instrumental', instrumento: 'guitarra' }, 'tenor')).toBe('Guitarra')
+    expect(textoDeAporte({ aporte: 'asistencia', instrumento: null }, null)).toBe('Va')
+  })
+})
+
+describe('pestanaDe', () => {
+  test('la pestaña de la URL; cualquier otra cosa, Cantos', () => {
+    expect(pestanaDe('lecturas')).toBe('lecturas')
+    expect(pestanaDe('quien')).toBe('quien')
+    expect(pestanaDe('cantos')).toBe('cantos')
+    expect(pestanaDe(undefined)).toBe('cantos')
+    expect(pestanaDe('otra')).toBe('cantos')
+    expect(pestanaDe(['quien', 'lecturas'])).toBe('quien')
   })
 })

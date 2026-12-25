@@ -17,7 +17,6 @@ import type { EstadoCanto } from '@/lib/motores/estado-canto'
 import {
   contarInstrumento,
   contarVoces,
-  etiquetaAporte,
   nombreInstrumento,
   quienFalta,
   resumirCoro,
@@ -29,17 +28,42 @@ import { tonalidadDeLaFila } from '@/lib/motores/tono-en-la-misa'
 import Cabecera from '@/app/componentes/cabecera'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
 import Ayuda from '@/app/componentes/ayuda'
-import ContextoMisa from '@/app/componentes/contexto-misa'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
-import { IconoEditar, IconoReproducir, IconoVolver } from '@/app/componentes/iconos'
-import Inscripcion from './inscripcion'
+import {
+  IconoComplejidad,
+  IconoCoro,
+  IconoEditar,
+  IconoLista,
+  IconoLugar,
+  IconoReproducir,
+  IconoVolver,
+} from '@/app/componentes/iconos'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import BloqueLecturas from './lecturas/bloque'
-import ArchivarMisa from './archivar'
 import GuardarMisaSinConexion from '@/app/componentes/sin-conexion/guardar-misa'
 import { esMisaParaGuardar } from '@/lib/motores/sin-conexion'
-import { guardarContextoDeMisa } from '../acciones'
 import { nombreDeTipo } from '@/lib/motores/celebraciones'
+import { nombreDeCuerda } from '@/lib/motores/cuerdas'
+import {
+  agruparPorMomento,
+  avataresDeAnotados,
+  conMayuscula,
+  nombreDeNivel,
+  textoDeAporte,
+  textoDeNivel,
+  textoFichaQuienVa,
+  type Avatar as DatoAvatar,
+} from '@/lib/motores/detalle-celebracion'
 import { tituloDe } from '@/lib/marca'
+import AccionesCelebracion from './acciones-celebracion'
+import MenuCelebracion from './menu-celebracion'
+import Pestanas from './pestanas'
+import Voy from './voy'
+import Vacio from './vacio'
+import { Ficha, FichaAgregarLugar, FichaQuienVa } from './fichas'
+import { BOTON_CONTORNO, BOTON_PRIMARIO, ENLACE_TEXTO } from './botones'
 
 export const metadata = { title: tituloDe('Celebración') }
 
@@ -48,6 +72,12 @@ export const metadata = { title: tituloDe('Celebración') }
  *
  * Es la antesala de la vista de ejecución: desde acá se entra al primer canto y
  * ya no se vuelve — de eso se encarga la navegación de `[filaId]`.
+ *
+ * Dirección C «Pestañas» (maqueta `.maqueta/celebracion`, elegida por el dueño
+ * el 2026-12-25): encabezado corto con fichas rotuladas (adiós a los cinco
+ * íconos mudos de `ContextoMisa`), «Editar» y «⋯» arriba, y Cantos · Lecturas
+ * · Quién va en pestañas. En el teléfono «Empezar · N cantos» queda fijo
+ * abajo, sobre la barra; en el escritorio va junto al título.
  */
 export default async function MisaPage({
   params,
@@ -157,125 +187,88 @@ export default async function MisaPage({
   // una promesa falsa. Una misa sin fecha (una lista) se puede empezar siempre.
   const yaPaso = !!misa.fecha && misa.fecha < hoy
 
-  const cantos =
-    misa.cantos.length === 0
-      ? 'Sin cantos'
-      : misa.cantos.length === 1
-        ? '1 canto'
-        : `${misa.cantos.length} cantos`
+  const tipo = nombreDeTipo(misa.tipoCelebracion)
+  const fecha = misa.fecha ? conMayuscula(fechaLarga(misa.fecha)) : 'Sin fecha'
+  const lugar = misa.lugar?.trim() || null
+  const cuantosCantos =
+    misa.cantos.length === 1 ? '1 canto' : `${misa.cantos.length} cantos`
+  const empezar = misa.cantos.length > 0 ? `/misas/${misa.id}/${misa.cantos[0].id}` : null
+  const verboEmpezar = yaPaso ? 'Repasar' : 'Empezar'
 
-  return (
-    <>
-      <Cabecera sesion={sesion} acciones={<Ayuda />} />
+  // Los círculos de quién va: la cuerda sale de la ficha, que solo ven su
+  // dueño y el director (H14); sin ella, el círculo va en neutro.
+  const tesituraDe = new Map(fichas.map((f) => [f.perfilId, f.tesitura]))
+  const { visibles: avataresFicha, resto: restoFicha } = avataresDeAnotados(inscritos, fichas, sesion.usuarioId, 3)
+  const { visibles: avataresLista } = avataresDeAnotados(inscritos, fichas, sesion.usuarioId, inscritos.length)
+  const avatarDe = new Map(avataresLista.map((a) => [a.perfilId, a]))
+  const ordenQuienVa = avataresLista.map((a) => inscritos.find((i) => i.perfilId === a.perfilId)!)
+  const desglose = [
+    ...resumen.voces.map((v) => contarVoces(v.tesitura, v.cuantos)),
+    ...resumen.instrumentos.map((i) => contarInstrumento(i.instrumento, i.cuantos)),
+    ...(resumen.asisten > 0
+      ? [resumen.asisten === 1 ? '1 va sin especificar' : `${resumen.asisten} van sin especificar`]
+      : []),
+  ]
 
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-10">
-        <div className="-ml-3 pt-2">
-          <EnlaceIcono href="/misas" etiqueta="Volver a las celebraciones">
-            <IconoVolver />
-          </EnlaceIcono>
-        </div>
+  const momentos = agruparPorMomento(misa.cantos.map((c) => ({ ...c, momento: c.momentoNombre })))
 
-        <h1 className="titulo-pantalla mt-1 leading-tight text-balance">
-          {misa.nombre}
-        </h1>
-        {/* La fecha no aparecía en ninguna parte del detalle: había que volver
-            a la lista para saber de qué domingo era. Desde H31 comparte la
-            línea con la cuenta de cantos, como el meta de la maqueta. */}
-        <p className="mt-1 text-base text-texto-tenue">
-          {misa.fecha ? fechaLarga(misa.fecha) : 'Sin fecha'} · {cantos}
-        </p>
-        {/* Piloto (P17): la celebración de hoy o la que viene queda guardada en el
-            teléfono para leerla sin señal. */}
-        {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
-          <GuardarMisaSinConexion misaId={misa.id} />
-        )}
-
-        {/* Fase 3 Escenario: las acciones en botones de 44 px, en su propia
-            fila; el contexto baja para no competir con «Empezar». */}
-        <div className="mt-4 flex items-center gap-2">
-          {misa.cantos.length > 0 && (
-            <Link
-              href={`/misas/${misa.id}/${misa.cantos[0].id}`}
-              className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] bg-acento px-4 text-[14px] font-bold text-sobre-acento transition-colors hover:brightness-110"
-            >
-              <IconoReproducir tamano={18} />
-              {yaPaso ? 'Repasar' : 'Empezar'}
+  // ── Las tres pestañas ──────────────────────────────────────────────────
+  const panelCantos =
+    misa.cantos.length === 0 ? (
+      <Vacio
+        icono={<IconoLista tamano={22} />}
+        titulo="Todavía no tiene cantos"
+        accion={
+          puedeEditar && (
+            <Link href={`/misas/${misa.id}/editar`} className={BOTON_CONTORNO}>
+              <IconoEditar tamano={16} />
+              Editar la celebración
             </Link>
-          )}
-          {puedeEditar && (
-            <Link
-              href={`/misas/${misa.id}/editar`}
-              className="tactil inline-flex min-h-11 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
-            >
-              <IconoEditar tamano={18} />
-              Editar
-            </Link>
-          )}
+          )
+        }
+      >
+        {puedeEditar ? 'Asígnale un canto por momento.' : 'Cuando tu director la arme, aparecen aquí.'}
+      </Vacio>
+    ) : (
+      <>
+        {/* Agrupados bajo el subtítulo de su momento, como el programa impreso.
+            Sin columna de momento a la izquierda: esa columna es la del número
+            del cancionero en el resto de la app (DESIGN.md). En el escritorio,
+            dos columnas que se leen de arriba abajo. */}
+        <div className="lg:columns-2 lg:gap-x-12">
+          {momentos.map((g, n) => (
+            <section key={`${g.momento}-${n}`} className="break-inside-avoid pt-3" aria-label={g.momento}>
+              <h3 className="text-[0.8125rem] font-bold text-texto-tenue">{g.momento}</h3>
+              <ol className="mt-1 divide-y divide-borde border-t border-borde">
+                {g.cantos.map((c) => (
+                  // El director la desliza a la izquierda para quitarla.
+                  <FilaCantoMisa
+                    key={c.id}
+                    misaId={misa.id}
+                    filaId={c.id}
+                    titulo={c.titulo}
+                    tono={tonalidadDeLaFila(c.tonalidadOriginal, c.tonoDeMisa)}
+                    enEnsayo={estadoDe.get(c.cantoId) === 'en_ensayo'}
+                    puedeQuitar={puedeQuitar}
+                  />
+                ))}
+              </ol>
+            </section>
+          ))}
         </div>
-
-        {!facil && (
-          <div className="mt-3">
-            <ContextoMisa
-              misaId={misa.id}
-              coro={coroNombre}
-              nivel={contextoNivel}
-              tipo={nombreDeTipo(misa.tipoCelebracion)}
-              lugar={misa.lugar}
-              puedeEditar={puedeEditar}
-              onGuardarContexto={guardarContextoDeMisa}
-            />
-          </div>
-        )}
-
-        {/* H30 · Las lecturas, antes de los cantos: van primero en la liturgia.
-            El lector y el editor viven dentro del bloque; acá solo se pasa lo
-            que ya trajeron las consultas. */}
-        <BloqueLecturas
-          misaId={misa.id}
-          fecha={misa.fecha}
-          partes={lecturas}
-          esDirector={puedeEditar}
-          tamanoLetra={tamanoDeLectura(sesion.nivel, preferencias.tamanoLetra, preferencias.tamanoElegido)}
-          titulo={misa.nombre}
-        />
-
-        {misa.cantos.length === 0 ? (
-          <p className="mt-8 max-w-prose text-sm text-texto-tenue">
-            Esta celebración todavía no tiene cantos.
-            {puedeEditar
-              ? ' Toca «Editar» para asignarle uno por momento.'
-              : ' Cuando tu director la arme, aparecen acá.'}
+        {misa.cantos.length === 1 && puedeEditar && (
+          <p className="mt-3 text-sm text-texto-tenue">
+            Falta asignar los demás momentos.{' '}
+            <Link href={`/misas/${misa.id}/editar`} className={ENLACE_TEXTO}>
+              Editar la celebración
+            </Link>
           </p>
-        ) : (
-          <>
-            {/* Sin el número de orden a la izquierda: el orden ya lo dice la
-                lista, y esa columna es la del número del cancionero en el
-                resto de la app. El momento va debajo del título, en tenue. La
-                tonalidad sí va en ámbar: es un acorde. */}
-            <ol className="mt-4 divide-y divide-borde border-t border-borde">
-              {misa.cantos.map((c) => (
-                // El director la desliza a la izquierda para quitarla.
-                <FilaCantoMisa
-                  key={c.id}
-                  misaId={misa.id}
-                  filaId={c.id}
-                  titulo={c.titulo}
-                  momento={c.momentoNombre}
-                  tono={tonalidadDeLaFila(c.tonalidadOriginal, c.tonoDeMisa)}
-                  puedeQuitar={puedeQuitar}
-                />
-              ))}
-            </ol>
-
-          </>
         )}
 
-        {/* H17 · Lo que el coro pidió para este domingo. Va antes de «Quién va»
-            porque habla de la celebración; quién va habla de las personas. Y solo
-            aparece si alguien pidió algo: un bloque vacío en cada misa sería
-            ruido en la pantalla que se abre para tocar. */}
+        {/* H17 · Lo que el coro pidió para este domingo, al pie de los cantos:
+            habla de qué cantar. Solo aparece si alguien pidió algo. */}
         {!facil && pedidosRankeados.length > 0 && (
-          <section className="mt-10 border-t border-borde pt-6">
+          <section className="mt-8 border-t border-borde pt-5">
             <TituloSeccion>Pedidos para esta celebración</TituloSeccion>
             <ul className="mt-2 divide-y divide-borde border-t border-borde">
               {pedidosRankeados.map((f) => (
@@ -316,111 +309,233 @@ export default async function MisaPage({
             )}
           </section>
         )}
+      </>
+    )
 
-        {/* H15 · Quién va. Debajo de los cantos porque la celebración es lo primero;
-            arriba de todo estaría compitiendo con lo que se viene a leer. */}
-        {puedeVerQuienVa && (
-          <section className="mt-10 border-t border-borde pt-6">
-            <TituloSeccion
-              detalle={
-                resumen.total > 0
-                  ? `${resumen.total} ${resumen.total === 1 ? 'anotado' : 'anotados'}`
-                  : undefined
-              }
-            >
-              Quién va
-            </TituloSeccion>
+  const panelLecturas = (
+    <BloqueLecturas
+      partes={lecturas}
+      tamanoLetra={tamanoDeLectura(sesion.nivel, preferencias.tamanoLetra, preferencias.tamanoElegido)}
+      titulo={misa.nombre}
+    />
+  )
 
-            <Inscripcion misaId={misa.id} mia={miInscripcion} editable={abierta} simple={facil} />
+  const pasado = !miInscripcion
+    ? 'Esta celebración ya pasó.'
+    : miInscripcion.aporte === 'vocal'
+      ? 'Fuiste a esta celebración a cantar.'
+      : miInscripcion.aporte === 'instrumental'
+        ? `Fuiste a esta celebración con ${nombreInstrumento(miInscripcion.instrumento).toLowerCase()}.`
+        : 'Fuiste a esta celebración.'
 
-            {!verQuienesVan ? (
-              // Sin anotarse no se revela la lista, pero se dice por qué: un
-              // bloque que no está sin explicación parece una falla (§14).
-              abierta && (
-                <p className="mt-5 max-w-prose text-sm text-texto-tenue">
-                  Anótate para ver quiénes van.
-                </p>
+  const panelQuienVa = (
+    <>
+      {abierta ? (
+        <Voy misaId={misa.id} mia={miInscripcion} />
+      ) : (
+        <p className="mt-3 text-sm text-texto-tenue">{pasado}</p>
+      )}
+
+      {!verQuienesVan ? (
+        // Sin anotarse no se revela la lista, pero se dice por qué: un bloque
+        // que no está sin explicación parece una falla (§14).
+        abierta && <p className="mt-4 text-sm text-texto-tenue">Anótate para ver quiénes van.</p>
+      ) : resumen.total === 0 ? (
+        <Vacio icono={<IconoCoro tamano={22} />} titulo={abierta ? 'Nadie anotado todavía' : 'Nadie se anotó'}>
+          {abierta
+            ? 'Cuando alguien se anote, aparece aquí con su voz o su instrumento.'
+            : 'Nadie se anotó a esta celebración.'}
+        </Vacio>
+      ) : (
+        <>
+          <p className="mt-4 text-sm text-texto-tenue">{desglose.join(' · ')}</p>
+          <ul className="mt-2 divide-y divide-borde border-t border-borde">
+            {ordenQuienVa.map((i) => {
+              const a = avatarDe.get(i.perfilId)!
+              return (
+                <li key={i.perfilId} className="flex min-h-12 items-center gap-3 py-1.5">
+                  <CirculoPersona avatar={a} />
+                  <span className="min-w-0 flex-1 truncate">
+                    {i.perfilId === sesion.usuarioId ? `${a.nombre} (tú)` : a.nombre}
+                  </span>
+                  <span className="shrink-0 text-sm text-texto-tenue">
+                    {textoDeAporte(i, tesituraDe.get(i.perfilId) ?? null)}
+                  </span>
+                </li>
               )
-            ) : resumen.total === 0 ? (
-              // Un estado vacío explica POR QUÉ está vacío (§14).
-              <p className="mt-5 max-w-prose text-sm text-texto-tenue">
-                {abierta
-                  ? 'Todavía no se anotó nadie. Sé el primero y el resto del coro lo va a ver.'
-                  : 'Nadie se anotó a esta celebración.'}
-              </p>
-            ) : (
-              <>
-                {/* El desglose por voz e instrumento, cada uno con su espacio:
-                    antes era una sola línea de 12 px cosida con puntos medios. */}
-                <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-texto-tenue">
-                  {resumen.voces.map((v) => (
-                    <li key={v.tesitura ?? 'sin'}>{contarVoces(v.tesitura, v.cuantos)}</li>
-                  ))}
-                  {resumen.instrumentos.map((i) => (
-                    <li key={i.instrumento ?? 'sin'}>
-                      {contarInstrumento(i.instrumento, i.cuantos)}
-                    </li>
-                  ))}
-                  {/* Los «Voy» del nivel Fácil: van, pero no declararon cómo. */}
-                  {resumen.asisten > 0 && (
-                    <li>
-                      {resumen.asisten === 1
-                        ? '1 va sin especificar'
-                        : `${resumen.asisten} van sin especificar`}
-                    </li>
-                  )}
-                </ul>
+            })}
+          </ul>
+        </>
+      )}
 
-                <ul className="mt-2 divide-y divide-borde border-t border-borde">
-                  {inscritos.map((i) => (
-                    <li key={i.perfilId} className="flex min-h-12 items-center gap-3 py-1.5">
-                      <span className="min-w-0 flex-1 truncate">{i.nombre}</span>
-                      <span className="shrink-0 text-sm text-texto-tenue">
-                        {i.aporte === 'instrumental'
-                          ? nombreInstrumento(i.instrumento)
-                          : etiquetaAporte(i.aporte)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+      {/* La disponibilidad del perfil (H14) solo habla de quien TODAVÍA no
+          habló: en cuanto alguien se anota sale de acá, y su predicción deja de
+          mostrarse. Es la tensión de §18-11, cerrada: manda la inscripción. */}
+      {verQuienesVan && faltan.length > 0 && (
+        <div className="mt-6">
+          <TituloSeccion
+            detalle={String(faltan.length)}
+            detalleHablado={faltan.length === 1 ? '1 persona' : `${faltan.length} personas`}
+          >
+            {faltan.length === 1 ? 'Falta del coro' : 'Faltan del coro'}
+          </TituloSeccion>
+          <ul className="mt-2 divide-y divide-borde border-t border-borde">
+            {faltan.map((f) => (
+              <li key={f.perfilId} className="flex min-h-11 items-center gap-3 py-1.5">
+                <span className="min-w-0 flex-1 truncate text-texto-tenue">{f.nombre}</span>
+                {f.disponibilidad && (
+                  <span className="shrink-0 text-sm text-texto-tenue">
+                    {etiquetaDisponibilidad(f.disponibilidad)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </>
+  )
+
+  const pestanas = [
+    { valor: 'cantos' as const, texto: 'Cantos', cuenta: misa.cantos.length, panel: panelCantos },
+    { valor: 'lecturas' as const, texto: 'Lecturas', cuenta: lecturas.length, panel: panelLecturas },
+    // La cuenta de quién va no se adelanta a quien todavía no puede verla.
+    ...(puedeVerQuienVa
+      ? [{ valor: 'quien' as const, texto: 'Quién va', cuenta: verQuienesVan ? resumen.total : null, panel: panelQuienVa }]
+      : []),
+  ]
+
+  const describir = (a: DatoAvatar) =>
+    a.cuerda ? `${a.nombre}, ${nombreDeCuerda(a.cuerda).toLowerCase()}` : a.nombre
+
+  return (
+    <>
+      <Cabecera sesion={sesion} acciones={<Ayuda />} />
+
+      <AccionesCelebracion
+        misaId={misa.id}
+        fecha={misa.fecha}
+        lugar={misa.lugar}
+        lecturas={lecturas}
+        puedeEditar={puedeEditar}
+        yaPaso={yaPaso}
+      >
+        <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-6 lg:max-w-[820px] lg:pb-12">
+          {/* Volver a la izquierda; «Editar» y «⋯» del director, arriba a la
+              derecha y compactos: no compiten con «Empezar». */}
+          <div className="flex items-center gap-2 pt-2">
+            <div className="-ml-3 mr-auto">
+              <EnlaceIcono href="/misas" etiqueta="Volver a las celebraciones">
+                <IconoVolver />
+              </EnlaceIcono>
+            </div>
+            {puedeEditar && (
+              <>
+                <Link href={`/misas/${misa.id}/editar`} className={BOTON_CONTORNO}>
+                  <IconoEditar tamano={16} />
+                  Editar
+                </Link>
+                <MenuCelebracion lugar={misa.lugar} partesDeLecturas={lecturas.length} yaPaso={yaPaso} />
               </>
             )}
+          </div>
 
-            {/* La disponibilidad del perfil (H14) solo habla de quien TODAVÍA
-                no habló: en cuanto alguien se anota sale de acá, y su
-                predicción deja de mostrarse. Es la tensión de §18-11, cerrada:
-                manda la inscripción. */}
-            {verQuienesVan && faltan.length > 0 && (
-              <div className="mt-6">
-                <TituloSeccion
-                  detalle={String(faltan.length)}
-                  detalleHablado={faltan.length === 1 ? '1 persona' : `${faltan.length} personas`}
-                >
-                  {faltan.length === 1 ? 'Falta' : 'Faltan'}
-                </TituloSeccion>
-                <ul className="mt-2 divide-y divide-borde border-t border-borde">
-                  {faltan.map((f) => (
-                    <li key={f.perfilId} className="flex min-h-11 items-center gap-3 py-1.5">
-                      <span className="min-w-0 flex-1 truncate text-texto-tenue">{f.nombre}</span>
-                      {f.disponibilidad && (
-                        <span className="shrink-0 text-sm text-texto-tenue">
-                          {etiquetaDisponibilidad(f.disponibilidad)}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+          <div className="mt-1 flex items-end gap-6">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-texto-tenue">
+                <Badge variant="secondary" className="min-h-6 px-2 text-xs font-semibold">
+                  {tipo}
+                </Badge>
+                <span>{fecha}</span>
+                {/* Piloto (P17): la celebración de hoy o la que viene queda
+                    guardada en el teléfono para leerla sin señal. */}
+                {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
+                  <GuardarMisaSinConexion misaId={misa.id} className="text-[0.8125rem]" />
+                )}
               </div>
+              <h1 className="mt-1.5 font-titulo text-2xl leading-[1.1] font-extrabold tracking-[-0.02em] text-balance lg:text-[1.75rem]">
+                {misa.nombre}
+              </h1>
+            </div>
+            {empezar && (
+              <Link href={empezar} className={cn(BOTON_PRIMARIO, 'hidden min-w-[180px] lg:inline-flex')}>
+                <IconoReproducir tamano={16} />
+                {verboEmpezar}
+              </Link>
             )}
-          </section>
-        )}
+          </div>
 
-        {/* La celebración vieja se archiva desde acá (2026-11-23): sale de la app y
-            queda en la base como respaldo. Solo se ofrece cuando ya pasó, que
-            es exactamente lo que la acción acepta. La confirmación vive en la
-            isla, porque archivar es destructivo y el gesto anterior la pedía. */}
-        {yaPaso && puedeEditar && <ArchivarMisa misaId={misa.id} />}
-      </main>
+          {/* Las fichas: lo que antes eran cinco íconos sin etiqueta, con su
+              texto. Todas iguales en tamaño, peso y color. */}
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Detalles">
+            {lugar ? (
+              <Ficha icono={<IconoLugar tamano={14} />}>
+                <span className="sr-only">Lugar: </span>
+                {lugar}
+              </Ficha>
+            ) : (
+              <FichaAgregarLugar />
+            )}
+            <Ficha icono={<IconoCoro tamano={14} />}>
+              <span className="sr-only">Canta: </span>
+              {coroNombre}
+            </Ficha>
+            <Ficha icono={<IconoComplejidad nivel={nivel.nivel} tamano={14} />} titulo={textoDeNivel(contextoNivel)}>
+              Complejidad {nombreDeNivel(nivel.nivel).toLowerCase()}
+              <span className="sr-only">: {textoDeNivel(contextoNivel)}</span>
+            </Ficha>
+            {puedeVerQuienVa && verQuienesVan && (
+              <FichaQuienVa
+                etiqueta={`${textoFichaQuienVa(resumen.total)}${avataresFicha.length ? `: ${avataresFicha.map(describir).join('; ')}${restoFicha ? ` y ${restoFicha} más` : ''}` : ''}. Ver quién va`}
+              >
+                {avataresFicha.length === 0 && <IconoCoro tamano={14} />}
+                {avataresFicha.length > 0 && (
+                  <span aria-hidden className="-ml-1 flex -space-x-1">
+                    {avataresFicha.map((a) => (
+                      <span
+                        key={a.perfilId}
+                        className="size-4 rounded-full bg-superficie-alta shadow-[inset_0_0_0_2px_var(--voz),0_0_0_1.5px_var(--color-fondo)]"
+                        style={{ '--voz': a.cuerda ? `var(--color-${a.cuerda})` : 'var(--color-borde-fuerte)' } as React.CSSProperties}
+                      />
+                    ))}
+                  </span>
+                )}
+                {textoFichaQuienVa(resumen.total)}
+              </FichaQuienVa>
+            )}
+          </ul>
+
+          <div id="pestanas-celebracion" className="scroll-mt-16">
+            <Pestanas pestanas={pestanas} />
+          </div>
+
+          {/* Teléfono: «Empezar · N cantos» fijo abajo, sobre la barra de
+              navegación y al alcance del pulgar. Va al final del flujo, así que
+              al llegar al pie no tapa nada. En el escritorio va junto al título. */}
+          {empezar && (
+            <div className="sticky bottom-[var(--alto-barra-nav)] z-[var(--z-barra)] -mx-4 mt-6 bg-linear-to-t from-fondo from-70% to-transparent px-4 pt-4 pb-3 lg:hidden">
+              <Link href={empezar} className={cn(BOTON_PRIMARIO, 'h-11 w-full text-[0.9375rem]')}>
+                <IconoReproducir tamano={16} />
+                {verboEmpezar} · {cuantosCantos}
+              </Link>
+            </div>
+          )}
+        </main>
+      </AccionesCelebracion>
     </>
+  )
+}
+
+/** Un círculo con las iniciales y el color de la cuerda (o neutro). */
+function CirculoPersona({ avatar }: { avatar: DatoAvatar }) {
+  return (
+    <Avatar
+      className="size-8 after:hidden"
+      style={{ '--voz': avatar.cuerda ? `var(--color-${avatar.cuerda})` : 'var(--color-borde-fuerte)' } as React.CSSProperties}
+    >
+      <AvatarFallback className="bg-superficie-alta text-xs font-bold text-texto shadow-[inset_0_0_0_2px_var(--voz)]">
+        {avatar.iniciales}
+      </AvatarFallback>
+    </Avatar>
   )
 }

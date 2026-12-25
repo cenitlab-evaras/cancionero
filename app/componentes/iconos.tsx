@@ -524,3 +524,24 @@ export const IconoEscuchar = (p: Props) => (
     <rect x="16" y="14" width="4.5" height="6.5" rx="1.5" />
   </Trazo>
 )
+
+// -----------------------------------------------------------------------------
+// 2026-12-25 · «Anotarme» en el detalle de la celebración: a cantar / a tocar.
+// -----------------------------------------------------------------------------
+
+/** A cantar: un micrófono. */
+export const IconoMicrofono = (p: Props) => (
+  <Trazo {...p}>
+    <rect x="9" y="2.5" width="6" height="12" rx="3" />
+    <path d="M18.5 10.5v1a6.5 6.5 0 0 1-13 0v-1M12 18v3.5" />
+  </Trazo>
+)
+
+/** A tocar: una nota musical doble. */
+export const IconoNota = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M9 18V5l12-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="16" r="3" />
+  </Trazo>
+)

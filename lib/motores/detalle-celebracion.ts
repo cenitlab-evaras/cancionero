@@ -1,17 +1,17 @@
 /**
- * El texto del detalle de una celebración — dirección B «Hoja + panel»
+ * El texto del detalle de una celebración — dirección C «Pestañas»
  * (maqueta `.maqueta/celebracion`, elegida por el dueño el 2026-12-25).
  *
  * Motor PURO: sin Supabase, sin reloj. Recibe lo que ya trajeron las consultas
  * y devuelve las frases de la pantalla. Los cinco íconos sin etiqueta de antes
- * (`ContextoMisa`) pasan a Detalles rotulados; Quién va se compacta en
- * avatares, nombres y un resumen. Nada de esto se guarda: se calcula al leer.
+ * (`ContextoMisa`) pasan a fichas con texto; los cantos se agrupan por momento
+ * y Quién va tiene su pestaña. Nada de esto se guarda: se calcula al leer.
  */
 
 import { cuerdaPorTesitura, CUERDAS_DEL_CORO, type Cuerda } from './cuerdas'
-import { esTesituraValida } from './ficha'
+import { esTesituraValida, etiquetaTesitura } from './ficha'
 import { iniciales } from './iniciales'
-import { nombreInstrumento, type Aporte, type Inscrito } from './inscripcion'
+import { etiquetaAporte, nombreInstrumento, type Aporte, type Inscrito } from './inscripcion'
 
 export type NivelDeComplejidad = 'baja' | 'media' | 'alta'
 
@@ -21,6 +21,11 @@ export type NivelConConteos = {
   sinCantar: number
   /** Cantos distintos de la celebración, para el «2 de 8». */
   total: number
+}
+
+/** «domingo 27 de diciembre» → «Domingo 27 de diciembre», como etiqueta. */
+export function conMayuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1)
 }
 
 /** «Baja», «Media», «Alta». */
@@ -36,55 +41,6 @@ export function textoDeNivel({ nivel, enEnsayo, sinCantar, total }: NivelConCont
   return `${nombre} · nada en ensayo`
 }
 
-/**
- * La línea de Detalles plegados en el teléfono: «Misa · Capilla San José ·
- * Coro San José · Complejidad media». Sin lugar no queda un hueco entre puntos.
- */
-export function resumenDeDetalles(d: {
-  tipo: string
-  lugar: string | null
-  coro: string
-  nivel: NivelDeComplejidad
-}): string {
-  return [d.tipo, d.lugar?.trim() || null, d.coro, `Complejidad ${nombreDeNivel(d.nivel).toLowerCase()}`]
-    .filter(Boolean)
-    .join(' · ')
-}
-
-/**
- * La línea bajo el título: «8 cantos · con lecturas · 3 anotados».
- * `anotados` en `null` = quien mira todavía no puede ver quiénes van, y la
- * cuenta no se adelanta.
- */
-export function lineaDeCabecera(d: { cantos: number; conLecturas: boolean; anotados: number | null }): string {
-  const partes = [d.cantos === 0 ? 'Sin cantos' : d.cantos === 1 ? '1 canto' : `${d.cantos} cantos`]
-  if (d.conLecturas) partes.push('con lecturas')
-  if (d.anotados) partes.push(`${d.anotados} ${d.anotados === 1 ? 'anotado' : 'anotados'}`)
-  return partes.join(' · ')
-}
-
-function primerNombre(nombre: string | null): string {
-  return nombre?.trim().split(/\s+/)[0] || 'Alguien'
-}
-
-function unir(partes: string[]): string {
-  if (partes.length <= 1) return partes.join('')
-  return `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}`
-}
-
-/**
- * «Marta, Javier y Camila» — los nombres de pila de quienes van. Quien
- * pregunta va primero y se dice «Tú». Con más de `maximo`, los primeros y
- * «N más»: la lista completa está a un toque.
- */
-export function nombresDeAnotados(personas: { nombre: string | null; esYo?: boolean }[], maximo = 3): string {
-  const ordenadas = [...personas.filter((p) => p.esYo), ...personas.filter((p) => !p.esYo)]
-  const nombres = ordenadas.map((p) => (p.esYo ? 'Tú' : primerNombre(p.nombre)))
-  if (nombres.length <= maximo) return unir(nombres)
-  const vistos = nombres.slice(0, maximo - 1)
-  return unir([...vistos, `${nombres.length - vistos.length} más`])
-}
-
 /** «2 cantan · 1 toca · 1 va»: con qué se cuenta, en una línea. */
 export function resumenDeAportes(inscritos: { aporte: Aporte }[]): string {
   const cuenta = (a: Aporte) => inscritos.filter((i) => i.aporte === a).length
@@ -96,14 +52,6 @@ export function resumenDeAportes(inscritos: { aporte: Aporte }[]): string {
   if (tocan) partes.push(`${tocan} ${tocan === 1 ? 'toca' : 'tocan'}`)
   if (van) partes.push(`${van} ${van === 1 ? 'va' : 'van'}`)
   return partes.join(' · ')
-}
-
-/** Lo que dice el botón: «Anotarme», o lo que ya elegiste. */
-export function textoDeMiInscripcion(mia: { aporte: Aporte; instrumento: string | null } | null): string {
-  if (!mia) return 'Anotarme'
-  if (mia.aporte === 'vocal') return 'Voy a cantar'
-  if (mia.aporte === 'instrumental') return `Voy con ${nombreInstrumento(mia.instrumento).toLowerCase()}`
-  return 'Voy'
 }
 
 export type Avatar = { perfilId: string; iniciales: string; nombre: string; cuerda: Cuerda | null }
@@ -138,4 +86,50 @@ export function avataresDeAnotados(
     }
   })
   return { visibles: avatares.slice(0, maximo), resto: Math.max(0, avatares.length - maximo) }
+}
+
+/**
+ * Los cantos agrupados por momento, como el programa impreso: Entrada,
+ * Gloria, Comunión… Solo se juntan los SEGUIDOS: si un momento vuelve más
+ * adelante abre otro grupo, porque el orden de la celebración manda.
+ */
+export function agruparPorMomento<C extends { momento: string }>(cantos: C[]): { momento: string; cantos: C[] }[] {
+  const grupos: { momento: string; cantos: C[] }[] = []
+  for (const c of cantos) {
+    const ultimo = grupos[grupos.length - 1]
+    if (ultimo && ultimo.momento === c.momento) ultimo.cantos.push(c)
+    else grupos.push({ momento: c.momento, cantos: [c] })
+  }
+  return grupos
+}
+
+/** La ficha de Quién va junto al título: «3 van», «1 va», «Nadie anotado». */
+export function textoFichaQuienVa(total: number): string {
+  if (total === 0) return 'Nadie anotado'
+  return `${total} ${total === 1 ? 'va' : 'van'}`
+}
+
+/**
+ * Qué aporta cada uno en la lista de Quién va: su voz si canta y la ficha se
+ * puede ver (H14), su instrumento si toca, «Va» si no dijo cómo.
+ */
+export function textoDeAporte(
+  inscrito: { aporte: Aporte; instrumento: string | null },
+  tesitura: string | null
+): string {
+  if (inscrito.aporte === 'instrumental') return nombreInstrumento(inscrito.instrumento)
+  if (inscrito.aporte === 'vocal' && esTesituraValida(tesitura)) return etiquetaTesitura(tesitura)
+  return etiquetaAporte(inscrito.aporte)
+}
+
+export const PESTANAS = ['cantos', 'lecturas', 'quien'] as const
+export type Pestana = (typeof PESTANAS)[number]
+
+/**
+ * La pestaña elegida, desde `?pestana=` (para que «atrás» y recargar la
+ * respeten). Lo que no se reconoce abre Cantos, la inicial.
+ */
+export function pestanaDe(valor: string | string[] | undefined | null): Pestana {
+  const v = Array.isArray(valor) ? valor[0] : valor
+  return (PESTANAS as readonly string[]).includes(v ?? '') ? (v as Pestana) : 'cantos'
 }
