@@ -212,6 +212,75 @@ async function main() {
     errPrefAjena ? 'la RLS rechazó el insert' : 'SE ESCRIBIÓ: la política está mal'
   )
 
+  // --- Acordes básicos (2026-12-25) · misma fila, misma política -------------
+  // Como `guardarBasico`: el upsert lleva solo `basico`, no la transposición.
+  const { error: errBasico } = await musico.from('preferencias_lectura').upsert(
+    {
+      perfil_id: idMusico,
+      canto_id: idAjeno!,
+      coro_id: coroMusico!.coro_id,
+      basico: true,
+    },
+    { onConflict: 'perfil_id,canto_id' }
+  )
+  const { data: conBasico } = await musico
+    .from('preferencias_lectura')
+    .select('transposicion, basico')
+    .eq('canto_id', idAjeno!)
+  comprobar(
+    'musico@ guarda «Básico» en su fila sin pisar la transposición',
+    conBasico?.[0]?.basico === true && conBasico?.[0]?.transposicion === 2,
+    errBasico
+      ? `error al guardar: ${errBasico.message}`
+      : `básico ${conBasico?.[0]?.basico ?? '—'}, transposición ${conBasico?.[0]?.transposicion ?? '—'}`
+  )
+
+  const { data: basicoParaDirector } = await director
+    .from('preferencias_lectura')
+    .select('basico')
+    .eq('perfil_id', idMusico)
+  comprobar(
+    'director@ NO ve el «Básico» del miembro',
+    (basicoParaDirector?.length ?? 0) === 0,
+    `${basicoParaDirector?.length ?? 0} filas`
+  )
+
+  const { data: basicoCambiadoPorDirector } = await director
+    .from('preferencias_lectura')
+    .update({ basico: false })
+    .eq('perfil_id', idMusico)
+    .eq('canto_id', idAjeno!)
+    .select('id')
+  const { data: basicoTrasDirector } = await musico
+    .from('preferencias_lectura')
+    .select('basico')
+    .eq('canto_id', idAjeno!)
+  comprobar(
+    'director@ NO puede apagar el «Básico» del miembro',
+    (basicoCambiadoPorDirector?.length ?? 0) === 0 && basicoTrasDirector?.[0]?.basico === true,
+    `${basicoCambiadoPorDirector?.length ?? 0} filas tocadas, básico ${basicoTrasDirector?.[0]?.basico ?? '—'}`
+  )
+
+  // Como `guardarTransposicion`: el upsert lleva solo la transposición.
+  await musico.from('preferencias_lectura').upsert(
+    {
+      perfil_id: idMusico,
+      canto_id: idAjeno!,
+      coro_id: coroMusico!.coro_id,
+      transposicion: 3,
+    },
+    { onConflict: 'perfil_id,canto_id' }
+  )
+  const { data: trasTransponer } = await musico
+    .from('preferencias_lectura')
+    .select('transposicion, basico')
+    .eq('canto_id', idAjeno!)
+  comprobar(
+    'cambiar el tono no apaga el «Básico»',
+    trasTransponer?.[0]?.basico === true && trasTransponer?.[0]?.transposicion === 3,
+    `básico ${trasTransponer?.[0]?.basico ?? '—'}, transposición ${trasTransponer?.[0]?.transposicion ?? '—'}`
+  )
+
   // Se deja como estaba.
   await musico.from('preferencias_lectura').delete().eq('canto_id', idAjeno!)
 

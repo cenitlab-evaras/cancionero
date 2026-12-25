@@ -64,6 +64,58 @@ export async function guardarTransposicion(raw: unknown): Promise<ResultadoPrefe
 }
 
 /**
+ * Guarda si esta persona quiere ver ESTE canto con acordes básicos
+ * (docs/superpowers/specs/2026-12-25-acordes-basicos-design.md).
+ *
+ * Misma fila y misma política que la transposición: es por canto y por
+ * persona. El upsert lleva solo `basico`, nunca `transposicion`: si la fila no
+ * existía, la transposición toma su default (0); si existía, no se pisa. Y al
+ * revés, `guardarTransposicion` no manda `basico`, así que tampoco lo apaga.
+ *
+ * Se revalida la ficha y las misas: la misa muestra el mismo canto con la
+ * preferencia de quien lee, aunque el tono lo haya fijado el director.
+ */
+
+const EntradaBasico = z.object({
+  cantoId: z.string().uuid(),
+  coroId: z.string().uuid(),
+  basico: z.boolean(),
+})
+
+export async function guardarBasico(raw: unknown): Promise<ResultadoPreferencia> {
+  const entrada = EntradaBasico.safeParse(raw)
+  if (!entrada.success) return { ok: false, error: 'Ese cambio no se entiende.' }
+  const datos = entrada.data
+
+  const sesion = await obtenerSesion()
+  if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
+
+  if (!puede(sesion.sujeto, 'guardar_preferencia_propia')) {
+    return { ok: false, error: 'Tu cuenta todavía no está habilitada.' }
+  }
+
+  const supabase = await createClient()
+
+  // `perfil_id` sale de la sesión, nunca del cliente (igual que en H3).
+  const { error } = await supabase.from('preferencias_lectura').upsert(
+    {
+      perfil_id: sesion.usuarioId,
+      canto_id: datos.cantoId,
+      coro_id: datos.coroId,
+      basico: datos.basico,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'perfil_id,canto_id' }
+  )
+
+  if (error) return { ok: false, error: 'No se guardó el cambio. Revisa tu conexión.' }
+
+  revalidatePath(`/repertorio/${datos.cantoId}`)
+  revalidatePath('/misas', 'layout')
+  return { ok: true }
+}
+
+/**
  * Guarda el tamaño de letra de esta PERSONA (2026-10-17, antes era por canto).
  *
  * Vale en todo el repertorio y en toda la misa: quien ve poco lo elige una vez.

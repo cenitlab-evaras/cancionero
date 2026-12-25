@@ -4,7 +4,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { partituraPublicada } from '@/lib/datos/partitura'
 import { obtenerMisa } from '@/lib/datos/misas'
-import { obtenerCanto, obtenerTransposicion, preferenciasDelPerfil } from '@/lib/datos/repertorio'
+import { obtenerCanto, obtenerPreferenciaLectura, preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { lecturasDeMisa } from '@/lib/datos/lecturas'
 import { fechaLarga } from '@/lib/motores/fecha'
 import { recorrido } from '@/lib/motores/misa'
@@ -88,9 +88,9 @@ export default async function EjecucionPage({
   const fila = misa.cantos.find((c) => c.id === filaId)
   if (!fila) redirect(`/misas/${id}`)
 
-  const [canto, transposicionPersonal, perfil, partitura, lecturas] = await Promise.all([
+  const [canto, { transposicion: transposicionPersonal }, perfil, partitura, lecturas] = await Promise.all([
     obtenerCanto(fila.cantoId),
-    obtenerTransposicion(fila.cantoId),
+    obtenerPreferenciaLectura(fila.cantoId),
     preferenciasDelPerfil(),
     // H23 · el enlace «Ensayar» solo si el canto tiene partitura publicada.
     puede(sesion.sujeto, 'ensayar_canto') ? partituraPublicada(fila.cantoId) : Promise.resolve(null),

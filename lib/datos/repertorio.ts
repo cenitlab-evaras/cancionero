@@ -201,26 +201,37 @@ export type CantoCompleto = {
   fuentePagina: number | null
 }
 
+/** Lo que cada persona guarda para leer UN canto (`preferencias_lectura`). */
+export type PreferenciaLectura = {
+  /** H3 · semitonos, -11..11. */
+  transposicion: number
+  /** 2026-12-25 · acordes básicos encendidos para este canto. */
+  basico: boolean
+}
+
 /**
- * La transposición PROPIA del usuario para un canto (H3).
+ * La preferencia PROPIA del usuario para leer un canto: transposición (H3) y
+ * acordes básicos (2026-12-25).
  *
- * Es lo único que sigue siendo por canto: la voz no llega a ESE canto en ESE
- * tono. El tamaño de letra pasó a `preferenciasDelPerfil` el 2026-10-17, y la
- * columna `tamano_letra` de esta tabla quedó sin uso.
+ * Son lo único que sigue siendo por canto: la voz no llega a ESE canto en ESE
+ * tono, y ESE canto tiene acordes que todavía no sabes. El tamaño de letra pasó
+ * a `preferenciasDelPerfil` el 2026-10-17, y la columna `tamano_letra` de esta
+ * tabla quedó sin uso.
  *
- * Sin fila devuelve 0 (tonalidad original). Ese vacío es legítimo y no se
- * confunde con falta de acceso: nadie ve la preferencia de otro (PRD §8.2).
+ * Sin fila devuelve 0 y sin básico (el cifrado tal cual). Ese vacío es legítimo
+ * y no se confunde con falta de acceso: nadie ve la preferencia de otro
+ * (PRD §8.2).
  */
-export async function obtenerTransposicion(cantoId: string): Promise<number> {
+export async function obtenerPreferenciaLectura(cantoId: string): Promise<PreferenciaLectura> {
   const supabase = await createClient()
 
   const { data } = await supabase
     .from('preferencias_lectura')
-    .select('transposicion')
+    .select('transposicion, basico')
     .eq('canto_id', cantoId)
     .maybeSingle()
 
-  return data?.transposicion ?? 0
+  return { transposicion: data?.transposicion ?? 0, basico: data?.basico ?? false }
 }
 
 /**

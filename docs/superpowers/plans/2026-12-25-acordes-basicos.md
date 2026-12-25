@@ -48,13 +48,13 @@
 ### Task 2: Bandera `basico` en `preferencias_lectura`
 
 **Files:**
-- Create: `supabase/migrations/20261225010000_preferencias_basico.sql` (`alter table public.preferencias_lectura add column basico boolean not null default false;`)
+- Create: `supabase/migrations/20261225020000_preferencias_basico.sql` (`alter table public.preferencias_lectura add column basico boolean not null default false;`)
 - Modify: `supabase/seed/verificar-rls.ts` (casos: musico guarda `basico=true` en su fila; director no ve ni cambia la de musico)
 - Modify: `lib/datos/repertorio.ts` — `obtenerTransposicion` pasa a `obtenerPreferenciaLectura(cantoId): Promise<{ transposicion: number; basico: boolean }>` (actualizar sus llamadas)
 - Modify: `app/repertorio/[cantoId]/acciones.ts` — nueva `guardarBasico(raw: { cantoId; coroId; basico: boolean })`, mismo patrón que `guardarTransposicion` (upsert solo con `basico`, sin tocar `transposicion`)
 
 - [ ] **Step 1:** Agregar los casos al verificador; aplicar migración en local (`docker exec -i supabase_db_cantoral psql -U postgres < archivo`).
-- [ ] **Step 2:** `npm run verificar:rls:local` → todo en verde (antes 231/231).
+- [ ] **Step 2:** `npm run verificar:rls:local` → todo en verde (antes 233/233; con los 4 casos nuevos, 237/237).
 - [ ] **Step 3:** `npx tsc --noEmit -p .` limpio.
 - [ ] **Step 4:** commit `Preferencia: acordes básicos por canto`.
 

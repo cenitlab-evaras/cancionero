@@ -6,7 +6,7 @@ import ChipsCelebracion from '@/app/celebraciones/chips-canto'
 import CorazonLectura from '@/app/favoritas/corazon-lectura'
 import { esFavorito } from '@/lib/datos/favoritos'
 import { puede } from '@/lib/permisos'
-import { obtenerCanto, obtenerTransposicion, preferenciasDelPerfil } from '@/lib/datos/repertorio'
+import { obtenerCanto, obtenerPreferenciaLectura, preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { historialDelCanto, hoyISO } from '@/lib/datos/historial'
 import { historialDeCanto } from '@/lib/motores/historial'
 import { misSugerencias } from '@/lib/datos/sugerencias'
@@ -95,9 +95,9 @@ export default async function CantoPage({
   // la presentación; lo que se ofrece lo decide el rol y `puede()`.
   const gestion = sesion.sujeto.rolLocal === 'director' || sesion.sujeto.rol === 'admin'
 
-  const [canto, transposicion, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito] = await Promise.all([
+  const [canto, { transposicion }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito] = await Promise.all([
     obtenerCanto(cantoId),
-    obtenerTransposicion(cantoId),
+    obtenerPreferenciaLectura(cantoId),
     // H11 y 2026-10-17 · Acordes sí/no y tamaño de letra son de la PERSONA, no
     // del canto: por eso no llevan `cantoId`.
     preferenciasDelPerfil(),

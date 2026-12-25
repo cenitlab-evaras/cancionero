@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
-import { obtenerCanto, obtenerTransposicion } from '@/lib/datos/repertorio'
+import { obtenerCanto, obtenerPreferenciaLectura } from '@/lib/datos/repertorio'
 import { obtenerMisa } from '@/lib/datos/misas'
 import { tonoEnLaMisa } from '@/lib/motores/tono-en-la-misa'
 import { materialDeEnsayo, partituraPublicada } from '@/lib/datos/partitura'
@@ -95,8 +95,8 @@ export default async function EnsayarPage({
   // H28 · En qué tono se ensaya: el mismo que se ve en el cifrado. Desde una
   // misa, el de su fila si el director lo fijó; si no, el personal.
   const { misa: misaId, fila: filaId } = await searchParams
-  const [personal, misa] = await Promise.all([
-    obtenerTransposicion(canto.id),
+  const [{ transposicion: personal }, misa] = await Promise.all([
+    obtenerPreferenciaLectura(canto.id),
     misaId ? obtenerMisa(misaId) : Promise.resolve(null),
   ])
   const fila = misa?.cantos.find((c) => c.id === filaId && c.cantoId === canto.id)
