@@ -96,6 +96,7 @@ export default async function EditarCantoPage({
             fuenteNumero: canto.fuenteNumero,
             fuentePagina: canto.fuentePagina,
             cejilla: canto.cejilla,
+            referenciaUrl: canto.referenciaUrl ?? '',
           }}
         />
 

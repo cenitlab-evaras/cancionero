@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from 'react'
 import { renderizarCifrado } from '@/lib/motores/renderizar-cifrado'
-import { validarCanto, type Campo } from '@/lib/motores/validar-canto'
+import { validarCanto } from '@/lib/motores/validar-canto'
 import { desdeElCancionero, pareceAcordesSobreLetra } from '@/lib/motores/acordes-sobre-letra'
 import { esNotacionLatina } from '@/lib/motores/notacion-latina'
 import {
@@ -12,8 +12,9 @@ import {
   type EstadoCanto,
 } from '@/lib/motores/estado-canto'
 import { OPCIONES_CEJILLA } from '@/lib/motores/cejilla'
+import { TOPE_REFERENCIA, validarReferencia } from '@/lib/motores/referencia'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
-import { crearCanto, editarCanto } from './acciones'
+import { crearCanto, editarCanto, type CampoCanto } from './acciones'
 
 /**
  * Alta y edición de un canto (H8).
@@ -42,6 +43,8 @@ export type ValoresCanto = {
   fuentePagina: string
   /** 2026-12-25 · 0 = sin cejilla, 1–7 = traste. */
   cejilla: number
+  /** 2026-12-25 · Enlace de audio o video de referencia; '' = sin enlace. */
+  referenciaUrl: string
 }
 
 // Todo campo lleva el borde de control (3:1 contra el fondo, WCAG 1.4.11) y
@@ -89,7 +92,7 @@ export default function FormularioCanto({
   autoresConocidos: string[]
 }) {
   const [v, setV] = useState<ValoresCanto>(inicial)
-  const [errores, setErrores] = useState<Partial<Record<Campo, string>>>({})
+  const [errores, setErrores] = useState<Partial<Record<CampoCanto, string>>>({})
   const [error, setError] = useState<string | null>(null)
   const [pendiente, empezar] = useTransition()
 
@@ -158,8 +161,12 @@ export default function FormularioCanto({
       fuenteNumero: v.fuenteNumero ? Number(v.fuenteNumero) : null,
       fuentePagina: v.fuentePagina ? Number(v.fuentePagina) : null,
     })
-    if (!local.ok) {
-      setErrores(local.errores)
+    const referencia = validarReferencia(v.referenciaUrl)
+    if (!local.ok || !referencia.ok) {
+      setErrores({
+        ...(local.ok ? {} : local.errores),
+        ...(referencia.ok ? {} : { referenciaUrl: referencia.mensaje }),
+      })
       return
     }
     if (v.momentoIds.length === 0) {
@@ -183,6 +190,7 @@ export default function FormularioCanto({
       fuenteNumero: v.fuenteNumero ? Number(v.fuenteNumero) : null,
       fuentePagina: v.fuentePagina ? Number(v.fuentePagina) : null,
       cejilla: v.cejilla,
+      referenciaUrl: v.referenciaUrl,
     }
 
     empezar(async () => {
@@ -197,7 +205,7 @@ export default function FormularioCanto({
 
   // Una función que devuelve JSX y no un componente: un componente declarado
   // dentro del render se recrearía en cada tecla (react-hooks/static-components).
-  const mensajeDe = (campo: Campo) =>
+  const mensajeDe = (campo: CampoCanto) =>
     errores[campo] ? <span className="text-sm text-peligro">{errores[campo]}</span> : null
 
   return (
@@ -324,6 +332,29 @@ export default function FormularioCanto({
         <span className={AYUDA}>
           Con cejilla, la lectura muestra los acordes como se tocan con ella puesta. El tono que
           suena es el mismo.
+        </span>
+      </label>
+
+      {/* 2026-12-25 · Solo un enlace (decisión del dueño): nada se sube. En la
+          lectura, «Escuchar» incrusta un YouTube o abre el enlace fuera. */}
+      <label className="flex flex-col gap-1.5">
+        <span className={ETIQUETA}>Audio o video de referencia</span>
+        <input
+          type="url"
+          inputMode="url"
+          value={v.referenciaUrl}
+          onChange={(e) => set('referenciaUrl', e.target.value)}
+          placeholder="https://www.youtube.com/watch?v=…"
+          maxLength={TOPE_REFERENCIA}
+          autoComplete="off"
+          spellCheck={false}
+          className={`h-11 ${CAMPO}`}
+          aria-invalid={!!errores.referenciaUrl}
+        />
+        {mensajeDe('referenciaUrl')}
+        <span className={AYUDA}>
+          Un enlace de YouTube, Spotify o similar. Con YouTube, el video se ve en la lectura;
+          los demás se abren aparte. Déjalo vacío si no hay.
         </span>
       </label>
 

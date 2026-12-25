@@ -11,6 +11,7 @@ import { agregarCanto } from '@/app/misas/acciones'
 import { validarCanto, type Campo } from '@/lib/motores/validar-canto'
 import { ESTADOS_EDITABLES, normalizarEstado } from '@/lib/motores/estado-canto'
 import { CEJILLA_MAXIMA } from '@/lib/motores/cejilla'
+import { validarReferencia } from '@/lib/motores/referencia'
 import { ordenarMomento, soltarCanto } from '@/lib/motores/orden-en-el-momento'
 
 /**
@@ -24,7 +25,10 @@ import { ordenarMomento, soltarCanto } from '@/lib/motores/orden-en-el-momento'
 
 export type ResultadoCanto =
   | { ok: true; cantoId: string }
-  | { ok: false; error?: string; errores?: Partial<Record<Campo, string>> }
+  | { ok: false; error?: string; errores?: Partial<Record<CampoCanto, string>> }
+
+/** Los campos con mensaje propio: los de RN-01 más el enlace de referencia. */
+export type CampoCanto = Campo | 'referenciaUrl'
 
 const Entrada = z.object({
   titulo: z.string(),
@@ -41,6 +45,9 @@ const Entrada = z.object({
   // 2026-12-25 · Opcional por lo mismo que `estado`: sin la clave, la columna
   // queda como está (y en el alta, en su default 0).
   cejilla: z.number().int().min(0).max(CEJILLA_MAXIMA).optional(),
+  // 2026-12-25 · El enlace de audio o video. Opcional por lo mismo: sin la
+  // clave, la columna queda como está; vacío la borra.
+  referenciaUrl: z.string().max(2000).optional(),
 })
 
 const NO_PUEDE = 'No tienes permiso para editar el repertorio de este coro.'
@@ -96,6 +103,10 @@ async function guardar(raw: unknown, cantoId: string | null): Promise<ResultadoC
   })
   if (!validacion.ok) return { ok: false, errores: validacion.errores }
 
+  // La misma validación que el formulario (motor referencia): solo https, ≤ 500.
+  const referencia = datos.referenciaUrl !== undefined ? validarReferencia(datos.referenciaUrl) : null
+  if (referencia && !referencia.ok) return { ok: false, errores: { referenciaUrl: referencia.mensaje } }
+
   const supabase = await createClient()
   const autorId = await resolverAutor(datos.autorNombre)
 
@@ -113,6 +124,7 @@ async function guardar(raw: unknown, cantoId: string | null): Promise<ResultadoC
     fuente_numero: datos.fuenteNumero ?? null,
     fuente_pagina: datos.fuentePagina ?? null,
     ...(datos.cejilla !== undefined ? { cejilla: datos.cejilla } : {}),
+    ...(referencia?.ok ? { referencia_url: referencia.url } : {}),
     updated_at: new Date().toISOString(),
   }
 

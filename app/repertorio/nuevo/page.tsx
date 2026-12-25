@@ -73,6 +73,7 @@ export default async function NuevoCantoPage() {
             fuenteNumero: '',
             fuentePagina: '',
             cejilla: 0,
+            referenciaUrl: '',
           }}
         />
       </main>

@@ -1379,6 +1379,79 @@ async function main() {
   // Se deja como estaba.
   await director.from('cantos').update({ cejilla: 0 }).eq('id', idAjeno!)
 
+  // --- Audio o video de referencia por canto (2026-12-25) ---------------------
+  // Columna nueva en `cantos`, sin política nueva: la gobierna `cantos_update`
+  // (solo el director del coro). El check exige https y ≤ 500; cambiar el
+  // enlace no crea una versión del cifrado.
+  const REFERENCIA = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+  const { data: referenciaAntes } = await director
+    .from('cantos')
+    .select('referencia_url')
+    .eq('id', idAjeno!)
+    .single()
+  const { count: versionesAntesReferencia } = await director
+    .from('canto_version')
+    .select('id', { count: 'exact', head: true })
+    .eq('canto_id', idAjeno!)
+
+  const { data: referenciaMusico } = await musico
+    .from('cantos')
+    .update({ referencia_url: REFERENCIA })
+    .eq('id', idAjeno!)
+    .select('id')
+  comprobar(
+    'musico@ no puede poner el enlace de referencia de un canto (la RLS lo frena)',
+    (referenciaMusico?.length ?? 0) === 0,
+    `${referenciaMusico?.length ?? 0} filas afectadas`
+  )
+
+  const { data: referenciaAjeno } = await ajeno
+    .from('cantos')
+    .update({ referencia_url: REFERENCIA })
+    .eq('id', idAjeno!)
+    .select('id')
+  comprobar(
+    'ajeno@ no puede poner el enlace de referencia de un canto de otro coro',
+    (referenciaAjeno?.length ?? 0) === 0,
+    `${referenciaAjeno?.length ?? 0} filas afectadas`
+  )
+
+  const { data: referenciaDirector } = await director
+    .from('cantos')
+    .update({ referencia_url: REFERENCIA })
+    .eq('id', idAjeno!)
+    .select('referencia_url')
+  const { count: versionesTrasReferencia } = await director
+    .from('canto_version')
+    .select('id', { count: 'exact', head: true })
+    .eq('canto_id', idAjeno!)
+  comprobar(
+    'director@ sí pone el enlace de referencia en un canto de su coro, sin crear una versión',
+    referenciaDirector?.[0]?.referencia_url === REFERENCIA &&
+      versionesTrasReferencia === versionesAntesReferencia,
+    `${referenciaDirector?.length ?? 0} filas, versiones ${versionesAntesReferencia} → ${versionesTrasReferencia}`
+  )
+
+  const { error: errReferenciaHttp } = await director
+    .from('cantos')
+    .update({ referencia_url: 'http://www.youtube.com/watch?v=dQw4w9WgXcQ' })
+    .eq('id', idAjeno!)
+  const { error: errReferenciaLarga } = await director
+    .from('cantos')
+    .update({ referencia_url: 'https://ejemplo.cl/' + 'a'.repeat(500) })
+    .eq('id', idAjeno!)
+  comprobar(
+    'ni el director guarda un enlace http ni uno de más de 500: el check los rechaza',
+    !!errReferenciaHttp && !!errReferenciaLarga,
+    `http: ${errReferenciaHttp ? 'rechazado' : 'SE ESCRIBIÓ'} · largo: ${errReferenciaLarga ? 'rechazado' : 'SE ESCRIBIÓ'}`
+  )
+
+  // Se deja como estaba.
+  await director
+    .from('cantos')
+    .update({ referencia_url: referenciaAntes?.referencia_url ?? null })
+    .eq('id', idAjeno!)
+
   // --- H11 · La preferencia de perfil es privada ------------------------------
   // Tabla nueva, política nueva: hay que comprobarla, no suponer que se hereda
   // de `preferencias_lectura` porque "se le parece".

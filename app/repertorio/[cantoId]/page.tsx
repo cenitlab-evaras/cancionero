@@ -27,6 +27,8 @@ import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { resumenDeImpresion } from '@/lib/motores/hoja-lectura'
+import { analizarReferencia } from '@/lib/motores/referencia'
+import Escuchar from '@/app/componentes/escuchar'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
@@ -236,6 +238,9 @@ export default async function CantoPage({
     latina: herramientasLectura.latina,
   }).quienCanta.some(Boolean)
 
+  // El enlace de referencia, ya decidido: incrustar (YouTube) o abrir fuera.
+  const referencia = analizarReferencia(canto.referenciaUrl)
+
   // La línea bajo el título de la hoja impresa (2026-12-25): lo que se ve.
   const resumenImpreso = resumenDeImpresion({
     autor: canto.autor,
@@ -319,6 +324,14 @@ export default async function CantoPage({
           <p className="mt-2 px-4 print:hidden">
             <DarTono tonalidad={tonoParaDar} etiqueta={nombrar(tonoParaDar)} />
           </p>
+        )}
+
+        {/* «Escuchar» (2026-12-25): el audio o video que pegó quien dirige.
+            Un YouTube se despliega acá, bajo el título; el resto abre aparte. */}
+        {referencia && (
+          <div className="mt-2 px-4 print:hidden">
+            <Escuchar referencia={referencia} titulo={canto.titulo} />
+          </div>
         )}
 
         {partitura && !facil && (

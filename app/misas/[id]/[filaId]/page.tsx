@@ -12,6 +12,8 @@ import { tonalidadDeLaFila, tonoEnLaMisa } from '@/lib/motores/tono-en-la-misa'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { resumenDeImpresion } from '@/lib/motores/hoja-lectura'
+import { analizarReferencia } from '@/lib/motores/referencia'
+import Escuchar from '@/app/componentes/escuchar'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { basico } from '@/lib/motores/acorde-basico'
@@ -167,6 +169,9 @@ export default async function EjecucionPage({
     momento: fila.momentoNombre,
     tono: tonalidadActual ? nombrar(tonalidadActual) : null,
   })
+  // El enlace de referencia, ya decidido: incrustar (YouTube) o abrir fuera.
+  const referencia = analizarReferencia(canto.referenciaUrl)
+
   // La línea bajo el título de la hoja impresa (2026-12-25): lo que se ve.
   const resumenImpreso = resumenDeImpresion({
     autor: canto.autor,
@@ -256,6 +261,12 @@ export default async function EjecucionPage({
             {/* En papel (2026-12-25): autor, tono, cejilla y Básico, sin el botón de dar el tono. */}
             {resumenImpreso && (
               <p className="mt-1 hidden text-sm text-texto-tenue print:block">{resumenImpreso}</p>
+            )}
+            {/* «Escuchar» (2026-12-25): el YouTube se despliega bajo el título. */}
+            {referencia && (
+              <div className="mt-2 print:hidden">
+                <Escuchar referencia={referencia} titulo={canto.titulo} />
+              </div>
             )}
             {/* H23 · Para repasar la cuerda antes de la celebración. Es un enlace y no
                 una pestaña: acá se toca, y la celebración sigue siendo lo primero. */}
