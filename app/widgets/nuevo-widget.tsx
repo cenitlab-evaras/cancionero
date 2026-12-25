@@ -7,7 +7,7 @@ import type { Pintado } from '@/lib/motores/widget-datos'
 import { IconoAgregar } from '@/app/componentes/iconos'
 import VistaWidget from './vista-widget'
 
-const IDEAS = ['las lecturas de hoy', 'los cantos de la próxima misa', 'anotarme a las misas', 'cantos para matrimonio', 'las 5 más cantadas en la comunión', 'próximas misas', 'cantos que hace tiempo no cantamos']
+const IDEAS = ['las lecturas de hoy', 'los cantos de la próxima misa', 'anotarme a las misas', 'cantos para matrimonio', 'mis favoritas', 'las 5 más cantadas en la comunión', 'próximas misas', 'cantos que hace tiempo no cantamos']
 
 /** «+ Widget»: pedir en palabras → vista previa → guardar (2026-12-24). */
 export default function NuevoWidget() {

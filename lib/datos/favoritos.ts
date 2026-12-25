@@ -35,3 +35,10 @@ export async function favoritosDelCoro(coroId: string): Promise<Favorito[]> {
     return [{ id: canto.id, titulo: canto.titulo, autor: canto.autores?.nombre ?? null }]
   })
 }
+
+/** Si este canto es favorito de quien mira (la RLS ya limita a las filas propias). */
+export async function esFavorito(cantoId: string): Promise<boolean> {
+  const supabase = await createClient()
+  const { data } = await supabase.from('canto_favorito').select('canto_id').eq('canto_id', cantoId).maybeSingle()
+  return !!data
+}

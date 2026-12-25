@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { celebracionesDelCanto } from '@/lib/datos/celebraciones'
 import ChipsCelebracion from '@/app/celebraciones/chips-canto'
+import CorazonLectura from '@/app/favoritas/corazon-lectura'
+import { esFavorito } from '@/lib/datos/favoritos'
 import { puede } from '@/lib/permisos'
 import { obtenerCanto, obtenerTransposicion, preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { historialDelCanto, hoyISO } from '@/lib/datos/historial'
@@ -97,7 +99,7 @@ export default async function CantoPage({
   // la presentación; lo que se ofrece lo decide el rol y `puede()`.
   const gestion = sesion.sujeto.rolLocal === 'director' || sesion.sujeto.rol === 'admin'
 
-  const [canto, transposicion, perfil, historial, mias, misas, versiones, partitura, celebraciones] = await Promise.all([
+  const [canto, transposicion, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito] = await Promise.all([
     obtenerCanto(cantoId),
     obtenerTransposicion(cantoId),
     // H11 y 2026-10-17 · Acordes sí/no y tamaño de letra son de la PERSONA, no
@@ -117,6 +119,8 @@ export default async function CantoPage({
     puede(sesion.sujeto, 'sugerir_celebracion')
       ? celebracionesDelCanto(cantoId, sesion.usuarioId).catch(() => null)
       : Promise.resolve(null),
+    // 2026-12-25 · El ♡ de la cinta. Aditivo: si falla, se muestra vacío.
+    esFavorito(cantoId).catch(() => false),
   ])
 
   // Proponer para una misa que ya pasó no tiene sentido; la lista sin fecha sí,
@@ -274,6 +278,7 @@ export default async function CantoPage({
           <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-texto-tenue">
             {canto.titulo}
           </h1>
+          <CorazonLectura cantoId={canto.id} anclado={favorito} />
         </div>
 
         {/* La línea de contexto Escenario (Fase 2): momento y tono de un
