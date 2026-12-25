@@ -15,8 +15,10 @@ import {
 } from '@/lib/motores/tamano-letra'
 import { resumenDelTono } from '@/lib/motores/lectura-escenario'
 import { VELOCIDAD_MAX, VELOCIDAD_MIN } from '@/lib/motores/autoscroll'
+import { columnasEnPantalla, type Columnas } from '@/lib/motores/hoja-lectura'
 import {
   guardarBasico,
+  guardarColumnas,
   guardarMostrarAcordes,
   guardarTamanoLetra,
   guardarTransposicion,
@@ -33,6 +35,7 @@ import { useDiagramas } from '@/app/repertorio/[cantoId]/diagramas'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { EVENTO_CERRAR, useDisparadorFeedback } from './feedback/disparador-feedback'
 import { cambiarTema, IconoTemaActual } from './conmutador-tema'
+import { usePantallaAncha } from './pantalla-ancha'
 import {
   IconoAcordes,
   IconoAgregar,
@@ -91,6 +94,7 @@ export default function BarraLecturaEscenario({
   cejilla,
   misa,
   tamanoLetra,
+  columnas = 1,
   mostrarAcordes,
   basico,
   latina,
@@ -121,6 +125,8 @@ export default function BarraLecturaEscenario({
   misa?: { misaId: string; filaId: string; fijado: boolean; puedeFijar: boolean }
   /** El tamaño de letra vigente, en px. */
   tamanoLetra: number
+  /** 2026-12-25 · Una o dos columnas (`preferencias_perfil.columnas`). */
+  columnas?: Columnas
   /** H11 · La preferencia de acordes de esta persona. */
   mostrarAcordes: boolean
   /** Acordes básicos para este canto (`preferencias_lectura.basico`). */
@@ -145,9 +151,14 @@ export default function BarraLecturaEscenario({
   const [acordesOptimista, aplicarAcordes] = useOptimistic(mostrarAcordes)
   const [latinaOptimista, aplicarLatina] = useOptimistic(latina)
   const [basicoOptimista, aplicarBasico] = useOptimistic(basico)
+  const [columnasOptimista, aplicarColumnas] = useOptimistic(columnas)
   const [aviso, setAviso] = useState<string | null>(null)
   const [abierto, setAbierto] = useState<Desplegable | null>(null)
-  const scroll = useAutoScroll()
+  const pantallaAncha = usePantallaAncha()
+  // En dos columnas el avance automático se apaga: se lee una columna y se
+  // vuelve arriba a la otra, no hay hacia dónde desplazar (diseño §3).
+  const dosColumnas = columnasEnPantalla(columnasOptimista, pantallaAncha) === 2
+  const scroll = useAutoScroll(dosColumnas)
   const diagramas = useDiagramas()
   const botonMas = useRef<HTMLButtonElement>(null)
 
@@ -200,6 +211,17 @@ export default function BarraLecturaEscenario({
     iniciarTransicion(async () => {
       aplicarTamano(nuevo)
       const r = await guardarTamanoLetra(nuevo)
+      if (!r.ok) setAviso(r.error)
+      router.refresh()
+    })
+  }
+
+  function elegirColumnas(n: Columnas) {
+    if (n === columnasOptimista) return
+    if (n === 2 && scroll.andando) scroll.alternar()
+    iniciarTransicion(async () => {
+      aplicarColumnas(n)
+      const r = await guardarColumnas(n)
       if (!r.ok) setAviso(r.error)
       router.refresh()
     })
@@ -459,6 +481,26 @@ export default function BarraLecturaEscenario({
                 ))}
               </ToggleGroup>
             </div>
+            {/* Columnas (2026-12-25): solo en pantallas anchas; en el teléfono
+                no entran dos columnas de cifrado legibles. */}
+            <div className="hidden min-h-11 items-center justify-between gap-3 lg:flex">
+              <span className="text-sm">Columnas</span>
+              <ToggleGroup
+                variant="outline"
+                size="lg"
+                spacing={1}
+                value={[String(columnasOptimista)]}
+                onValueChange={(v) => v[0] && elegirColumnas(v[0] === '2' ? 2 : 1)}
+                aria-label="Columnas del cifrado"
+              >
+                <ToggleGroupItem value="1" aria-label="Una columna" className="min-w-11 tabular-nums">
+                  1
+                </ToggleGroupItem>
+                <ToggleGroupItem value="2" aria-label="Dos columnas" className="min-w-11 tabular-nums">
+                  2
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
             {verNotacion && (
               <div className="flex min-h-11 items-center justify-between gap-3">
                 <span className="text-sm">Notación</span>
@@ -482,7 +524,20 @@ export default function BarraLecturaEscenario({
           </PopoverContent>
         </Popover>
 
-        {/* ▶ 6 — el avance: la acción principal, en ámbar lleno. */}
+        {/* ▶ 6 — el avance: la acción principal, en ámbar lleno. En dos
+            columnas no corre: se muestra apagado y dice por qué. */}
+        {dosColumnas ? (
+          <Button
+            size="lg"
+            disabled
+            className="min-w-14 px-2 font-bold"
+            aria-label="El avance automático no corre en dos columnas"
+            title="El avance automático no corre en dos columnas"
+          >
+            <IconoReproducir data-icon="inline-start" />
+            <span className="tabular-nums">{scroll.velocidad}</span>
+          </Button>
+        ) : (
         <Popover open={abierto === 'avance'} onOpenChange={alCambiar('avance')}>
           <PopoverTrigger
             render={<Button size="lg" className="min-w-14 px-2 font-bold" />}
@@ -521,6 +576,7 @@ export default function BarraLecturaEscenario({
             </div>
           </PopoverContent>
         </Popover>
+        )}
 
         {/* ⋯ — lo del canto que no es de leer. */}
         <Popover open={abierto === 'mas'} onOpenChange={alCambiar('mas')}>

@@ -22,8 +22,13 @@ import {
  * La velocidad NO se persiste: cambia con la canción, con el tempo del día y con
  * quién toca. El PRD solo pide recordar transposición y tamaño (§7).
  */
-export function useAutoScroll() {
-  const [andando, setAndando] = useState(false)
+export function useAutoScroll(apagado = false) {
+  // `apagado` (2026-12-25): en dos columnas no hay hacia dónde desplazar —se
+  // lee una columna y se vuelve arriba a la otra—, así que el avance no corre.
+  // La barra lo pausa al elegir dos columnas; si la ventana se angosta y vuelve
+  // a una columna, el avance queda disponible otra vez.
+  const [quiere, setAndando] = useState(false)
+  const andando = quiere && !apagado
   const [velocidad, setVelocidad] = useState(VELOCIDAD_POR_DEFECTO)
 
   // En refs y no en estado: cambian en cada cuadro y no deben repintar nada.
@@ -80,7 +85,7 @@ export function useAutoScroll() {
 
   return {
     andando,
-    alternar: () => setAndando((v) => !v),
+    alternar: () => setAndando((v) => (apagado ? false : !v)),
     velocidad,
     setVelocidad,
   }

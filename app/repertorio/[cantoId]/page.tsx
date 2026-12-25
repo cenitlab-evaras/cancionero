@@ -284,7 +284,8 @@ export default async function CantoPage({
       {/* Los `data-feedback-*` viajan como contexto de un comentario
           (`contextoDeLaPantalla`, 2026-12-22): qué canto, en qué tono y cómo se leía. */}
       <main
-        className="mx-auto w-full max-w-2xl flex-1 pb-24 print:pb-0"
+        // En dos columnas (2026-12-25) la lectura se ensancha desde 1024 px.
+        className={`mx-auto w-full max-w-2xl flex-1 pb-24 print:pb-0 ${perfil.columnas === 2 ? 'lg:max-w-5xl' : ''}`}
         data-feedback-titulo={canto.titulo}
         data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
         data-feedback-letra={tamanoLetra}
@@ -346,6 +347,7 @@ export default async function CantoPage({
               tamano={tamanoLetra}
               mostrarAcordes={mostrarAcordes}
               herramientas={herramientasLectura}
+              columnas={perfil.columnas}
               // Sin hoja de diagramas (Fácil) un acorde tocable no abre nada:
               // se pinta como texto para no ofrecer un botón inerte.
               tocables={!facil}
@@ -518,6 +520,7 @@ export default async function CantoPage({
           mostrarTono={mostrarAcordes && !facil}
           cejilla={lineaCejilla}
           tamanoLetra={tamanoLetra}
+          columnas={perfil.columnas}
           mostrarAcordes={mostrarAcordes}
           basico={basicoActivo}
           latina={herramientas.latina}

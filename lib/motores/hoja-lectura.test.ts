@@ -6,6 +6,8 @@ import {
   TAMANO_IMPRESION,
   anchoDeColumna,
   columnasDelCifrado,
+  columnasEnPantalla,
+  esColumnas,
   resumenDeImpresion,
 } from './hoja-lectura'
 
@@ -89,5 +91,21 @@ describe('resumenDeImpresion', () => {
 
   it('sin nada que decir, vacío', () => {
     expect(resumenDeImpresion({ autor: null, tono: null, cejilla: null, basico: false, soloLetra: false })).toBe('')
+  })
+})
+
+describe('esColumnas', () => {
+  it('solo 1 o 2', () => {
+    expect(esColumnas(1)).toBe(true)
+    expect(esColumnas(2)).toBe(true)
+    for (const v of [0, 3, 1.5, '2', null, undefined]) expect(esColumnas(v)).toBe(false)
+  })
+})
+
+describe('columnasEnPantalla', () => {
+  it('dos columnas solo si la persona las eligió y la pantalla es ancha', () => {
+    expect(columnasEnPantalla(2, true)).toBe(2)
+    expect(columnasEnPantalla(2, false)).toBe(1)
+    expect(columnasEnPantalla(1, true)).toBe(1)
   })
 })

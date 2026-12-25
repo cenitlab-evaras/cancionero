@@ -195,7 +195,8 @@ export default async function EjecucionPage({
       <ProveedorDiagramas acordes={acordes}>
         {/* Contexto de un comentario (2026-12-22): canto, misa, tono y lectura. */}
         <main
-          className="mx-auto w-full max-w-2xl flex-1 pb-24 print:pb-0"
+          // En dos columnas (2026-12-25) la lectura se ensancha desde 1024 px.
+          className={`mx-auto w-full max-w-2xl flex-1 pb-24 print:pb-0 ${perfil.columnas === 2 ? 'lg:max-w-5xl' : ''}`}
           data-feedback-titulo={canto.titulo}
           data-feedback-misa={tituloLecturas}
           data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
@@ -275,6 +276,7 @@ export default async function EjecucionPage({
                 tamano={tamanoLetra}
                 mostrarAcordes={mostrarAcordes}
                 herramientas={herramientasLectura}
+                columnas={perfil.columnas}
                 // En Fácil no hay hoja de diagramas: el acorde va como texto,
                 // no como un botón sin efecto.
                 tocables={!facil}
@@ -327,6 +329,7 @@ export default async function EjecucionPage({
               puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
             }}
             tamanoLetra={tamanoLetra}
+            columnas={perfil.columnas}
             mostrarAcordes={mostrarAcordes}
             basico={basicoActivo}
             latina={herramientas.latina}

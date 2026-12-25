@@ -483,6 +483,12 @@ body:has(.barra-nav) {
   --color-ring: var(--color-acento);
 }
 
+/* La estrofa entera en la misma columna (dos columnas, 2026-12-25) y en la
+   misma hoja impresa. */
+.estrofa-cifrado {
+  break-inside: avoid;
+}
+
 /* -------------------------------------------------------------------------
  * La hoja impresa (2026-12-25, «⋯ → Imprimir» de la barra de lectura;
  * docs/superpowers/specs/2026-12-25-lectura-acordesweb-design.md §4).
@@ -531,11 +537,7 @@ body:has(.barra-nav) {
   .cifrado [data-linea-acordes] {
     font-weight: 700;
   }
-  /* La estrofa entera en la misma hoja (y en la misma columna), y el rótulo
-     («Coro») pegado a lo que rotula. */
-  .estrofa-cifrado {
-    break-inside: avoid;
-  }
+  /* El rótulo («Coro») pegado a lo que rotula. */
   .cifrado [data-comentario] {
     break-after: avoid;
   }

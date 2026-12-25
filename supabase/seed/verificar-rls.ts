@@ -1421,6 +1421,41 @@ async function main() {
     errEscribirAjena ? 'la RLS rechazó el upsert' : 'SE ESCRIBIÓ: la política está mal'
   )
 
+  // --- Dos columnas en la lectura (2026-12-25) --------------------------------
+  // Columna nueva en `preferencias_perfil`, sin política nueva: cada uno la
+  // escribe en su fila y nadie más la toca. El check acota a 1 o 2.
+  const { error: errColumnasPropia } = await musico
+    .from('preferencias_perfil')
+    .upsert({ perfil_id: idMusico, columnas: 2 }, { onConflict: 'perfil_id' })
+  const { data: columnasPropia } = await musico.from('preferencias_perfil').select('columnas')
+  comprobar(
+    'musico@ guarda sus dos columnas de lectura',
+    !errColumnasPropia && columnasPropia?.[0]?.columnas === 2,
+    errColumnasPropia ? `error: ${errColumnasPropia.message}` : `columnas = ${columnasPropia?.[0]?.columnas}`
+  )
+
+  const { data: columnasDirector } = await director
+    .from('preferencias_perfil')
+    .update({ columnas: 1 })
+    .eq('perfil_id', idMusico)
+    .select('perfil_id')
+  const { data: columnasTrasDirector } = await musico.from('preferencias_perfil').select('columnas')
+  comprobar(
+    'director@ no puede cambiarle las columnas al miembro',
+    (columnasDirector?.length ?? 0) === 0 && columnasTrasDirector?.[0]?.columnas === 2,
+    `${columnasDirector?.length ?? 0} filas afectadas, sigue en ${columnasTrasDirector?.[0]?.columnas}`
+  )
+
+  const { error: errColumnasFuera } = await musico
+    .from('preferencias_perfil')
+    .update({ columnas: 3 })
+    .eq('perfil_id', idMusico)
+  comprobar(
+    'nadie guarda tres columnas: el check lo rechaza',
+    !!errColumnasFuera,
+    errColumnasFuera ? 'la base rechazó 3' : 'SE ESCRIBIÓ: falta el check'
+  )
+
   // Se deja como estaba: sin fila, que es el estado por defecto (acordes a la
   // vista) y el que la app trata como "todavía nadie eligió".
   await musico.from('preferencias_perfil').delete().eq('perfil_id', idMusico)

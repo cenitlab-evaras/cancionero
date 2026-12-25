@@ -12,6 +12,29 @@ import { columnasPara } from './cifrado-ancho'
 /** Una o dos columnas. Dos solo en pantallas anchas (≥ 1024 px). */
 export type Columnas = 1 | 2
 
+/** ¿Es una cantidad de columnas que existe? (lo que se guarda en `preferencias_perfil.columnas`) */
+export function esColumnas(valor: unknown): valor is Columnas {
+  return valor === 1 || valor === 2
+}
+
+/**
+ * La media consulta desde la que se ofrecen las dos columnas: el `lg` de
+ * Tailwind, el mismo corte que usan las clases `lg:columns-2` del cifrado.
+ */
+export const CONSULTA_PANTALLA_ANCHA = '(min-width: 1024px)'
+
+/** La separación entre las dos columnas en pantalla, en px (`lg:gap-x-8`). */
+export const SEPARACION_PANTALLA = 32
+
+/**
+ * Las columnas que se ven: dos solo si la persona las eligió y la pantalla es
+ * ancha. En el teléfono, la misma preferencia guardada se lee en una columna
+ * (y el avance automático vuelve a estar disponible).
+ */
+export function columnasEnPantalla(elegidas: Columnas, pantallaAncha: boolean): Columnas {
+  return elegidas === 2 && pantallaAncha ? 2 : 1
+}
+
 /**
  * La letra del cifrado en papel, en px CSS (≈ 11 pt). En la hoja impresa no
  * manda el tamaño de la pantalla: un «Grande» de 28 px pensado para leer de

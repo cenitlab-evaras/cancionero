@@ -8,6 +8,7 @@ import { puede } from '@/lib/permisos'
 import { normalizarSemitonos, transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { aplicarCorreccion, normalizarAcorde } from '@/lib/motores/corregir-acorde'
 import { esTamanoValido } from '@/lib/motores/tamano-letra'
+import { esColumnas } from '@/lib/motores/hoja-lectura'
 import { QUIENES, huellaDeEstrofa, marcarEstrofa } from '@/lib/motores/quien-canta'
 
 /**
@@ -151,6 +152,37 @@ export async function guardarTamanoLetra(valor: unknown): Promise<ResultadoPrefe
   if (error) return { ok: false, error: 'No se guardó el tamaño de letra. Revisa tu conexión.' }
 
   // Todo canto que se abra después, en el repertorio o en la misa.
+  revalidatePath('/', 'layout')
+  return { ok: true }
+}
+
+/**
+ * Guarda en cuántas columnas lee esta PERSONA en pantallas anchas (2026-12-25,
+ * docs/superpowers/specs/2026-12-25-lectura-acordesweb-design.md §3).
+ *
+ * Igual que el tamaño de letra: de la persona, en todo el repertorio, en
+ * `preferencias_perfil` (cada uno escribe solo la suya).
+ */
+export async function guardarColumnas(valor: unknown): Promise<ResultadoPreferencia> {
+  if (!esColumnas(valor)) return { ok: false, error: 'Elige una o dos columnas.' }
+
+  const sesion = await obtenerSesion()
+  if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
+
+  if (!puede(sesion.sujeto, 'guardar_preferencia_propia')) {
+    return { ok: false, error: 'Tu cuenta todavía no está habilitada.' }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from('preferencias_perfil')
+    .upsert(
+      { perfil_id: sesion.usuarioId, columnas: valor, updated_at: new Date().toISOString() },
+      { onConflict: 'perfil_id' }
+    )
+
+  if (error) return { ok: false, error: 'No se guardaron las columnas. Revisa tu conexión.' }
+
   revalidatePath('/', 'layout')
   return { ok: true }
 }

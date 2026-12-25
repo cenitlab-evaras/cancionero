@@ -6,6 +6,7 @@ import { ordenarMomento } from '@/lib/motores/orden-en-el-momento'
 import { normalizarHerramientas, type Herramienta } from '@/lib/motores/herramientas'
 import { PIXELES, TAMANO_POR_DEFECTO, presetDePixeles } from '@/lib/motores/tamano-letra'
 import { esNivelValido, type NivelGuardado } from '@/lib/motores/nivel'
+import { esColumnas, type Columnas } from '@/lib/motores/hoja-lectura'
 
 /**
  * Consultas del repertorio.
@@ -153,6 +154,8 @@ export type PreferenciasDelPerfil = {
   nivelGuardado: NivelGuardado
   /** En Fácil, si quiere ver las lecturas que ya guardó el director. */
   mostrarLecturas: boolean
+  /** 2026-12-25 · Una o dos columnas en pantallas anchas. */
+  columnas: Columnas
 }
 
 export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
@@ -160,7 +163,7 @@ export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
 
   const { data } = await supabase
     .from('preferencias_perfil')
-    .select('mostrar_acordes, tamano_letra, tamano_letra_elegido, herramientas, modo, mostrar_lecturas')
+    .select('mostrar_acordes, tamano_letra, tamano_letra_elegido, herramientas, modo, mostrar_lecturas, columnas')
     .maybeSingle()
 
   // El píxel guardado —incluidos los 14–32 de la grilla vieja— se normaliza al
@@ -179,6 +182,7 @@ export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
     herramientas: normalizarHerramientas(data?.herramientas),
     nivelGuardado,
     mostrarLecturas: data?.mostrar_lecturas ?? false,
+    columnas: esColumnas(data?.columnas) ? data.columnas : 1,
   }
 }
 

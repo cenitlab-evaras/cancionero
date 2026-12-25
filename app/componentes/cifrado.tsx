@@ -2,8 +2,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { renderizarCifrado, type LineaCifrado } from '@/lib/motores/renderizar-cifrado'
-import { columnasDelCifrado } from '@/lib/motores/hoja-lectura'
+import {
+  SEPARACION_PANTALLA,
+  columnasDelCifrado,
+  columnasEnPantalla,
+  type Columnas,
+} from '@/lib/motores/hoja-lectura'
 import { useImprimiendo } from './imprimiendo'
+import { usePantallaAncha } from './pantalla-ancha'
 import {
   atenuarParaMiCuerda,
   nombreDeQuienCanta,
@@ -91,6 +97,7 @@ export default function Cifrado({
   mostrarAcordes = true,
   herramientas,
   tocables = true,
+  columnas = 1,
 }: {
   cifrado: string
   tamano?: number
@@ -102,6 +109,11 @@ export default function Cifrado({
    * tendría efecto, así que el acorde se pinta como texto (2026-12-05).
    */
   tocables?: boolean
+  /**
+   * 2026-12-25 · Las columnas que eligió la persona. Dos se ven solo en
+   * pantallas anchas (`lg:`) y en la hoja impresa; en el teléfono, una.
+   */
+  columnas?: Columnas
 }) {
   const contenedor = useRef<HTMLDivElement>(null)
   const [ancho, setAncho] = useState(ANCHO_INICIAL)
@@ -123,9 +135,19 @@ export default function Cifrado({
   // Al imprimir (2026-12-25) manda la hoja y no la pantalla: el verso se
   // vuelve a partir al ancho del papel y a su letra (`hoja-lectura.ts`).
   const imprimiendo = useImprimiendo()
-  const columnas = columnasDelCifrado({ ancho, tamano, columnas: 1, separacion: 0, imprimiendo })
+  const pantallaAncha = usePantallaAncha()
+  // En papel manda lo elegido (la hoja impresa es «ancha» siempre); en
+  // pantalla, dos columnas solo desde 1024 px.
+  const columnasVistas = imprimiendo ? columnas : columnasEnPantalla(columnas, pantallaAncha)
+  const caracteres = columnasDelCifrado({
+    ancho,
+    tamano,
+    columnas: columnasVistas,
+    separacion: SEPARACION_PANTALLA,
+    imprimiendo,
+  })
   const { lineas, quienCanta } = renderizarCifrado(cifrado, {
-    ancho: columnas,
+    ancho: caracteres,
     mostrarAcordes,
     latina: herramientas?.latina,
   })
@@ -195,8 +217,15 @@ export default function Cifrado({
   // entra, `columnasPara` devuelve menos columnas y la letra se parte.
   return (
     <div ref={contenedor} style={{ containerType: 'inline-size' }}>
+      {/* Dos columnas (2026-12-25): CSS multicolumna con los mismos cortes que
+          mide JS — `lg:` en pantalla y `print:` en papel. Cada estrofa es
+          `break-inside: avoid` y no se parte entre columnas. */}
       <div
-        className="cifrado"
+        className={
+          columnas === 2
+            ? 'cifrado lg:columns-2 lg:gap-x-8 print:columns-2 print:gap-x-6'
+            : 'cifrado'
+        }
         style={{ fontSize: `${tamano}px` }}
         aria-label="Cifrado del canto"
       >
