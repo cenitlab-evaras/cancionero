@@ -410,7 +410,7 @@ export default function Armador({
           </p>
         )}
         {disponibles.length > 0 && (
-          <label className="mt-2 flex h-12 items-center gap-2.5 rounded-2xl border border-borde-fuerte bg-superficie px-3.5">
+          <label className="mt-2 caja-campo flex h-12 items-center gap-2.5 rounded-2xl border border-borde-fuerte bg-superficie px-3.5">
             <IconoBuscar tamano={18} className="shrink-0 text-texto-tenue" />
             {/* `text-base`: con menos de 16 px, Safari de iPhone agranda la página. */}
             <input

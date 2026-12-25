@@ -205,6 +205,16 @@ body:has(.barra-nav) {
   border-radius: 6px;
 }
 
+/* Un campo dentro de una caja con borde (lupa + input): el foco lo muestra el
+   borde de la caja, no un anillo sobre el input, que se veía como un segundo
+   marco por dentro. */
+.caja-campo input:focus-visible {
+  outline: none;
+}
+.caja-campo:has(input:focus-visible) {
+  border-color: var(--color-acento);
+}
+
 /* -------------------------------------------------------------------------
  * El cifrado. Monoespaciado e interlineado 1.9: la línea de acordes tiene que
  * respirar sobre la de letra (PRD §11.1).
