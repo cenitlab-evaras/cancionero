@@ -3,12 +3,9 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { armarWidget, guardarWidget } from './acciones'
-import { chipsDeReceta, type Receta } from '@/lib/motores/widget-receta'
-import type { Pintado } from '@/lib/motores/widget-datos'
 import { ideasDelWidget } from '@/lib/motores/widget-ideas'
 import { esCoincidenciaFuerte, MINIMO_COINCIDENCIA_FUERTE, normalizarBusqueda } from '@/lib/motores/busqueda'
 import { IconoAgregar } from '@/app/componentes/iconos'
-import VistaWidget from './vista-widget'
 
 /** Se pregunta cuando se deja de teclear, no en cada letra. */
 const ESPERA_AVISO_MS = 300
@@ -16,7 +13,11 @@ const ESPERA_AVISO_MS = 300
 type CantoProbable = { id: string; titulo: string; varios: boolean; texto: string }
 
 /**
- * «+ Widget»: pedir en palabras → vista previa → guardar (2026-12-24).
+ * «+ Widget»: pedir en palabras → queda en Hoy (2026-12-24).
+ *
+ * 2026-12-25 (el dueño, «lo más sencillo posible»): sin vista previa ni
+ * «Guardar en Hoy»/«Reformular». «Agregar» arma y guarda de una vez; si no
+ * era lo que se quería, se quita desde el «⋯» del widget.
  *
  * 2026-12-25 (el dueño): solo 3 ideas a la vista —según quién mira, motor
  * `ideasDelWidget`— y «Más ideas» despliega el resto. Y una red de seguridad:
@@ -26,7 +27,6 @@ type CantoProbable = { id: string; titulo: string; varios: boolean; texto: strin
 export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [pedido, setPedido] = useState('')
-  const [armado, setArmado] = useState<{ receta: Receta; vista: Pintado } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [masIdeas, setMasIdeas] = useState(false)
   const [probable, setProbable] = useState<CantoProbable | null>(null)
@@ -40,7 +40,7 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
   }, [abierto])
 
   const texto = pedido.trim()
-  const buscable = abierto && !armado && normalizarBusqueda(texto).length >= MINIMO_COINCIDENCIA_FUERTE
+  const buscable = abierto && normalizarBusqueda(texto).length >= MINIMO_COINCIDENCIA_FUERTE
 
   useEffect(() => {
     if (!buscable) return
@@ -77,7 +77,6 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
   const reiniciar = () => {
     setAbierto(false)
     setPedido('')
-    setArmado(null)
     setError(null)
   }
 
@@ -96,15 +95,16 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
 
   return (
     <div ref={tarjeta} className="scroll-mb-24 rounded-[18px] border border-acento/30 bg-superficie p-4">
-      {!armado ? (
         <form
           onSubmit={(e) => {
             e.preventDefault()
             setError(null)
             iniciar(async () => {
               const r = await armarWidget(pedido)
-              if (r.ok) setArmado({ receta: r.receta, vista: r.vista })
-              else setError(r.error)
+              if (!r.ok) return setError(r.error)
+              const g = await guardarWidget(r.receta, pedido)
+              if (g.ok) reiniciar()
+              else setError(g.error)
             })
           }}
         >
@@ -180,57 +180,10 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
               disabled={pendiente || pedido.trim().length < 3}
               className="tactil min-h-11 flex-1 rounded-[14px] bg-acento font-bold text-sobre-acento disabled:opacity-50"
             >
-              {pendiente ? 'Armando…' : 'Armar'}
-            </button>
-            <button
-              type="button"
-              onClick={reiniciar}
-              className="tactil min-h-11 rounded-[14px] border border-borde-fuerte px-4 font-bold text-texto"
-            >
-              Cancelar
+              {pendiente ? 'Agregando…' : 'Agregar'}
             </button>
           </div>
         </form>
-      ) : (
-        <div>
-          <div className="flex items-center gap-2">
-            <p className="min-w-0 flex-1 text-[16px] font-bold text-texto">{armado.receta.nombre}</p>
-            <Plegar onClick={() => setAbierto(false)} />
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {chipsDeReceta(armado.receta).map((c) => (
-              <span key={c.etiqueta} className="rounded-full bg-superficie-alta px-2.5 py-0.5 text-[12px] text-texto-tenue">
-                {c.etiqueta} <b className="text-acento">{c.valor}</b>
-              </span>
-            ))}
-          </div>
-          <VistaWidget vista={armado.vista} />
-          {error && <p role="alert" className="mt-2 text-[14px] text-peligro">{error}</p>}
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              disabled={pendiente}
-              onClick={() =>
-                iniciar(async () => {
-                  const r = await guardarWidget(armado.receta, pedido)
-                  if (r.ok) reiniciar()
-                  else setError(r.error)
-                })
-              }
-              className="tactil min-h-11 flex-1 rounded-[14px] bg-acento font-bold text-sobre-acento"
-            >
-              Guardar en Hoy
-            </button>
-            <button
-              type="button"
-              onClick={() => setArmado(null)}
-              className="tactil min-h-11 rounded-[14px] border border-borde-fuerte px-4 font-bold text-texto"
-            >
-              Reformular
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

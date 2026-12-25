@@ -261,19 +261,9 @@ export default async function Hoy() {
               </>
             )}
           </>
-        ) : (
-          // Sin misa por delante, Hoy invita a armar los widgets (el dueño,
-          // 2026-12-24): la pantalla se llena con lo que cada uno pide.
-          <section className="pt-4">
-            <h2 className="text-[1.5rem] leading-tight font-bold tracking-[-0.02em] text-balance">
-              Arma tu Hoy
-            </h2>
-            <p className="mt-2 max-w-prose text-texto-tenue prosa-equilibrada">
-              Toca «+ Widget» y pide en palabras lo que quieres ver: las lecturas del día, las
-              canciones más cantadas o las próximas celebraciones.
-            </p>
-          </section>
-        )}
+        ) : null}
+        {/* Sin misa por delante no hay texto de invitación (el dueño, 2026-12-25:
+            «lo más sencillo posible»): el botón «+ Widget» se explica solo. */}
 
         <TableroWidgets sesion={sesion} />
       </main>
