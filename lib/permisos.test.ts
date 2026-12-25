@@ -172,6 +172,18 @@ describe('comparar con otra versión', () => {
   })
 })
 
+describe('gasto de IA', () => {
+  test('administrar_ia es solo del admin (2026-12-25), con o sin coro; ni el director', () => {
+    expect(puede(admin, 'administrar_ia')).toBe(true)
+    expect(puede({ rol: 'admin', aprobado: true, rolLocal: 'director' }, 'administrar_ia')).toBe(true)
+    expect(puede(director, 'administrar_ia')).toBe(false)
+    expect(puede(miembro, 'administrar_ia')).toBe(false)
+    expect(puede(sinVinculo, 'administrar_ia')).toBe(false)
+    expect(puede({ rol: 'externo', aprobado: true, rolLocal: null }, 'administrar_ia')).toBe(false)
+    expect(puede({ rol: 'admin', aprobado: false, rolLocal: null }, 'administrar_ia')).toBe(false)
+  })
+})
+
 describe('gobierno', () => {
   test('solo el admin crea coros y aprueba perfiles', () => {
     expect(puede(admin, 'crear_coro')).toBe(true)

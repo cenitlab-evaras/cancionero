@@ -2823,6 +2823,150 @@ async function main() {
     await director.from('widgets').delete().eq('id', wDir?.id ?? '')
   }
 
+  // --- 2026-12-25 · Gasto de IA: ajustes, consumo y topes ------------------------
+  // Diseño: docs/superpowers/specs/2026-12-25-gasto-ia-design.md
+  {
+    const secretaG = process.env.SUPABASE_SECRET_KEY
+    if (!secretaG) {
+      comprobar('gasto IA: hay clave de servicio para limpiar', false, 'falta SUPABASE_SECRET_KEY')
+    } else {
+      const servicio = createClient(URL, secretaG, { auth: { autoRefreshToken: false, persistSession: false } })
+      const idMus = (await musico.auth.getUser()).data.user!.id
+      const idAdm = (await admin.auth.getUser()).data.user!.id
+      const { data: ajOriginal } = await servicio.from('ia_ajustes').select('*').single()
+      const restaurarAjustes = () =>
+        servicio
+          .from('ia_ajustes')
+          .update({
+            ia_activa: ajOriginal?.ia_activa ?? true,
+            tope_semanal_usd: ajOriginal?.tope_semanal_usd ?? 1,
+            tope_mensual_usd: ajOriginal?.tope_mensual_usd ?? null,
+            tope_diario_usd: ajOriginal?.tope_diario_usd ?? null,
+            consultas_por_persona_dia: ajOriginal?.consultas_por_persona_dia ?? 10,
+            aviso_porcentaje: ajOriginal?.aviso_porcentaje ?? 80,
+          })
+          .eq('id', true)
+      const limpiarPedidos = () => servicio.from('widget_pedidos').delete().in('autor_id', [idMus, idAdm])
+      await limpiarPedidos()
+
+      // Ajustes: solo el admin lee y cambia.
+      const { data: ajMus } = await musico.from('ia_ajustes').select('id')
+      const { data: ajDir } = await director.from('ia_ajustes').select('id')
+      const { data: ajAdm } = await admin.from('ia_ajustes').select('consultas_por_persona_dia')
+      comprobar(
+        'ia_ajustes: solo admin@ los lee (musico@ y director@ no)',
+        (ajMus?.length ?? 0) === 0 && (ajDir?.length ?? 0) === 0 && (ajAdm?.length ?? 0) === 1,
+        `musico ${ajMus?.length ?? 0}, director ${ajDir?.length ?? 0}, admin ${ajAdm?.length ?? 0}`
+      )
+      const { data: updDir } = await director.from('ia_ajustes').update({ ia_activa: false }).eq('id', true).select('id')
+      comprobar('director@ no cambia los ajustes de la IA', (updDir?.length ?? 0) === 0, `${updDir?.length ?? 0} filas`)
+      const { error: errInsAj } = await admin.from('ia_ajustes').insert({ id: true })
+      comprobar('nadie agrega otra fila de ajustes (ni el admin)', !!errInsAj, errInsAj ? 'rechazado' : 'SE ESCRIBIÓ')
+
+      // Cupo diario por persona: lo fija el ajuste; el admin no tiene cupo.
+      const { data: updAdm, error: errUpdAdm } = await admin
+        .from('ia_ajustes').update({ consultas_por_persona_dia: 3 }).eq('id', true).select('consultas_por_persona_dia, updated_by')
+      comprobar(
+        'admin@ cambia el cupo por persona y la base sella quién lo cambió',
+        !errUpdAdm && updAdm?.[0]?.consultas_por_persona_dia === 3 && updAdm?.[0]?.updated_by === idAdm,
+        errUpdAdm?.message ?? JSON.stringify(updAdm)
+      )
+      let entraron = 0
+      for (let n = 0; n < 3; n++) {
+        const { error } = await musico.from('widget_pedidos').insert({})
+        if (!error) entraron++
+      }
+      const { error: errCuarto } = await musico.from('widget_pedidos').insert({})
+      comprobar(
+        'con el cupo en 3, musico@ pide 3 y el 4.º se rechaza con el número',
+        entraron === 3 && !!errCuarto?.message.includes('tope_diario_widgets:3'),
+        `entraron ${entraron}; 4.º: ${errCuarto?.message ?? 'ENTRÓ'}`
+      )
+      let delAdmin = 0
+      for (let n = 0; n < 5; n++) {
+        const { error } = await admin.from('widget_pedidos').insert({})
+        if (!error) delAdmin++
+      }
+      comprobar('admin@ no tiene cupo diario (5 pedidos con el cupo en 3)', delAdmin === 5, `${delAdmin} de 5`)
+
+      // Consumo: nadie escribe directo; la función solo amarra pedidos propios.
+      const { error: errInsDirecto } = await musico.from('ia_consumo').insert({ origen: 'widget', modelo: 'x', costo_usd: 0 })
+      comprobar('musico@ no inserta directo en ia_consumo', !!errInsDirecto, errInsDirecto ? 'rechazado' : 'SE ESCRIBIÓ')
+
+      const { data: pedMus } = await musico.from('widget_pedidos').select('id').order('id', { ascending: false }).limit(1).single()
+      const { data: pedAdm } = await admin.from('widget_pedidos').select('id').order('id', { ascending: false }).limit(1).single()
+      const consumo = (pedido: number, costo = 0.0001) => ({
+        p_pedido: pedido,
+        p_coro: null,
+        p_modelo: 'deepseek-chat',
+        p_cache: 1000,
+        p_sin_cache: 500,
+        p_salida: 50,
+        p_costo: costo,
+      })
+      const { error: errAjeno } = await musico.rpc('registrar_consumo_ia', consumo(pedAdm!.id as number))
+      comprobar('musico@ no registra consumo sobre un pedido del admin', !!errAjeno, errAjeno ? 'rechazado' : 'SE ESCRIBIÓ')
+      const { error: errInflado } = await musico.rpc('registrar_consumo_ia', consumo(pedMus!.id as number, 5))
+      comprobar('musico@ no registra un costo mayor que la tarifa más cara', !!errInflado, errInflado ? 'rechazado' : 'SE ESCRIBIÓ')
+      const { error: errOk } = await musico.rpc('registrar_consumo_ia', consumo(pedMus!.id as number))
+      comprobar('musico@ registra el consumo de su pedido', !errOk, errOk?.message ?? 'registrado')
+      const { error: errDoble } = await musico.rpc('registrar_consumo_ia', consumo(pedMus!.id as number))
+      comprobar('un pedido registra consumo una sola vez', !!errDoble, errDoble ? 'rechazado' : 'SE ESCRIBIÓ DOS VECES')
+      const anonG = createClient(URL, PUBLISHABLE, { auth: { autoRefreshToken: false, persistSession: false } })
+      const { error: errAnonG } = await anonG.rpc('registrar_consumo_ia', consumo(pedMus!.id as number))
+      comprobar('sin sesión no se registra consumo', !!errAnonG, errAnonG ? 'rechazado' : 'SE ESCRIBIÓ')
+
+      const { data: consMus } = await musico.from('ia_consumo').select('id')
+      const { data: consDir } = await director.from('ia_consumo').select('id')
+      const { data: consAdm } = await admin.from('ia_consumo').select('id, perfil_id').eq('pedido_id', pedMus!.id as number)
+      comprobar(
+        'ia_consumo: solo admin@ lo lee, y la fila queda a nombre de quien pidió',
+        (consMus?.length ?? 0) === 0 && (consDir?.length ?? 0) === 0 && consAdm?.[0]?.perfil_id === idMus,
+        `musico ${consMus?.length ?? 0}, director ${consDir?.length ?? 0}, admin ${consAdm?.length ?? 0}`
+      )
+      const { data: borraAdm } = await admin.from('ia_consumo').delete().eq('pedido_id', pedMus!.id as number).select('id')
+      comprobar('nadie borra consumo (ni el admin)', (borraAdm?.length ?? 0) === 0, `${borraAdm?.length ?? 0} filas`)
+
+      // ¿Se puede gastar? Topes y el interruptor.
+      const motivo = async (c: typeof musico) => (await c.rpc('ia_puede_gastar')).data as string | null
+      await restaurarAjustes()
+      await admin.from('ia_ajustes').update({ tope_semanal_usd: 1000, tope_mensual_usd: null, tope_diario_usd: null }).eq('id', true)
+      const libre = await motivo(musico)
+      await admin.from('ia_ajustes').update({ tope_semanal_usd: 0 }).eq('id', true)
+      const semMus = await motivo(musico)
+      const semAdm = await motivo(admin)
+      comprobar(
+        'tope semanal alcanzado: frena a musico@, no al admin',
+        libre === null && semMus === 'tope_semanal' && semAdm === null,
+        `antes ${libre}, musico ${semMus}, admin ${semAdm}`
+      )
+      await admin.from('ia_ajustes').update({ tope_semanal_usd: 1000, tope_mensual_usd: 0 }).eq('id', true)
+      const mesMus = await motivo(musico)
+      comprobar('tope mensual (opcional) alcanzado: frena a musico@', mesMus === 'tope_mensual', `${mesMus}`)
+      await admin.from('ia_ajustes').update({ tope_mensual_usd: null, tope_diario_usd: 0 }).eq('id', true)
+      const diaMus = await motivo(musico)
+      comprobar('tope diario (opcional) alcanzado: frena a musico@', diaMus === 'tope_diario', `${diaMus}`)
+      await admin.from('ia_ajustes').update({ ia_activa: false }).eq('id', true)
+      const apagMus = await motivo(musico)
+      const apagAdm = await motivo(admin)
+      comprobar(
+        'IA apagada: no la usa nadie, tampoco el admin',
+        apagMus === 'ia_apagada' && apagAdm === 'ia_apagada',
+        `musico ${apagMus}, admin ${apagAdm}`
+      )
+      const { data: motivoAnon, error: errMotivoAnon } = await anonG.rpc('ia_puede_gastar')
+      comprobar(
+        'sin sesión, ia_puede_gastar no deja gastar',
+        !!errMotivoAnon || motivoAnon !== null,
+        errMotivoAnon ? 'rechazado' : `${motivoAnon}`
+      )
+
+      await restaurarAjustes()
+      await servicio.from('ia_consumo').delete().eq('pedido_id', pedMus!.id as number)
+      await limpiarPedidos()
+    }
+  }
+
   // --- 2026-12-24 · Invitación personal por QR ---------------------------------
   {
     const { data: accesoQ } = await director.from('coro_acceso').select('coro_id').eq('rol_local', 'director').limit(1).single()

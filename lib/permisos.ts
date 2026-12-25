@@ -97,6 +97,9 @@ export const CAPACIDADES = [
   // 2026-12-25 · comparar un canto con otra versión pegada: solo el admin, y en
   // la primera entrega solo MIRA las diferencias (no escribe nada).
   'comparar_version',
+  // 2026-12-25 · el gasto de IA: ver el panel y cambiar los topes. Solo el admin,
+  // por el rol global (la RLS de `ia_ajustes` e `ia_consumo` exige `es_admin()`).
+  'administrar_ia',
 ] as const
 export type Capacidad = (typeof CAPACIDADES)[number]
 
@@ -175,6 +178,7 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     marcar_celebracion: 'solo_director',
     // Por el rol global, no por el vínculo: el admin lo ve en cualquier coro.
     comparar_version: true,
+    administrar_ia: true,
   },
   usuario: {
     ver_coro: 'solo_vinculado',
@@ -246,6 +250,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     // Decisión del dueño (2026-12-25): ni el director. Cambiar el canto sigue
     // siendo «Editar acordes»; esto es solo para mirar.
     comparar_version: false,
+    // Ni el director: el gasto es de la instalación, no del coro.
+    administrar_ia: false,
   },
   externo: {
     ver_coro: false,
@@ -291,6 +297,7 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     sugerir_celebracion: false,
     marcar_celebracion: false,
     comparar_version: false,
+    administrar_ia: false,
   },
 }
 
