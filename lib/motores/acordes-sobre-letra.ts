@@ -51,7 +51,7 @@ function tokensDeAcordes(linea: string): string[] | null {
 }
 
 /** ¿Esta línea es una línea de acordes y no de letra? */
-function esLineaDeAcordes(linea: string): boolean {
+export function esLineaDeAcordes(linea: string): boolean {
   return tokensDeAcordes(linea) !== null
 }
 

@@ -99,9 +99,12 @@ describe('el versionado del cifrado — H19-A, y su asimetría deliberada', () =
     // La ausencia es deliberada y esta prueba la protege: si alguna vez alguien
     // agrega `editar_version_canto` a la matriz, este test lo pone en rojo y
     // obliga a leer la migración, que no tiene política de escritura.
+    // `comparar_version` (2026-12-25) se leyó contra esto: compara el canto con
+    // un texto pegado, no toca `canto_version` ni escribe nada.
     expect(CAPACIDADES.filter((c) => c.includes('version'))).toEqual([
       'ver_versiones_canto',
       'restaurar_version_canto',
+      'comparar_version',
     ])
   })
 })
@@ -153,6 +156,19 @@ describe('cargar cantos', () => {
     expect(puede(miembro, 'cargar_canto')).toBe(false)
     expect(puede({ rol: 'externo', aprobado: true, rolLocal: null }, 'cargar_canto')).toBe(false)
     expect(puede(director, 'editar_canto')).toBe(true)
+  })
+})
+
+describe('comparar con otra versión', () => {
+  test('solo el admin compara (2026-12-25): ni el director ni el músico, con o sin vínculo', () => {
+    expect(puede(admin, 'comparar_version')).toBe(true)
+    // El dueño usa una sola cuenta, admin y director a la vez: sigue pudiendo.
+    expect(puede({ rol: 'admin', aprobado: true, rolLocal: 'director' }, 'comparar_version')).toBe(true)
+    expect(puede(director, 'comparar_version')).toBe(false)
+    expect(puede(miembro, 'comparar_version')).toBe(false)
+    expect(puede(sinVinculo, 'comparar_version')).toBe(false)
+    expect(puede({ rol: 'externo', aprobado: true, rolLocal: null }, 'comparar_version')).toBe(false)
+    expect(puede({ rol: 'admin', aprobado: false, rolLocal: null }, 'comparar_version')).toBe(false)
   })
 })
 

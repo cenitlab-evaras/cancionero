@@ -94,6 +94,9 @@ export const CAPACIDADES = [
   // 2026-12-24 · celebraciones: cualquiera sugiere; el director marca y aprueba.
   'sugerir_celebracion',
   'marcar_celebracion',
+  // 2026-12-25 · comparar un canto con otra versión pegada: solo el admin, y en
+  // la primera entrega solo MIRA las diferencias (no escribe nada).
+  'comparar_version',
 ] as const
 export type Capacidad = (typeof CAPACIDADES)[number]
 
@@ -170,6 +173,8 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     compartir_widget: 'solo_director',
     sugerir_celebracion: 'solo_vinculado',
     marcar_celebracion: 'solo_director',
+    // Por el rol global, no por el vínculo: el admin lo ve en cualquier coro.
+    comparar_version: true,
   },
   usuario: {
     ver_coro: 'solo_vinculado',
@@ -238,6 +243,9 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     compartir_widget: 'solo_director',
     sugerir_celebracion: 'solo_vinculado',
     marcar_celebracion: 'solo_director',
+    // Decisión del dueño (2026-12-25): ni el director. Cambiar el canto sigue
+    // siendo «Editar acordes»; esto es solo para mirar.
+    comparar_version: false,
   },
   externo: {
     ver_coro: false,
@@ -282,6 +290,7 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     compartir_widget: false,
     sugerir_celebracion: false,
     marcar_celebracion: false,
+    comparar_version: false,
   },
 }
 
