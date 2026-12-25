@@ -125,12 +125,33 @@ function etiquetaMes(clave: string): string {
   return MESES_CORTOS[Number(clave.slice(5, 7)) - 1]
 }
 
+function diaCorto(iso: string, conAnio = false): string {
+  return `${Number(iso.slice(8, 10))} ${MESES_CORTOS[Number(iso.slice(5, 7)) - 1]}${conAnio ? ` ${iso.slice(0, 4)}` : ''}`
+}
+
+const NOMBRE_ESCALA: Record<Escala, string> = { hora: 'por hora', dia: 'por día', semana: 'por semana', mes: 'por mes' }
+
+/** «Diciembre 2026», «Semana del 21 al 27 dic», «2026, por mes»: el título del gráfico. */
+export function nombreDelPeriodo(p: Periodo): string {
+  if (p.tipo === 'dia') return `${diaCorto(p.desde, true)}, por hora`
+  if (p.tipo === 'semana') {
+    const mismoMes = p.desde.slice(0, 7) === p.hasta.slice(0, 7)
+    return `Semana del ${mismoMes ? Number(p.desde.slice(8, 10)) : diaCorto(p.desde)} al ${diaCorto(p.hasta)}`
+  }
+  if (p.tipo === 'mes') {
+    const mes = MESES[Number(p.desde.slice(5, 7)) - 1]
+    return `${mes[0].toUpperCase()}${mes.slice(1)} ${p.desde.slice(0, 4)}`
+  }
+  if (p.tipo === 'año') return `${p.desde.slice(0, 4)}, por mes`
+  return `${diaCorto(p.desde, true)} – ${diaCorto(p.hasta, true)}, ${NOMBRE_ESCALA[p.escala]}`
+}
+
 export function cubetas(p: Periodo): Cubeta[] {
   const fuera: Cubeta[] = []
   if (p.escala === 'hora') {
     for (let h = 0; h < 24; h++) {
       const clave = String(h).padStart(2, '0')
-      fuera.push({ clave, etiqueta: String(h) })
+      fuera.push({ clave, etiqueta: `${h} h` })
     }
     return fuera
   }

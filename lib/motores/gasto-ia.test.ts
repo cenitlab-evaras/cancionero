@@ -7,6 +7,7 @@ import {
   estadoDelTope,
   mensajeDeBloqueo,
   mensajeDeCupo,
+  nombreDelPeriodo,
   periodo,
   porPersona,
   resumen,
@@ -235,5 +236,18 @@ describe('mensajes al usuario', () => {
     expect(mensajeDeCupo(10)).toBe('Ya armaste 10 widgets hoy. Mañana puedes seguir.')
     expect(mensajeDeCupo(1)).toBe('Ya armaste 1 widget hoy. Mañana puedes seguir.')
     expect(mensajeDeCupo(0)).toBe('Por ahora no se pueden armar widgets con IA.')
+  })
+})
+
+describe('nombreDelPeriodo — el título del gráfico', () => {
+  test('cada tipo con su nombre corto', () => {
+    expect(nombreDelPeriodo(periodo('dia', '2026-12-25'))).toBe('25 dic 2026, por hora')
+    expect(nombreDelPeriodo(periodo('semana', '2026-12-25'))).toBe('Semana del 21 al 27 dic')
+    expect(nombreDelPeriodo(periodo('semana', '2026-12-31'))).toBe('Semana del 28 dic al 3 ene')
+    expect(nombreDelPeriodo(periodo('mes', '2026-12-25'))).toBe('Diciembre 2026')
+    expect(nombreDelPeriodo(periodo('año', '2026-12-25'))).toBe('2026, por mes')
+    expect(nombreDelPeriodo(periodo('rango', '2026-12-25', { desde: '2026-11-03', hasta: '2026-12-20' }))).toBe(
+      '3 nov 2026 – 20 dic 2026, por día'
+    )
   })
 })

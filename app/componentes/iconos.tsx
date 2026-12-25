@@ -545,3 +545,11 @@ export const IconoNota = (p: Props) => (
     <circle cx="18" cy="16" r="3" />
   </Trazo>
 )
+
+/** El gasto de IA (2026-12-25): barras que crecen sobre una base. */
+export const IconoGasto = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M4 20h16" />
+    <path d="M7 16.5v-4M12 16.5V7M17 16.5v-6.5" />
+  </Trazo>
+)

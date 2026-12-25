@@ -5,7 +5,7 @@ import { puede } from '@/lib/permisos'
 import { corosDeLaInstalacion, perfilesConVinculo } from '@/lib/datos/gobierno'
 import { invitacionesPendientes } from '@/lib/datos/invitaciones'
 import { contarPendientes } from '@/lib/datos/solicitudes'
-import { IconoSeguir } from '@/app/componentes/iconos'
+import { IconoGasto, IconoSeguir } from '@/app/componentes/iconos'
 import Cabecera from '@/app/componentes/cabecera'
 import PanelAdmin from './panel'
 import { tituloDe } from '@/lib/marca'
@@ -88,6 +88,19 @@ export default async function AdminPerfilesPage() {
                     : `${solicitudes} esperando`}
               </span>
             </span>
+            <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
+          </Link>
+        )}
+
+        {/* El gasto de IA y sus topes (2026-12-25): la otra herramienta de la
+            instalación, solo del admin. */}
+        {puede(sesion.sujeto, 'administrar_ia') && (
+          <Link
+            href="/admin/ia"
+            className="tactil mt-2 flex min-h-14 items-center gap-3 rounded-[18px] border border-borde bg-superficie px-4 py-2 hover:bg-superficie-alta"
+          >
+            <IconoGasto tamano={20} className="shrink-0 text-texto-tenue" />
+            <span className="min-w-0 flex-1 font-semibold">Gasto de IA</span>
             <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
           </Link>
         )}

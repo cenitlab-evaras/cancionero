@@ -17,6 +17,7 @@ import {
   IconoSugerencias,
   IconoUsuarios,
   IconoLista,
+  IconoGasto,
 } from '@/app/componentes/iconos'
 import { tituloDe } from '@/lib/marca'
 
@@ -73,6 +74,12 @@ export default async function MasPage() {
       icono: <IconoLista />,
       detalle: n === 0 ? undefined : n === 1 ? '1 esperando' : `${n} esperando`,
     })
+  }
+
+  // El gasto de IA y sus topes (2026-12-25): solo el admin. Va junto a las
+  // solicitudes, que son la otra herramienta de la instalación.
+  if (puede(s, 'administrar_ia')) {
+    solicitudes.push({ href: '/admin/ia', texto: 'Gasto de IA', icono: <IconoGasto /> })
   }
 
   // Sin coro no hay superficie de coro: el admin suelto ve Mi perfil (su casa

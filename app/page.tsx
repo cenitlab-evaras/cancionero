@@ -13,10 +13,11 @@ import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import MiMisa from './mi-misa'
 import Ayuda from '@/app/componentes/ayuda'
-import { IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
+import { IconoAlerta, IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
 import { tituloDe } from '@/lib/marca'
 import TableroWidgets from '@/app/widgets/tablero'
 import BuscadorHoy from './buscador-hoy'
+import { avisoDeGasto } from '@/lib/datos/gasto-ia'
 
 export async function generateMetadata(): Promise<Metadata> {
   const sesion = await obtenerSesion()
@@ -71,6 +72,10 @@ export default async function Hoy() {
   // Lo que pide atención, para la misa que está por delante. Las lecturas y las
   // propuestas son features aditivos: si fallan, la fila se degrada sin tumbar
   // la bandeja.
+  // El aviso del tope semanal de la IA (2026-12-25): solo el admin, y solo
+  // cuando el gasto pasó el porcentaje de aviso. Si falla, no se muestra.
+  const avisoIA = puede(sesion.sujeto, 'administrar_ia') ? await avisoDeGasto().catch(() => null) : null
+
   const [lecturas, propuestas] = await Promise.all([
     misa ? lecturasDeMisa(misa.id).catch(() => []) : Promise.resolve([]),
     misa && puedeVerSugerencias
@@ -88,6 +93,21 @@ export default async function Hoy() {
           <p className="mt-1 text-sm text-texto-tenue">
             {porDelante === 1 ? '1 celebración por delante' : `${porDelante} celebraciones por delante`}
           </p>
+        )}
+
+        {avisoIA && (
+          <Link
+            href="/admin/ia"
+            className="tactil mt-3 flex min-h-12 items-center gap-3 rounded-[14px] border border-peligro/60 bg-superficie px-4 py-2 text-sm hover:bg-superficie-alta"
+          >
+            <IconoAlerta tamano={20} className="shrink-0 text-peligro" />
+            <span className="min-w-0 flex-1">
+              {avisoIA.nivel === 'alcanzado'
+                ? `La IA llegó al tope de esta semana (${avisoIA.porcentaje} %).`
+                : `La IA ya gastó el ${avisoIA.porcentaje} % del tope de esta semana.`}{' '}
+              <span className="text-acento underline underline-offset-2">Ver el gasto</span>
+            </span>
+          </Link>
         )}
 
         {/* El buscador va arriba de todo (el dueño, 2026-12-25): la gente

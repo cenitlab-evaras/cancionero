@@ -7,7 +7,7 @@ import {
   tragarElClicQueSigue,
   useDisparadorFeedback,
 } from './feedback/disparador-feedback'
-import { IconoBandeja, IconoComentario, IconoLista, IconoPerfil } from './iconos'
+import { IconoBandeja, IconoComentario, IconoGasto, IconoLista, IconoPerfil } from './iconos'
 
 /**
  * El menú del avatar (comentarios con captura, 2026-12-22; maqueta v3, panel 1).
@@ -198,6 +198,18 @@ export default function MenuCuenta({
                       <span className="sr-only">{' esperando'}</span>
                     </span>
                   )}
+                </Link>
+              )}
+              {esAdmin && (
+                <Link
+                  href="/admin/ia"
+                  role="menuitem"
+                  tabIndex={-1}
+                  onClick={() => setAbierto(false)}
+                  className={opcion}
+                >
+                  <IconoGasto tamano={20} className="shrink-0 text-texto-tenue" />
+                  Gasto de IA
                 </Link>
               )}
             </div>
