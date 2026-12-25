@@ -480,3 +480,29 @@ export const IconoImagen = (p: Props) => (
     <path d="M21 16l-5-5-8 8" />
   </Trazo>
 )
+
+/** «Más opciones» de la barra de lectura C (2026-12-25): tres puntos. */
+export const IconoMasOpciones = (p: Props) => (
+  <Trazo {...p}>
+    <circle cx="5.5" cy="12" r="1.1" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.1" fill="currentColor" />
+    <circle cx="18.5" cy="12" r="1.1" fill="currentColor" />
+  </Trazo>
+)
+
+/** Los diagramas de acordes (2026-12-25): el diapasón visto de frente, con
+ * su cejuela, los trastes, las cuerdas y un dedo puesto. */
+export const IconoDiagrama = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M5.5 4h13M5.5 4v16M18.5 4v16M5.5 10h13M5.5 15.5h13M9.8 4v16M14.2 4v16" />
+    <circle cx="14.2" cy="12.75" r="1.9" fill="currentColor" stroke="none" />
+  </Trazo>
+)
+
+/** Volver a la tonalidad original: una flecha que regresa. */
+export const IconoOriginal = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M4 5v5h5" />
+    <path d="M4.8 14.5A7.5 7.5 0 1 0 6.3 7.2L4 10" />
+  </Trazo>
+)

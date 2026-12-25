@@ -40,11 +40,11 @@ import HojaFeedback from './hoja-feedback'
 
 /** Los menús y paneles lo escuchan para cerrarse antes de la foto. */
 export const EVENTO_CERRAR = 'cancionero:feedback-cerrar'
-/** Lo que tarda un menú o el panel de lectura en irse de la pantalla. */
+/** Lo que tarda un menú o un desplegable de la barra de lectura en irse de la pantalla. */
 const ESPERA_CIERRE = 180
 const DURACION_AVISO = 6000
 /** Lo que se considera «algo abierto encima» al momento de capturar. */
-const ABIERTOS = '[role="menu"], [data-panel-lectura][aria-hidden="false"], [data-hoja-ensayo]'
+const ABIERTOS = '[role="menu"], [data-barra-desplegable], [data-hoja-ensayo]'
 
 type Apertura = {
   captura: File | null
@@ -233,28 +233,6 @@ export function ProveedorFeedback({ children }: { children: ReactNode }) {
         )}
       </div>
     </ContextoFeedback.Provider>
-  )
-}
-
-/**
- * La fila «Enviar comentario · con captura» del panel de controles de la
- * lectura y la misa (maqueta, panel 0). El panel se cierra antes de la foto y
- * el foco vuelve a su botón «Controles».
- */
-export function FilaEnviarComentario() {
-  const manejadores = useDisparadorFeedback(() =>
-    document.querySelector<HTMLElement>('[data-panel-toggle]'),
-  )
-  return (
-    <button
-      type="button"
-      {...manejadores}
-      className="tactil mx-auto flex min-h-[52px] w-full max-w-2xl items-center gap-3.5 border-t border-borde px-4 text-left text-base text-texto hover:bg-superficie"
-    >
-      <IconoComentario tamano={20} className="shrink-0 text-texto-tenue" />
-      <span className="min-w-0 flex-1">Enviar comentario</span>
-      <span className="shrink-0 text-sm text-texto-tenue">con captura</span>
-    </button>
   )
 }
 

@@ -16,7 +16,6 @@ import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import Cabecera from '@/app/componentes/cabecera'
-import { FilaEnviarComentario } from '@/app/componentes/feedback/disparador-feedback'
 import Cifrado from '@/app/componentes/cifrado'
 import DarTono from '@/app/componentes/dar-tono'
 import Ayuda from '@/app/componentes/ayuda'
@@ -26,11 +25,8 @@ import { americanaALatina } from '@/lib/motores/notacion-latina'
 import CartaAcorde from '@/app/componentes/carta-acorde'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
-import ConmutadorTema from '@/app/componentes/conmutador-tema'
 import BarraLecturaEscenario from '@/app/componentes/barra-lectura-escenario'
 import { IconoVolver } from '@/app/componentes/iconos'
-import Controles from '@/app/repertorio/[cantoId]/controles'
-import Notacion from '@/app/repertorio/[cantoId]/notacion'
 import {
   CascaronCarta,
   HojaDiagramas,
@@ -173,7 +169,7 @@ export default async function EjecucionPage({
       <ProveedorDiagramas acordes={acordes}>
         {/* Contexto de un comentario (2026-12-22): canto, misa, tono y lectura. */}
         <main
-          className="mx-auto w-full max-w-2xl flex-1 pb-20"
+          className="mx-auto w-full max-w-2xl flex-1 pb-24"
           data-feedback-titulo={canto.titulo}
           data-feedback-misa={tituloLecturas}
           data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
@@ -278,15 +274,15 @@ export default async function EjecucionPage({
             </HojaDiagramas>
           )}
 
-          {/* Fase 2 Escenario: la barra inferior reemplaza a la vieja barra del lector (el
-              «anterior» se alcanza con la HojaPartes de la barra de arriba).
-              El panel conserva el auto-scroll y deja de dibujar Aa y tono, que
-              ya están en la barra: no se duplican. */}
+          {/* La barra de lectura C (2026-12-25), la misma del repertorio, más
+              la fila «Siguiente». El «anterior» se alcanza con la HojaPartes
+              de la barra de arriba. */}
           <BarraLecturaEscenario
             cantoId={canto.id}
             coroId={sesion.coroActivo!.id}
             transposicion={transposicion}
             tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}
+            tonalidadOriginal={canto.tonalidadOriginal ? nombrar(canto.tonalidadOriginal) : null}
             mostrarTono={mostrarAcordes && !facil}
             misa={{
               misaId: misa.id,
@@ -296,36 +292,9 @@ export default async function EjecucionPage({
             }}
             tamanoLetra={tamanoLetra}
             mostrarAcordes={mostrarAcordes}
+            latina={herramientas.latina}
+            verNotacion={!facil}
             siguiente={siguiente}
-            principal={
-              <Controles
-                cantoId={canto.id}
-                coroId={sesion.coroActivo!.id}
-                transposicion={transposicion}
-                tamanoLetra={tamanoLetra}
-                tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
-                mostrarAcordes={mostrarAcordes}
-                simple={facil}
-                sinTamano
-                sinTransposicion
-                enBarra
-                misa={{
-                  misaId: misa.id,
-                  filaId: fila.id,
-                  fijado: tono.fijado,
-                  puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
-                }}
-              />
-            }
-            panel={
-              <>
-                <div className="flex items-center gap-1 px-2 pt-1">
-                  {!facil && <Notacion latina={herramientas.latina} />}
-                  <ConmutadorTema />
-                </div>
-                <FilaEnviarComentario />
-              </>
-            }
           />
         </div>
       </ProveedorDiagramas>

@@ -12,20 +12,21 @@ import { COLOR_BARRA, COOKIE_TEMA, esTema, siguienteTema, type Tema } from './te
  * oscuro, la luna en el claro—. Así el servidor y el cliente dibujan lo mismo
  * y el cambio es inmediato, sin volver a pedir la página.
  */
-export default function ConmutadorTema({ className = '' }: { className?: string }) {
-  function cambiar() {
-    const html = document.documentElement
-    const actual: Tema = esTema(html.dataset.tema) ? html.dataset.tema : 'oscuro'
-    const nuevo = siguienteTema(actual)
-    html.dataset.tema = nuevo
-    document.cookie = `${COOKIE_TEMA}=${nuevo}; path=/; max-age=31536000; samesite=lax`
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COLOR_BARRA[nuevo])
-  }
+/** Pasa al tema siguiente (Noche → Papel → Alto) y lo recuerda en la cookie. */
+export function cambiarTema() {
+  const html = document.documentElement
+  const actual: Tema = esTema(html.dataset.tema) ? html.dataset.tema : 'oscuro'
+  const nuevo = siguienteTema(actual)
+  html.dataset.tema = nuevo
+  document.cookie = `${COOKIE_TEMA}=${nuevo}; path=/; max-age=31536000; samesite=lax`
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COLOR_BARRA[nuevo])
+}
 
+/** El ícono del tema EN EL QUE se está, no al que va: sol en Noche, luna en
+ * Papel y el círculo medio lleno en Alto (2026-11-25). Solo CSS, sin estado. */
+export function IconoTemaActual() {
   return (
-    <button type="button" onClick={cambiar} className={clasesBotonIcono('plano', className)}>
-      {/* El ícono dice en qué tema se está, no a cuál va: sol en Noche, luna en
-          Papel y el círculo medio lleno en Alto (2026-11-25). */}
+    <>
       <span className="contents claro:hidden alto:hidden">
         <IconoSol />
       </span>
@@ -35,6 +36,14 @@ export default function ConmutadorTema({ className = '' }: { className?: string 
       <span className="hidden alto:contents">
         <IconoContraste />
       </span>
+    </>
+  )
+}
+
+export default function ConmutadorTema({ className = '' }: { className?: string }) {
+  return (
+    <button type="button" onClick={cambiarTema} className={clasesBotonIcono('plano', className)}>
+      <IconoTemaActual />
       <span className="sr-only">Cambiar el tema</span>
     </button>
   )

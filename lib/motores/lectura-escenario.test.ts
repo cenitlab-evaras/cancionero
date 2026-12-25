@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { cicloTamano, textoContextoLectura, textoFuenteCanto, nivelDeLectura } from './lectura-escenario'
+import { cicloTamano, resumenDelTono, textoContextoLectura, textoFuenteCanto, nivelDeLectura } from './lectura-escenario'
 
 /**
  * Los textos y el ciclo de la lectura Escenario (Fase 2, 2026-12-16).
@@ -103,5 +103,30 @@ describe('textoFuenteCanto — la fuente del cancionero al pie', () => {
     expect(nivelDeLectura(miembro, 'alta')).toBe('alta')
     expect(nivelDeLectura(director, 'facil')).toBe('facil')
     expect(nivelDeLectura(admin, 'alta')).toBe('alta')
+  })
+})
+
+describe('resumenDelTono — la línea bajo el tono en el desplegable de la barra C', () => {
+  test('sin transponer dice «Tono original»', () => {
+    expect(resumenDelTono({ semitonos: 0, original: 'E', fijado: false })).toBe('Tono original')
+  })
+
+  test('transpuesto dice cuántos semitonos y desde qué original, con signo', () => {
+    expect(resumenDelTono({ semitonos: 2, original: 'E', fijado: false })).toBe('+2 · original E')
+    expect(resumenDelTono({ semitonos: -3, original: 'Mi', fijado: false })).toBe('-3 · original Mi')
+  })
+
+  test('sin tonalidad declarada, solo los semitonos', () => {
+    expect(resumenDelTono({ semitonos: 1, original: null, fijado: false })).toBe('+1 semitonos')
+    expect(resumenDelTono({ semitonos: 0, original: null, fijado: false })).toBe('Tono original')
+  })
+
+  test('con el tono fijado por el director manda la celebración', () => {
+    expect(resumenDelTono({ semitonos: 2, original: 'E', fijado: true })).toBe(
+      'Tono de la celebración · +2 · original E',
+    )
+    expect(resumenDelTono({ semitonos: 0, original: 'E', fijado: true })).toBe(
+      'Tono de la celebración · original',
+    )
   })
 })

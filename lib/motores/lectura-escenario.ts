@@ -76,3 +76,25 @@ export function nivelDeLectura(sujeto: Sujeto, nivel: Nivel): Nivel {
   if (sujeto.rolLocal === 'miembro' && nivel === 'facil') return 'media'
   return nivel
 }
+
+/**
+ * La línea bajo el tono en el desplegable `F# ▾` de la barra de lectura C
+ * (2026-12-25): «Tono original», «+2 · original E» o, si el director fijó el
+ * tono de la celebración, eso primero. `original` llega ya nombrado (americana
+ * o latina); sin tonalidad declarada quedan solo los semitonos.
+ */
+export function resumenDelTono(p: {
+  semitonos: number
+  original: string | null
+  fijado: boolean
+}): string {
+  const signo = p.semitonos > 0 ? `+${p.semitonos}` : `${p.semitonos}`
+  const cambio =
+    p.semitonos === 0
+      ? null
+      : p.original
+        ? `${signo} · original ${p.original}`
+        : `${signo} semitonos`
+  if (p.fijado) return `Tono de la celebración · ${cambio ?? 'original'}`
+  return cambio ?? 'Tono original'
+}

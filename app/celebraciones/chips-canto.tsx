@@ -1,11 +1,19 @@
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
+import { Toggle } from '@/components/ui/toggle'
+import { IconoListo } from '@/app/componentes/iconos'
 import { marcarCelebracion, sugerirCelebracion } from './acciones'
 
 /**
- * «Celebraciones» en la lectura del canto (2026-12-24). El director marca o
- * desmarca; los demás sugieren (y pueden retirar su sugerencia).
+ * «Sirve para» (Matrimonio, Bautizo) en la lectura del canto (2026-12-24). El
+ * director marca o desmarca; los demás sugieren (y pueden retirar su
+ * sugerencia). Desde la barra C (2026-12-25) vive en el desplegable «⋯» y la
+ * opción elegida va en marfil, como todo lo elegido en esa barra.
+ *
+ * El desplegable se desmonta al cerrarse: por eso, después de guardar, se pide
+ * `router.refresh()` para que al volver a abrirlo lleguen las marcas nuevas.
  */
 export default function ChipsCelebracion({
   cantoId,
@@ -20,6 +28,7 @@ export default function ChipsCelebracion({
   sugeridas: string[]
   puedeMarcar: boolean
 }) {
+  const router = useRouter()
   const [marca, setMarca] = useState(new Set(marcadas))
   const [sug, setSug] = useState(new Set(sugeridas))
   const [error, setError] = useState<string | null>(null)
@@ -47,43 +56,39 @@ export default function ChipsCelebracion({
         else n.delete(codigo)
         setSug(n)
       }
+      router.refresh()
     })
 
   return (
-    <div className="px-4 pt-2 pb-1">
-      <p className="text-[12px] font-bold tracking-[0.12em] text-texto-tenue uppercase">Celebraciones</p>
-      <div className="mt-1.5 flex flex-wrap gap-2">
+    <div className="flex flex-col gap-2">
+      <h3 className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">Sirve para</h3>
+      <div role="group" aria-label="Sirve para" className="flex flex-wrap gap-2">
         {catalogo.map((c) => {
           const marcada = marca.has(c.codigo)
           const sugerida = sug.has(c.codigo)
           const texto = marcada
-            ? `${c.nombre} ✓`
+            ? c.nombre
             : puedeMarcar
               ? c.nombre
               : sugerida
                 ? `Sugerido para ${c.nombre.toLowerCase()}`
                 : `Sugerir para ${c.nombre.toLowerCase()}`
           return (
-            <button
+            <Toggle
               key={c.codigo}
-              type="button"
+              variant="outline"
+              size="lg"
               disabled={pendiente || (!puedeMarcar && marcada)}
-              aria-pressed={puedeMarcar ? marcada : sugerida}
-              onClick={() => alternar(c.codigo)}
-              className={`tactil min-h-10 rounded-full border px-3.5 text-[13px] font-bold transition-colors disabled:opacity-60 ${
-                marcada
-                  ? 'border-exito/40 bg-exito/15 text-exito'
-                  : sugerida
-                    ? 'border-acento/40 bg-acento/10 text-acento'
-                    : 'border-borde-fuerte text-texto-tenue'
-              }`}
+              pressed={puedeMarcar ? marcada : marcada || sugerida}
+              onPressedChange={() => alternar(c.codigo)}
             >
+              {(marcada || sugerida) && <IconoListo tamano={16} data-icon="inline-start" />}
               {texto}
-            </button>
+            </Toggle>
           )
         })}
       </div>
-      {error && <p className="mt-1 text-[12px] text-peligro">{error}</p>}
+      {error && <p role="status" className="text-xs text-destructive">{error}</p>}
     </div>
   )
 }

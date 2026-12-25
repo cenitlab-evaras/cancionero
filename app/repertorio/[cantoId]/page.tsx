@@ -26,19 +26,15 @@ import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
-import { FilaEnviarComentario } from '@/app/componentes/feedback/disparador-feedback'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
-import ConmutadorTema from '@/app/componentes/conmutador-tema'
-import { IconoDesplegar, IconoEditar, IconoVolver } from '@/app/componentes/iconos'
+import { IconoDesplegar, IconoVolver } from '@/app/componentes/iconos'
 import Cifrado from '@/app/componentes/cifrado'
 import DarTono from '@/app/componentes/dar-tono'
 import { herramientasDelCanto, herramientasDeLectura } from '@/lib/datos/herramientas'
 import { americanaALatina } from '@/lib/motores/notacion-latina'
 import CartaAcorde from '@/app/componentes/carta-acorde'
 import BarraLecturaEscenario from '@/app/componentes/barra-lectura-escenario'
-import Controles from './controles'
-import Notacion from './notacion'
 import HistorialDelCanto from './historial-canto'
 import Sugerir from './sugerir'
 import CorregirAcorde from './corregir'
@@ -262,7 +258,7 @@ export default async function CantoPage({
       {/* Los `data-feedback-*` viajan como contexto de un comentario
           (`contextoDeLaPantalla`, 2026-12-22): qué canto, en qué tono y cómo se leía. */}
       <main
-        className="mx-auto w-full max-w-2xl flex-1 pb-20"
+        className="mx-auto w-full max-w-2xl flex-1 pb-24"
         data-feedback-titulo={canto.titulo}
         data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
         data-feedback-letra={tamanoLetra}
@@ -270,7 +266,7 @@ export default async function CantoPage({
       >
         {/* La cinta (maqueta «Teleprompter», 2026-11-18): volver y el nombre, y
             nada más. Los controles no viven acá: se piden tocando un borde o el
-            botón de arriba a la derecha (PanelLectura). */}
+            la barra de abajo (barra de lectura C). */}
         <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-14 pl-1">
           <EnlaceIcono href={volver.href} etiqueta={volver.etiqueta}>
             <IconoVolver />
@@ -466,59 +462,31 @@ export default async function CantoPage({
           </HojaDiagramas>
         )}
 
-        {/* Fase 2 Escenario: la barra inferior delgada reemplaza a la manija.
-            El tono ±, el Aa y los acordes viven acá; el panel de controles
-            (auto-scroll, notación, tema, editar) se abre con su botón
-            «Controles» y NO se desmonta — el auto-scroll corre adentro.
-            El panel deja de dibujar Aa y transposición para no duplicarlos. */}
+        {/* La barra de lectura C (2026-12-25): tono, letra, avance y «⋯», cada
+            uno con su desplegable hacia arriba. Reemplaza a la barra Escenario
+            y a su panel plegable; el auto-scroll vive en la barra. */}
         <BarraLecturaEscenario
           cantoId={canto.id}
           coroId={sesion.coroActivo!.id}
           transposicion={transposicion}
           tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}
+          tonalidadOriginal={canto.tonalidadOriginal ? nombrar(canto.tonalidadOriginal) : null}
           mostrarTono={mostrarAcordes && !facil}
           tamanoLetra={tamanoLetra}
           mostrarAcordes={mostrarAcordes}
-          principal={
-            <Controles
-              cantoId={canto.id}
-              coroId={sesion.coroActivo!.id}
-              transposicion={transposicion}
-              tamanoLetra={tamanoLetra}
-              tonalidadActual={tonalidadActual && nombrar(tonalidadActual)}
-              mostrarAcordes={mostrarAcordes}
-              simple={facil}
-              sinTamano
-              sinTransposicion
-              enBarra
-            />
-          }
-          panel={
-            <>
-              {/* Las herramientas que no son de tocar (maqueta «Teleprompter»):
-                  el interruptor de acordes subió a la barra; «Editar», solo el
-                  director. */}
-              <div className="flex items-center gap-1 px-2 pt-1">
-                {!facil && <Notacion latina={herramientas.latina} />}
-                <ConmutadorTema />
-                {puede(sesion.sujeto, 'editar_canto') && (
-                  <EnlaceIcono href={`/repertorio/${canto.id}/editar`} etiqueta="Editar el canto">
-                    <IconoEditar />
-                  </EnlaceIcono>
-                )}
-              </div>
-              {celebraciones && (
-                <ChipsCelebracion
-                  cantoId={canto.id}
-                  catalogo={celebraciones.catalogo}
-                  marcadas={celebraciones.marcadas}
-                  sugeridas={celebraciones.sugeridas}
-                  puedeMarcar={puede(sesion.sujeto, 'marcar_celebracion')}
-                />
-              )}
-              {/* Sin avatar en la lectura: el comentario se pide desde acá. */}
-              <FilaEnviarComentario />
-            </>
+          latina={herramientas.latina}
+          verNotacion={!facil}
+          editarHref={puede(sesion.sujeto, 'editar_canto') ? `/repertorio/${canto.id}/editar` : undefined}
+          sirvePara={
+            celebraciones ? (
+              <ChipsCelebracion
+                cantoId={canto.id}
+                catalogo={celebraciones.catalogo}
+                marcadas={celebraciones.marcadas}
+                sugeridas={celebraciones.sugeridas}
+                puedeMarcar={puede(sesion.sujeto, 'marcar_celebracion')}
+              />
+            ) : undefined
           }
         />
       </div>

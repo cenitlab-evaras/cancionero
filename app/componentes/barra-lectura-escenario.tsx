@@ -2,47 +2,92 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useOptimistic, useState, useTransition, type ReactNode } from 'react'
+import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 import { normalizarSemitonos } from '@/lib/motores/transponer'
-import { NOMBRES_TAMANO, presetDePixeles } from '@/lib/motores/tamano-letra'
-import { cicloTamano } from '@/lib/motores/lectura-escenario'
+import {
+  NOMBRES_TAMANO,
+  PIXELES,
+  TAMANOS,
+  cambiarTamano,
+  presetDePixeles,
+  type TamanoDeLetra,
+} from '@/lib/motores/tamano-letra'
+import { resumenDelTono } from '@/lib/motores/lectura-escenario'
+import { VELOCIDAD_MAX, VELOCIDAD_MIN } from '@/lib/motores/autoscroll'
 import {
   guardarMostrarAcordes,
   guardarTamanoLetra,
   guardarTransposicion,
 } from '@/app/repertorio/[cantoId]/acciones'
+import { useAutoScroll } from '@/app/repertorio/[cantoId]/auto-scroll'
+import { guardarHerramienta } from '@/app/herramientas/acciones'
 import { cambiarTono } from '@/app/misas/acciones'
-import PanelLectura from '@/app/repertorio/[cantoId]/panel-lectura'
-import { EVENTO_CERRAR } from './feedback/disparador-feedback'
-import { IconoAgregar, IconoDesplegar, IconoQuitar, IconoSeguir } from './iconos'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { Separator } from '@/components/ui/separator'
+import { Slider } from '@/components/ui/slider'
+import { Toggle } from '@/components/ui/toggle'
+import { useDiagramas } from '@/app/repertorio/[cantoId]/diagramas'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
+import { EVENTO_CERRAR, useDisparadorFeedback } from './feedback/disparador-feedback'
+import { cambiarTema, IconoTemaActual } from './conmutador-tema'
+import {
+  IconoAcordes,
+  IconoAgregar,
+  IconoComentario,
+  IconoDesplegar,
+  IconoDiagrama,
+  IconoEditar,
+  IconoMasOpciones,
+  IconoOriginal,
+  IconoPausa,
+  IconoQuitar,
+  IconoReproducir,
+  IconoSeguir,
+} from './iconos'
+
+type Desplegable = 'tono' | 'letra' | 'avance' | 'mas'
 
 /**
- * La barra inferior de la lectura Escenario (Fase 2, 2026-12-16).
+ * La barra de lectura C (2026-12-25, `docs/superpowers/specs/2026-12-25-barra-lectura-c-design.md`).
  *
- * Delgada y siempre visible, al alcance del pulgar: **Tono −/+**, **Aa** que
- * cicla los presets, **Acordes** (el mismo interruptor de Perfil) y, en la
- * misa, **Siguiente con el nombre del próximo canto**. Reemplaza a la manija
- * del panel y a la vieja barra del lector: el panel de controles (auto-scroll,
- * notación, tema, editar) se abre con su botón «Controles» y NO se desmonta —
- * el auto-scroll sigue corriendo con el panel plegado.
+ * Reemplaza a la barra Escenario y a su panel plegable: una sola fila fija
+ * abajo con cuatro botones, cada uno con su desplegable hacia arriba:
  *
- * Mismas actions y mismas reglas que el viejo `Controles`: el tono se guarda
- * con `guardarTransposicion` (o `cambiarTono` si el director fija el de la
- * misa), el tamaño con `guardarTamanoLetra` y los acordes con
- * `guardarMostrarAcordes`. Todo con `useOptimistic` + `router.refresh()`.
+ *   · `F# ▾` — tono −♪/+♪, «+2 · original E» y «Volver a la original»; dentro de
+ *     una celebración, las reglas de H27 (el director fija, el resto ve).
+ *   · «Letra» — a un toque, solo la letra (sin acordes) y de vuelta.
+ *   · el diagrama — abre la hoja de diagramas de H5 desde el primer acorde.
+ *   · `Aa`  — −A/+A, tamaño (los tres presets) y notación C D E / Do Re Mi.
+ *   · `▶ 6` — desplazar solo y su velocidad (6 = medio).
+ *   · `⋯`   — sirve para, editar el canto, enviar comentario y cambiar el tema.
+ *
+ * La opción elegida de un grupo va en MARFIL (fondo texto, letra fondo); el
+ * ámbar queda para el tono, los acordes y la acción principal (el avance).
+ *
+ * Mismas actions y mismas reglas que antes: el tono con `guardarTransposicion`
+ * (o `cambiarTono` si el director fija el de la celebración), el tamaño con
+ * `guardarTamanoLetra`, los acordes con `guardarMostrarAcordes` y la notación
+ * con la herramienta `notacion_latina`. Todo con `useOptimistic` +
+ * `router.refresh()`. El auto-scroll vive en la barra, que no se desmonta: cerrar
+ * un desplegable no detiene la letra que avanza sola.
  */
 export default function BarraLecturaEscenario({
   cantoId,
   coroId,
   transposicion,
   tonalidad,
+  tonalidadOriginal,
   mostrarTono,
   misa,
   tamanoLetra,
   mostrarAcordes,
+  latina,
+  verNotacion = true,
   siguiente,
-  panel,
-  principal,
+  sirvePara,
+  editarHref,
 }: {
   cantoId: string
   coroId: string
@@ -50,33 +95,42 @@ export default function BarraLecturaEscenario({
   transposicion: number
   /** La tonalidad que se ve, ya nombrada (americana o latina); null = sin declarar. */
   tonalidad: string | null
+  /** La tonalidad original, ya nombrada, para «+2 · original E». */
+  tonalidadOriginal: string | null
   /** H11 · Con los acordes apagados el tono no cambia la pantalla: no se muestra. */
   mostrarTono: boolean
-  /** H27 · Dentro de una misa, el tono fijado por el director manda. */
+  /** H27 · Dentro de una celebración, el tono fijado por el director manda. */
   misa?: { misaId: string; filaId: string; fijado: boolean; puedeFijar: boolean }
   /** El tamaño de letra vigente, en px. */
   tamanoLetra: number
   /** H11 · La preferencia de acordes de esta persona. */
   mostrarAcordes: boolean
+  /** La herramienta Do-Re-Mi (`notacion_latina`) de esta persona. */
+  latina: boolean
+  verNotacion?: boolean
   /** La fila «Siguiente» con el nombre del próximo canto; `titulo: null` =
-   * «Terminar la misa». Sin prop, la fila no se dibuja (lectura del repertorio). */
+   * «Terminar la celebración». Sin prop, la fila no se dibuja (repertorio). */
   siguiente?: { href: string; titulo: string | null }
-  /** El contenido del panel de controles, si esta pantalla lo tiene. */
-  panel?: ReactNode
-  /** Lo primero de la barra (el play del auto-scroll); con panel, el tono pasa al panel. */
-  principal?: ReactNode
+  /** «Sirve para» (Matrimonio, Bautizo), ya armado; solo si esta persona puede. */
+  sirvePara?: ReactNode
+  /** «Editar el canto», solo para quien hoy puede editarlo. */
+  editarHref?: string
 }) {
   const router = useRouter()
   const [, iniciarTransicion] = useTransition()
   const [tonoOptimista, aplicarTono] = useOptimistic(transposicion)
   const [tamanoOptimista, aplicarTamano] = useOptimistic(tamanoLetra)
   const [acordesOptimista, aplicarAcordes] = useOptimistic(mostrarAcordes)
+  const [latinaOptimista, aplicarLatina] = useOptimistic(latina)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [panelAbierto, setPanelAbierto] = useState(false)
+  const [abierto, setAbierto] = useState<Desplegable | null>(null)
+  const scroll = useAutoScroll()
+  const diagramas = useDiagramas()
+  const botonMas = useRef<HTMLButtonElement>(null)
 
-  // «Enviar comentario» (fila del panel) cierra el panel antes de la captura.
+  // «Enviar comentario» cierra el desplegable antes de la captura de pantalla.
   useEffect(() => {
-    const alCerrar = () => setPanelAbierto(false)
+    const alCerrar = () => setAbierto(null)
     window.addEventListener(EVENTO_CERRAR, alCerrar)
     return () => window.removeEventListener(EVENTO_CERRAR, alCerrar)
   }, [])
@@ -87,14 +141,16 @@ export default function BarraLecturaEscenario({
     return () => clearTimeout(t)
   }, [aviso])
 
+  const comentario = useDisparadorFeedback(() => botonMas.current)
+
   // H27 · El tono lo fijó el director y quien mira no puede cambiarlo: se
   // muestra, pero sin botones que harían creer que sí.
   const soloVer = !!misa?.fijado && !misa.puedeFijar
-  // El director, con el tono fijado: tocar la tonalidad lo quita (vuelve a
-  // «cada uno con el suyo»).
+  // El director, con el tono fijado: puede quitarlo (vuelve a «cada uno con el suyo»).
   const quitaElDeLaMisa = !!misa?.fijado && misa.puedeFijar
   const enOriginal = tonoOptimista === 0
   const signo = tonoOptimista > 0 ? `+${tonoOptimista}` : `${tonoOptimista}`
+  const nombreTono = tonalidad ?? (misa?.fijado ? signo : '—')
 
   function transponer(nueva: number | null) {
     iniciarTransicion(async () => {
@@ -107,8 +163,9 @@ export default function BarraLecturaEscenario({
     })
   }
 
-  function ciclarTamano() {
-    const nuevo = cicloTamano(tamanoOptimista)
+  function elegirTamano(preset: TamanoDeLetra) {
+    const nuevo = PIXELES[preset]
+    if (nuevo === tamanoOptimista) return
     iniciarTransicion(async () => {
       aplicarTamano(nuevo)
       const r = await guardarTamanoLetra(nuevo)
@@ -117,145 +174,313 @@ export default function BarraLecturaEscenario({
     })
   }
 
-  function alternarAcordes() {
+  function alternarAcordes(prender: boolean) {
+    if (prender === acordesOptimista) return
     iniciarTransicion(async () => {
-      aplicarAcordes(!acordesOptimista)
-      const r = await guardarMostrarAcordes(!acordesOptimista)
+      aplicarAcordes(prender)
+      const r = await guardarMostrarAcordes(prender)
       if (!r.ok) setAviso(r.error)
       router.refresh()
     })
   }
 
-  const nombreTamano = NOMBRES_TAMANO[presetDePixeles(tamanoOptimista)]
-  const nombreSiguiente = NOMBRES_TAMANO[presetDePixeles(cicloTamano(tamanoOptimista))]
+  function elegirNotacion(enLatina: boolean) {
+    if (enLatina === latinaOptimista) return
+    iniciarTransicion(async () => {
+      aplicarLatina(enLatina)
+      await guardarHerramienta({ herramienta: 'notacion_latina', prender: enLatina })
+      router.refresh()
+    })
+  }
 
-  const tonoEnPanel = principal !== undefined && panel !== undefined
-  const bloqueTono = mostrarTono ? (
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-0.5">
-            {!soloVer && (
-              <button
-                type="button"
-                onClick={() => transponer(normalizarSemitonos(tonoOptimista - 1))}
-                aria-label={misa?.puedeFijar ? 'Bajar el tono de la celebración' : 'Bajar un semitono'}
-                className="tactil flex size-11 shrink-0 items-center justify-center rounded-lg border border-borde-fuerte bg-superficie text-texto hover:bg-superficie-alta active:bg-borde"
-              >
-                <IconoQuitar />
-              </button>
-            )}
+  const alCambiar = (cual: Desplegable) => (abrir: boolean) =>
+    setAbierto((actual) => (abrir ? cual : actual === cual ? null : actual))
 
-            <button
-              type="button"
-              onClick={() =>
-                quitaElDeLaMisa ? transponer(null) : !enOriginal && !soloVer && transponer(0)
-              }
-              disabled={soloVer || (enOriginal && !quitaElDeLaMisa)}
-              aria-label={
-                misa?.fijado
-                  ? `Tono de la celebración, ${tonalidad ?? signo}${
-                      quitaElDeLaMisa ? '. Quitarlo para que cada uno vea el suyo' : ''
-                    }`
-                  : enOriginal
-                    ? `Tonalidad original, ${tonalidad ?? 'sin tonalidad'}`
-                    : `En ${tonalidad}, ${signo} semitonos. Volver a la original`
-              }
-              className="tactil flex min-w-11 flex-col items-center justify-center rounded-lg px-1 disabled:cursor-default"
-            >
-              <span className="font-cifrado text-lg leading-none font-bold text-acorde">
-                {tonalidad ?? (misa?.fijado ? signo : '—')}
-              </span>
-              <span className="mt-0.5 text-xs leading-none text-texto-tenue">Tono</span>
-            </button>
-
-            {!soloVer && (
-              <button
-                type="button"
-                onClick={() => transponer(normalizarSemitonos(tonoOptimista + 1))}
-                aria-label={misa?.puedeFijar ? 'Subir el tono de la celebración' : 'Subir un semitono'}
-                className="tactil flex size-11 shrink-0 items-center justify-center rounded-lg border border-borde-fuerte bg-superficie text-texto hover:bg-superficie-alta active:bg-borde"
-              >
-                <IconoAgregar />
-              </button>
-            )}
-          </div>
-          ) : null
+  const presetActual = presetDePixeles(tamanoOptimista)
+  // El ancho de un desplegable a 360 px: nunca más que la pantalla menos un margen.
+  const anchoDesplegable = 'w-[min(18rem,calc(100vw-1rem))]'
+  // El desplegable nunca sale en la captura de un comentario (2026-12-22).
+  const propsDesplegable = { side: 'top' as const, sideOffset: 8, 'data-captura': 'no', 'data-barra-desplegable': '' }
 
   return (
-    <div data-barra-lectura-escenario className="border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
+    <div data-barra-lectura className="border-t border-borde bg-fondo pb-[env(safe-area-inset-bottom)]">
       {aviso && (
         <p role="status" className="mx-auto max-w-2xl px-4 pt-1 text-xs text-peligro">
           {aviso}
         </p>
       )}
 
-      {panel !== undefined && (
-        <PanelLectura abierto={panelAbierto} onCambio={setPanelAbierto}>
-          {/* El tono arriba, junto a Do·Re·Mi; «Enviar comentario» queda al final. */}
-          {tonoEnPanel && bloqueTono && <div className="flex px-2 pt-1">{bloqueTono}</div>}
-          {panel}
-        </PanelLectura>
-      )}
-
-      <div className="mx-auto flex w-full max-w-2xl items-center gap-1 px-2 py-1">
-        {/* Adelante va lo de leer (feedback del dueño, 2026-12-24): el play del
-            auto-scroll y el Aa. El tono baja al panel, junto a Do·Re·Mi. Sin
-            `principal` (o sin panel), la barra es la de antes, con el tono. */}
-        {tonoEnPanel ? principal : (bloqueTono ?? <span className="flex-1" />)}
-
-        {/* Aa: cicla los tres presets y guarda el píxel del siguiente. */}
-        <button
-          type="button"
-          onClick={ciclarTamano}
-          aria-label={`Tamaño de letra, ahora ${nombreTamano}. Tocar para pasar a ${nombreSiguiente}.`}
-          className="tactil flex min-h-11 shrink-0 flex-col items-center justify-center rounded-lg border border-borde-fuerte bg-superficie px-2 text-texto hover:bg-superficie-alta active:bg-borde"
+      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5 sm:justify-center sm:gap-3">
+        {/* «Letra» (2026-12-25, inspirado en AcordesWeb): a un toque se pasa a
+            solo letra, para quien canta y no toca; otro toque vuelve a los
+            acordes. Es la MISMA preferencia `mostrar_acordes` de siempre (H11),
+            no un estado aparte. Un solo botón y no un segmentado Acordes|Letra:
+            a 360 px no entraban los dos junto al tono y los diagramas. */}
+        <Toggle
+          variant="outline"
+          size="lg"
+          pressed={!acordesOptimista}
+          onPressedChange={(soloLetra) => alternarAcordes(!soloLetra)}
+          aria-label="Solo la letra, sin acordes"
+          className="shrink-0 px-2.5"
         >
-          <span className="text-sm leading-none font-bold" aria-hidden>
-            Aa
-          </span>
-          <span className="mt-0.5 text-xs leading-none text-texto-tenue">{nombreTamano}</span>
-        </button>
+          Letra
+        </Toggle>
 
-        {/* Acordes: el mismo interruptor marfil de Perfil, compacto. */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={acordesOptimista}
-          aria-label="Acordes en la lectura"
-          onClick={alternarAcordes}
-          className="tactil flex min-h-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-1.5 text-texto"
-        >
-          <span
-            aria-hidden
-            className={`relative flex h-5 w-9 shrink-0 items-center rounded-full border px-0.5 transition-colors ${
-              acordesOptimista ? 'border-texto bg-texto' : 'border-borde-fuerte bg-superficie'
-            }`}
-          >
-            <span
-              className={`size-3.5 rounded-full transition-transform ${
-                acordesOptimista ? 'ml-auto bg-fondo' : 'bg-texto-tenue'
-              }`}
-            />
-          </span>
-          <span className="text-xs leading-none text-texto-tenue">Acordes</span>
-        </button>
+        {/* F# ▾ — el tono. Con los acordes apagados no hay tono que mirar (H11). */}
+        {mostrarTono ? (
+          <Popover open={abierto === 'tono'} onOpenChange={alCambiar('tono')}>
+            <PopoverTrigger
+              render={<Button variant="outline" size="lg" className="min-w-14 gap-1 px-2" />}
+              aria-label={
+                misa?.fijado
+                  ? `Tono de la celebración, ${tonalidad ?? `${signo} semitonos`}`
+                  : enOriginal
+                    ? `Tono, ${tonalidad ?? 'sin tonalidad'}, el original`
+                    : `Tono, ${tonalidad ?? ''} ${signo} semitonos`
+              }
+            >
+              <span className="font-cifrado text-lg leading-none font-bold text-acorde">{nombreTono}</span>
+              <IconoDesplegar tamano={16} data-icon="inline-end" className="text-texto-tenue" />
+            </PopoverTrigger>
+            <PopoverContent {...propsDesplegable} align="start" className={cn(anchoDesplegable, 'gap-3 p-3')}>
+              <h3 className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">Tono</h3>
+              <div className="flex items-center justify-between gap-3">
+                {!soloVer ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="gap-0.5 px-2.5"
+                    aria-label={misa?.puedeFijar ? 'Bajar el tono de la celebración' : 'Bajar un semitono'}
+                    onClick={() => transponer(normalizarSemitonos(tonoOptimista - 1))}
+                  >
+                    <IconoQuitar tamano={18} />
+                    <IconoAcordes tamano={18} />
+                  </Button>
+                ) : (
+                  <span className="h-11 w-16" />
+                )}
+                <div className="flex min-w-0 flex-col items-center text-center" aria-live="polite">
+                  <span className="font-cifrado text-3xl leading-none font-bold text-acorde">{nombreTono}</span>
+                  <span className="mt-1 text-xs text-muted-foreground">
+                    {resumenDelTono({ semitonos: tonoOptimista, original: tonalidadOriginal, fijado: !!misa?.fijado })}
+                  </span>
+                </div>
+                {!soloVer ? (
+                  <Button
+                    variant="outline"
+                    size="lg"
+                    className="gap-0.5 px-2.5"
+                    aria-label={misa?.puedeFijar ? 'Subir el tono de la celebración' : 'Subir un semitono'}
+                    onClick={() => transponer(normalizarSemitonos(tonoOptimista + 1))}
+                  >
+                    <IconoAgregar tamano={18} />
+                    <IconoAcordes tamano={18} />
+                  </Button>
+                ) : (
+                  <span className="h-11 w-16" />
+                )}
+              </div>
+              {quitaElDeLaMisa ? (
+                <Button variant="ghost" size="lg" className="self-center" onClick={() => transponer(null)}>
+                  <IconoOriginal tamano={18} data-icon="inline-start" />
+                  Quitar el tono de la celebración
+                </Button>
+              ) : (
+                !enOriginal &&
+                !soloVer && (
+                  <Button variant="ghost" size="lg" className="self-center" onClick={() => transponer(0)}>
+                    <IconoOriginal tamano={18} data-icon="inline-start" />
+                    Volver a la original
+                  </Button>
+                )
+              )}
+              {soloVer && (
+                <p className="text-center text-xs text-muted-foreground">Lo fijó quien dirige la celebración.</p>
+              )}
+            </PopoverContent>
+          </Popover>
+        ) : null}
 
-        {/* La manija «Controles»: abre el panel sin desmontarlo. */}
-        {panel !== undefined && (
-          <button
-            type="button"
-            data-panel-toggle
-            onClick={() => setPanelAbierto((a) => !a)}
-            aria-expanded={panelAbierto}
-            aria-controls="panel-controles-lectura"
-            aria-label={panelAbierto ? 'Ocultar los controles del canto' : 'Mostrar los controles del canto'}
-            className="tactil flex size-11 shrink-0 items-center justify-center rounded-lg text-texto-tenue hover:bg-superficie hover:text-texto active:bg-superficie-alta"
+        {/* Los diagramas de acordes a un toque (2026-12-25): abre la MISMA hoja
+            de H5 que se abre tocando un acorde, desde el primero del canto. Sin
+            acordes en pantalla (modo Letra) no hay nada que dibujar. */}
+        {acordesOptimista && diagramas.acordes.length > 0 && (
+          <Toggle
+            variant="outline"
+            size="lg"
+            pressed={diagramas.foco !== null}
+            onPressedChange={(abrir) => (abrir ? diagramas.abrirEn(diagramas.acordes[0]) : diagramas.cerrar())}
+            aria-label={diagramas.foco !== null ? 'Cerrar los diagramas de acordes' : 'Ver los diagramas de acordes'}
+            className="shrink-0"
           >
-            <IconoDesplegar
-              className={`transition-transform duration-150 motion-reduce:transition-none ${
-                panelAbierto ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
+            <IconoDiagrama className="size-5" />
+          </Toggle>
         )}
+
+        {/* Aa — tamaño de letra y notación. */}
+        <Popover open={abierto === 'letra'} onOpenChange={alCambiar('letra')}>
+          <PopoverTrigger
+            render={<Button variant="outline" size="icon-lg" />}
+            aria-label={`Tamaño de letra y notación, ahora ${NOMBRES_TAMANO[presetActual]}`}
+          >
+            <span className="text-base leading-none font-bold" aria-hidden>
+              Aa
+            </span>
+          </PopoverTrigger>
+          <PopoverContent {...propsDesplegable} className={cn(anchoDesplegable, 'gap-1 p-3')}>
+            {/* La fila rápida (AcordesWeb, 2026-12-25): −A / +A de a un preset,
+                con topes en Pequeño y Grande, sin elegir de la lista. */}
+            <div className="flex items-center justify-between gap-3 pb-1">
+              <Button
+                variant="outline"
+                size="lg"
+                className="gap-0.5 px-2.5"
+                aria-label="Letra más chica"
+                disabled={presetActual === TAMANOS[0]}
+                onClick={() => elegirTamano(presetDePixeles(cambiarTamano(tamanoOptimista, -1)))}
+              >
+                <IconoQuitar tamano={18} />
+                <span className="text-sm font-bold" aria-hidden>
+                  A
+                </span>
+              </Button>
+              <span className="text-sm text-muted-foreground" aria-live="polite">
+                {NOMBRES_TAMANO[presetActual]}
+              </span>
+              <Button
+                variant="outline"
+                size="lg"
+                className="gap-0.5 px-2.5"
+                aria-label="Letra más grande"
+                disabled={presetActual === TAMANOS[TAMANOS.length - 1]}
+                onClick={() => elegirTamano(presetDePixeles(cambiarTamano(tamanoOptimista, 1)))}
+              >
+                <IconoAgregar tamano={18} />
+                <span className="text-base font-bold" aria-hidden>
+                  A
+                </span>
+              </Button>
+            </div>
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <span className="text-sm">Tamaño</span>
+              <ToggleGroup
+                variant="outline"
+                size="lg"
+                spacing={1}
+                value={[presetActual]}
+                onValueChange={(v) => v[0] && elegirTamano(v[0] as TamanoDeLetra)}
+                aria-label="Tamaño de letra"
+              >
+                {TAMANOS.map((t, i) => (
+                  <ToggleGroupItem key={t} value={t} aria-label={NOMBRES_TAMANO[t]} className="px-2">
+                    <span className={['text-xs', 'text-sm', 'text-lg'][i]} aria-hidden>
+                      Aa
+                    </span>
+                  </ToggleGroupItem>
+                ))}
+              </ToggleGroup>
+            </div>
+            {verNotacion && (
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <span className="text-sm">Notación</span>
+                <ToggleGroup
+                  variant="outline"
+                  size="lg"
+                  spacing={1}
+                  value={[latinaOptimista ? 'latina' : 'americana']}
+                  onValueChange={(v) => v[0] && elegirNotacion(v[0] === 'latina')}
+                  aria-label="Notación de los acordes"
+                >
+                  <ToggleGroupItem value="americana" aria-label="Notación americana, C D E" className="font-cifrado">
+                    C D E
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value="latina" aria-label="Acordes en Do-Re-Mi" className="font-cifrado">
+                    Do Re Mi
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+
+        {/* ▶ 6 — el avance: la acción principal, en ámbar lleno. */}
+        <Popover open={abierto === 'avance'} onOpenChange={alCambiar('avance')}>
+          <PopoverTrigger
+            render={<Button size="lg" className="min-w-14 px-2 font-bold" />}
+            aria-label={
+              scroll.andando
+                ? `Desplazamiento andando, velocidad ${scroll.velocidad}`
+                : `Desplazar solo, velocidad ${scroll.velocidad}`
+            }
+          >
+            {scroll.andando ? <IconoPausa data-icon="inline-start" /> : <IconoReproducir data-icon="inline-start" />}
+            <span className="tabular-nums">{scroll.velocidad}</span>
+          </PopoverTrigger>
+          <PopoverContent {...propsDesplegable} className={cn(anchoDesplegable, 'p-3')}>
+            <div className="flex items-center gap-3">
+              <Button
+                size="icon-lg"
+                aria-pressed={scroll.andando}
+                aria-label={scroll.andando ? 'Pausar el desplazamiento' : 'Desplazar solo'}
+                onClick={scroll.alternar}
+              >
+                {scroll.andando ? <IconoPausa /> : <IconoReproducir />}
+              </Button>
+              <Slider
+                value={[scroll.velocidad]}
+                min={VELOCIDAD_MIN}
+                max={VELOCIDAD_MAX}
+                step={1}
+                onValueChange={(v) => scroll.setVelocidad(Array.isArray(v) ? v[0] : v)}
+                etiqueta="Velocidad del desplazamiento"
+                textoDelValor={(v) => `${v} de ${VELOCIDAD_MAX}`}
+                className="flex-1"
+              />
+              <span className="w-5 shrink-0 text-right font-bold tabular-nums" aria-hidden>
+                {scroll.velocidad}
+              </span>
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        {/* ⋯ — lo del canto que no es de leer. */}
+        <Popover open={abierto === 'mas'} onOpenChange={alCambiar('mas')}>
+          <PopoverTrigger
+            ref={botonMas}
+            render={<Button variant="ghost" size="icon-lg" />}
+            aria-label="Más opciones del canto"
+          >
+            <IconoMasOpciones />
+          </PopoverTrigger>
+          <PopoverContent {...propsDesplegable} align="end" className={cn(anchoDesplegable, 'gap-2 p-3')}>
+            {sirvePara && (
+              <>
+                {sirvePara}
+                <Separator className="my-1" />
+              </>
+            )}
+            <div className="flex flex-col">
+              {editarHref && (
+                <Link href={editarHref} className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'justify-start' })}>
+                  <IconoEditar tamano={18} data-icon="inline-start" className="text-texto-tenue" />
+                  Editar el canto
+                </Link>
+              )}
+              <Button variant="ghost" size="lg" className="justify-start" {...comentario}>
+                <IconoComentario tamano={18} data-icon="inline-start" className="text-texto-tenue" />
+                <span className="flex-1 text-left">Enviar comentario</span>
+                <span className="text-xs font-normal text-muted-foreground">con captura</span>
+              </Button>
+              <Button variant="ghost" size="lg" className="justify-start" onClick={cambiarTema}>
+                <span data-icon="inline-start" className="flex text-texto-tenue [&_svg]:size-[18px]">
+                  <IconoTemaActual />
+                </span>
+                Cambiar el tema
+              </Button>
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {siguiente && (
