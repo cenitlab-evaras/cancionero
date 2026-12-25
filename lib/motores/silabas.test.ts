@@ -78,6 +78,49 @@ describe('silabear', () => {
     expect(silabear('reyes')).toEqual(['re', 'yes'])
   })
 
+  // Editar acordes (2026-12-25): palabras reales del repertorio, donde el
+  // ajuste a sílaba tiene que acertar al soltar el acorde.
+  test.each([
+    ['sinuosos', ['si', 'nuo', 'sos']],
+    ['higuera', ['hi', 'gue', 'ra']],
+    ['corazón', ['co', 'ra', 'zón']],
+    ['encontrarás', ['en', 'con', 'tra', 'rás']],
+    ['cruzar', ['cru', 'zar']],
+    ['valentía', ['va', 'len', 'tí', 'a']],
+    ['Surge', ['Sur', 'ge']],
+    ['mayores', ['ma', 'yo', 'res']],
+  ])('palabras del repertorio: %s', (palabra, esperado) => {
+    expect(silabear(palabra)).toEqual(esperado)
+  })
+
+  test.each([
+    ['ciudad', ['ciu', 'dad']],
+    ['bueno', ['bue', 'no']],
+    ['río', ['rí', 'o']],
+    ['baúl', ['ba', 'úl']],
+    ['reúne', ['re', 'ú', 'ne']],
+    ['Raúl', ['Ra', 'úl']],
+    ['oigo', ['oi', 'go']],
+    ['buey', ['buey']],
+  ])('diptongos, triptongos e hiatos con tilde: %s', (palabra, esperado) => {
+    expect(silabear(palabra)).toEqual(esperado)
+  })
+
+  test.each([
+    ['siempre', ['siem', 'pre']],
+    ['amable', ['a', 'ma', 'ble']],
+    ['otro', ['o', 'tro']],
+    ['muchacho', ['mu', 'cha', 'cho']],
+    ['llamar', ['lla', 'mar']],
+    ['correr', ['co', 'rrer']],
+    ['abrazo', ['a', 'bra', 'zo']],
+    ['atlas', ['at', 'las']],
+    ['perla', ['per', 'la']],
+    ['obscuro', ['obs', 'cu', 'ro']],
+  ])('grupos pr, bl, tr y dígrafos ch, ll, rr: %s', (palabra, esperado) => {
+    expect(silabear(palabra)).toEqual(esperado)
+  })
+
   test('las sílabas vuelven a formar la palabra, siempre', () => {
     for (const p of ['Aleluya', 'resplandeciente', 'transfiguración', 'pingüino', 'a', 'y']) {
       expect(silabear(p).join('')).toBe(p)
