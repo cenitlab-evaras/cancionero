@@ -92,4 +92,22 @@ describe('volverDeLectura', () => {
       etiqueta: 'Volver a las canciones',
     })
   })
+
+  test('desde Canciones vuelve a la misma lista, parado en la fila tocada', () => {
+    const volver = '/repertorio?mas=ofertorio#fila-ofertorio-abc'
+    expect(volverDeLectura('repertorio', 'facil', 'miembro', undefined, volver)).toEqual({
+      href: volver,
+      etiqueta: 'Volver a las canciones',
+    })
+    expect(volverDeLectura('repertorio', 'alta', 'director', undefined, '/repertorio?vista=todas&pagina=2#fila-todas-abc').href).toBe(
+      '/repertorio?vista=todas&pagina=2#fila-todas-abc'
+    )
+  })
+
+  test('una vuelta que no es de Canciones cae en el catálogo (sin redirección abierta)', () => {
+    for (const malo of ['https://otro.sitio', '//otro.sitio/repertorio', '/admin', '/repertorio/../admin', 'javascript:alert(1)', '/repertorio\\x']) {
+      expect(volverDeLectura('repertorio', 'facil', 'miembro', undefined, malo).href).toBe('/repertorio')
+    }
+    expect(volverDeLectura('repertorio', 'facil', 'miembro').href).toBe('/repertorio')
+  })
 })

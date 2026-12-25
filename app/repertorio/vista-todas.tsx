@@ -173,9 +173,9 @@ export default async function VistaTodas({
             const n = veces.get(c.id)
             const susMomentos = c.momentos.map((m) => nombreMomento.get(m) ?? m).join(', ')
             return (
-              <li key={c.id} className="border-b border-borde/70 last:border-b-0">
+              <li key={c.id} id={`fila-todas-${c.id}`} className="scroll-mt-56 border-b border-borde/70 last:border-b-0">
                 <Link
-                  href={`/repertorio/${c.id}`}
+                  href={`/repertorio/${c.id}?desde=repertorio&volver=${encodeURIComponent(`${enlaceDePagina(pagina)}#fila-todas-${c.id}`)}`}
                   className="tactil -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-superficie"
                 >
                   <span className="min-w-0 flex-1">

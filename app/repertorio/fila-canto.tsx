@@ -41,8 +41,14 @@ export default function FilaCanto({
   deslizar,
   gestos,
   seleccionable,
+  volverA,
 }: {
   canto: DatosFila
+  /**
+   * 2026-12-25 · La lista exacta a la que vuelve el ← de la lectura, con el
+   * ancla de esta fila (`#fila-<momento>-<id>`). Sin esto, el ← va a la casa.
+   */
+  volverA?: { lista: string; ancla: string }
   /** El asa de arrastre del director, a la derecha. */
   asa?: ReactNode
   ref?: Ref<HTMLLIElement & HTMLDivElement>
@@ -69,7 +75,11 @@ export default function FilaCanto({
     <>
         {seleccionable && <CasillaSeleccion id={canto.id} etiqueta={canto.titulo} />}
         <Link
-          href={`/repertorio/${canto.id}`}
+          href={
+            volverA
+              ? `/repertorio/${canto.id}?desde=repertorio&volver=${encodeURIComponent(`${volverA.lista}#${volverA.ancla}`)}`
+              : `/repertorio/${canto.id}`
+          }
           className="tactil group -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2.5 hover:bg-superficie"
         >
           <span className="min-w-0 flex-1">
@@ -122,7 +132,8 @@ export default function FilaCanto({
     <Elemento
       ref={ref}
       style={style}
-      className={`relative border-b border-borde last:border-b-0 ${deslizar || conGestos ? '' : 'flex items-center gap-1'} ${className}`}
+      id={volverA?.ancla}
+      className={`relative scroll-mt-56 border-b border-borde last:border-b-0 ${deslizar || conGestos ? '' : 'flex items-center gap-1'} ${className}`}
     >
       {/* «En ensayo» es una banda al costado, no una palabra ni un ícono (el
           dueño, 2026-10-17). */}

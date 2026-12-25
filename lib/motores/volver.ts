@@ -19,7 +19,9 @@ export function volverDeLectura(
   desde: string | undefined,
   nivel: Nivel,
   rolLocal: 'miembro' | 'director',
-  q?: string
+  q?: string,
+  /** Solo con `desde=repertorio`: la lista exacta y la fila a la que volver. */
+  volver?: string
 ): {
   href: string
   etiqueta: string
@@ -30,6 +32,10 @@ export function volverDeLectura(
       return { href: conTermino('/favoritas'), etiqueta: 'Volver a tus favoritas' }
     case 'buscar':
       return { href: conTermino('/buscar'), etiqueta: 'Volver a la búsqueda' }
+    case 'repertorio':
+      // 2026-12-25 · Volver a la lista que se venía siguiendo (Ofertorio con
+      // «Ver el resto» abierto, la página 2 de Todas…), parado en la fila.
+      return { href: vueltaDeCanciones(volver) ?? '/repertorio', etiqueta: 'Volver a las canciones' }
     case 'misas':
       return { href: '/misas', etiqueta: 'Volver a las misas' }
     case 'historial':
@@ -44,4 +50,16 @@ export function volverDeLectura(
       }
       return { href: '/repertorio', etiqueta: 'Volver a las canciones' }
   }
+}
+
+/**
+ * La vuelta viaja en la URL, así que no se le cree: solo una ruta de Canciones
+ * (`/repertorio`, su query y un ancla simple). Cualquier otra cosa —otro sitio,
+ * `//`, `..`, barras invertidas— es `null` y cae en el catálogo.
+ */
+const VUELTA = /^\/repertorio(\?[A-Za-z0-9_\-=&%,.+]*)?(#[A-Za-z0-9_-]+)?$/
+
+function vueltaDeCanciones(volver: string | undefined): string | null {
+  if (!volver || volver.includes('..') || !VUELTA.test(volver)) return null
+  return volver
 }

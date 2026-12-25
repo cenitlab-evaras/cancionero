@@ -216,6 +216,14 @@ export default async function RepertorioPage({
       .map((c) => c.trim())
       .filter((c) => momentos.some((m) => m.codigo === c))
   )
+  // 2026-12-25 · El ← de la lectura vuelve a ESTA lista (con lo expandido y
+  // la búsqueda), parado en la fila tocada: cada fila suma su ancla.
+  const listaDeVuelta = (() => {
+    const p = new URLSearchParams()
+    for (const [k, v] of Object.entries(sp)) if (v && k !== 'seleccion') p.set(k, v)
+    const qs = p.toString()
+    return qs ? `/repertorio?${qs}` : '/repertorio'
+  })()
   function hrefConMas(codigo: string) {
     const p = new URLSearchParams()
     for (const [k, v] of Object.entries(sp)) {
@@ -322,6 +330,7 @@ export default async function RepertorioPage({
                     <FilaCanto
                       key={id}
                       canto={filas[id]}
+                      volverA={{ lista: listaDeVuelta, ancla: `fila-${m.codigo}-${id}` }}
                       gestos={gestosDeFila}
                       seleccionable={modoSeleccion}
                     />
