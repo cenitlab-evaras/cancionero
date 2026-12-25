@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { renderizarCifrado, type LineaCifrado } from '@/lib/motores/renderizar-cifrado'
-import { columnasPara } from '@/lib/motores/cifrado-ancho'
+import { columnasDelCifrado } from '@/lib/motores/hoja-lectura'
+import { useImprimiendo } from './imprimiendo'
 import {
   atenuarParaMiCuerda,
   nombreDeQuienCanta,
@@ -119,7 +120,10 @@ export default function Cifrado({
     return () => observer.disconnect()
   }, [])
 
-  const columnas = columnasPara(tamano, ancho)
+  // Al imprimir (2026-12-25) manda la hoja y no la pantalla: el verso se
+  // vuelve a partir al ancho del papel y a su letra (`hoja-lectura.ts`).
+  const imprimiendo = useImprimiendo()
+  const columnas = columnasDelCifrado({ ancho, tamano, columnas: 1, separacion: 0, imprimiendo })
   const { lineas, quienCanta } = renderizarCifrado(cifrado, {
     ancho: columnas,
     mostrarAcordes,
@@ -134,7 +138,7 @@ export default function Cifrado({
 
     if (linea.esComentario) {
       return (
-        <div key={i} className="mt-3 italic text-texto-tenue">
+        <div key={i} data-comentario className="mt-3 italic text-texto-tenue">
           {linea.texto}
         </div>
       )
@@ -212,7 +216,9 @@ export default function Cifrado({
             // dentro del cifrado: así no le quita columnas a la letra.
             <div
               key={b}
-              className={`relative transition-opacity ${atenuada ? 'opacity-45' : ''}`}
+              // `estrofa-cifrado`: la estrofa no se parte entre hojas impresas
+              // ni entre columnas (`break-inside: avoid`, globals.css).
+              className={`estrofa-cifrado relative transition-opacity ${atenuada ? 'opacity-45' : ''}`}
             >
               {verQuien && canta && (
                 <span

@@ -11,6 +11,7 @@ import { recorrido } from '@/lib/motores/misa'
 import { tonalidadDeLaFila, tonoEnLaMisa } from '@/lib/motores/tono-en-la-misa'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
+import { resumenDeImpresion } from '@/lib/motores/hoja-lectura'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { basico } from '@/lib/motores/acorde-basico'
@@ -166,6 +167,14 @@ export default async function EjecucionPage({
     momento: fila.momentoNombre,
     tono: tonalidadActual ? nombrar(tonalidadActual) : null,
   })
+  // La línea bajo el título de la hoja impresa (2026-12-25): lo que se ve.
+  const resumenImpreso = resumenDeImpresion({
+    autor: canto.autor,
+    tono: tonalidadActual ? nombrar(tonalidadActual) : null,
+    cejilla: lineaCejilla,
+    basico: basicoActivo,
+    soloLetra: !mostrarAcordes,
+  })
   const fuenteCanto = textoFuenteCanto({
     fuenteTitulo: canto.fuenteTitulo,
     fuenteNumero: canto.fuenteNumero,
@@ -186,7 +195,7 @@ export default async function EjecucionPage({
       <ProveedorDiagramas acordes={acordes}>
         {/* Contexto de un comentario (2026-12-22): canto, misa, tono y lectura. */}
         <main
-          className="mx-auto w-full max-w-2xl flex-1 pb-24"
+          className="mx-auto w-full max-w-2xl flex-1 pb-24 print:pb-0"
           data-feedback-titulo={canto.titulo}
           data-feedback-misa={tituloLecturas}
           data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
@@ -198,7 +207,7 @@ export default async function EjecucionPage({
               y el «N de M» bajaron a la barra Escenario y a la línea de
               contexto. Todo lo tocable mide 44 px y el título trunca antes que
               desbordar: a 360 px no hay scroll horizontal. */}
-          <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-1 pl-1">
+          <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-1 pl-1 print:hidden">
             <EnlaceIcono href={`/misas/${misa.id}`} etiqueta="Volver a la celebración">
               <IconoVolver />
             </EnlaceIcono>
@@ -234,7 +243,7 @@ export default async function EjecucionPage({
                 con el mismo libro que tenía esta fila. */}
             <h1 className="titulo-libro mt-0.5 text-[1.5rem] leading-tight">{canto.titulo}</h1>
             {(canto.autor || canto.tonalidadOriginal || (herramientas.darTono && tonoParaDar)) && (
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-texto-tenue">
+              <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-texto-tenue print:hidden">
                 {[canto.autor, canto.tonalidadOriginal ? `original en ${nombrar(canto.tonalidadOriginal)}` : null]
                   .filter(Boolean)
                   .join(' · ')}
@@ -243,12 +252,16 @@ export default async function EjecucionPage({
                 )}
               </p>
             )}
+            {/* En papel (2026-12-25): autor, tono, cejilla y Básico, sin el botón de dar el tono. */}
+            {resumenImpreso && (
+              <p className="mt-1 hidden text-sm text-texto-tenue print:block">{resumenImpreso}</p>
+            )}
             {/* H23 · Para repasar la cuerda antes de la celebración. Es un enlace y no
                 una pestaña: acá se toca, y la celebración sigue siendo lo primero. */}
             {partitura && !facil && (
               <Link
                 href={`/repertorio/${canto.id}/ensayar?misa=${id}&fila=${filaId}`}
-                className="tactil mt-1 inline-flex items-center text-sm text-texto-tenue underline underline-offset-2 hover:text-texto"
+                className="tactil mt-1 inline-flex items-center text-sm text-texto-tenue underline underline-offset-2 hover:text-texto print:hidden"
               >
                 Ensayar este canto
               </Link>
@@ -274,11 +287,11 @@ export default async function EjecucionPage({
           {fuenteCanto && <p className="mt-4 px-4 text-xs text-texto-tenue">{fuenteCanto}</p>}
 
           {mostrarAcordes && acordes.length === 0 && (
-            <p className="mt-6 px-4 text-sm text-texto-tenue">Este canto no tiene acordes escritos.</p>
+            <p className="mt-6 px-4 text-sm text-texto-tenue print:hidden">Este canto no tiene acordes escritos.</p>
           )}
         </main>
 
-        <div className="relative sticky bottom-0 z-(--z-cabecera)">
+        <div className="relative sticky bottom-0 z-(--z-cabecera) print:hidden">
           {/* Las láminas son de Media y Alta. En Fácil, aunque la tarea muestre
               el cifrado, la lectura es letra sola (2026-12-05). */}
           {!facil && acordes.length > 0 && (

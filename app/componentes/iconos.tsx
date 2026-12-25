@@ -506,3 +506,21 @@ export const IconoOriginal = (p: Props) => (
     <path d="M4.8 14.5A7.5 7.5 0 1 0 6.3 7.2L4 10" />
   </Trazo>
 )
+
+/** Imprimir el canto (2026-12-25): la impresora con su hoja. */
+export const IconoImprimir = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M7 8V3.5h10V8" />
+    <rect x="3.5" y="8" width="17" height="8.5" rx="1.5" />
+    <path d="M7 13.5h10v7H7z" />
+  </Trazo>
+)
+
+/** Escuchar la referencia del canto (2026-12-25): unos audífonos. */
+export const IconoEscuchar = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M4 15v-3a8 8 0 0 1 16 0v3" />
+    <rect x="3.5" y="14" width="4.5" height="6.5" rx="1.5" />
+    <rect x="16" y="14" width="4.5" height="6.5" rx="1.5" />
+  </Trazo>
+)

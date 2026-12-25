@@ -41,6 +41,7 @@ import {
   IconoDesplegar,
   IconoDiagrama,
   IconoEditar,
+  IconoImprimir,
   IconoMasOpciones,
   IconoOriginal,
   IconoPausa,
@@ -66,7 +67,7 @@ type Desplegable = 'tono' | 'letra' | 'avance' | 'mas'
  *   · `Aa`  — −A/+A, tamaño (los tres presets) y notación C D E / Do Re Mi.
  *   · `▶ 6` — desplazar solo y su velocidad (6 = medio).
  *   · `⋯`   — sirve para, editar el canto, comparar con otra versión (solo el
- *     admin), enviar comentario y cambiar el tema.
+ *     admin), imprimir, reportar un error, enviar comentario y cambiar el tema.
  *
  * La opción elegida de un grupo va en MARFIL (fondo texto, letra fondo); el
  * ámbar queda para el tono, los acordes y la acción principal (el avance).
@@ -222,6 +223,11 @@ export default function BarraLecturaEscenario({
       await guardarHerramienta({ herramienta: 'notacion_latina', prender: enLatina })
       router.refresh()
     })
+  }
+
+  function imprimir() {
+    setAbierto(null)
+    requestAnimationFrame(() => window.print())
   }
 
   const alCambiar = (cual: Desplegable) => (abrir: boolean) =>
@@ -533,6 +539,13 @@ export default function BarraLecturaEscenario({
                   Comparar con otra versión
                 </Link>
               )}
+              {/* Imprimir (2026-12-25): la hoja impresa la arma `@media print`
+                  de globals.css con lo que se ve. Se cierra el desplegable
+                  antes, para que el diálogo del navegador no lo deje abierto. */}
+              <Button variant="ghost" size="lg" className="justify-start" onClick={imprimir}>
+                <IconoImprimir tamano={18} data-icon="inline-start" className="text-texto-tenue" />
+                Imprimir
+              </Button>
               <Button variant="ghost" size="lg" className="justify-start" {...comentario}>
                 <IconoComentario tamano={18} data-icon="inline-start" className="text-texto-tenue" />
                 <span className="flex-1 text-left">Enviar comentario</span>

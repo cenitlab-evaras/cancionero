@@ -26,6 +26,7 @@ import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { textoFuenteCanto } from '@/lib/motores/lectura-escenario'
+import { resumenDeImpresion } from '@/lib/motores/hoja-lectura'
 import { volverDeLectura } from '@/lib/motores/volver'
 import Cabecera from '@/app/componentes/cabecera'
 import PantallaEncendida from '@/app/componentes/pantalla-encendida'
@@ -235,6 +236,15 @@ export default async function CantoPage({
     latina: herramientasLectura.latina,
   }).quienCanta.some(Boolean)
 
+  // La línea bajo el título de la hoja impresa (2026-12-25): lo que se ve.
+  const resumenImpreso = resumenDeImpresion({
+    autor: canto.autor,
+    tono: tonalidadActual ? nombrar(tonalidadActual) : null,
+    cejilla: lineaCejilla,
+    basico: basicoActivo,
+    soloLetra: !mostrarAcordes,
+  })
+
   // La fuente del cancionero al pie, visible sin abrir «Sobre este canto».
   const fuenteCanto = textoFuenteCanto({
     fuenteTitulo: canto.fuenteTitulo,
@@ -274,7 +284,7 @@ export default async function CantoPage({
       {/* Los `data-feedback-*` viajan como contexto de un comentario
           (`contextoDeLaPantalla`, 2026-12-22): qué canto, en qué tono y cómo se leía. */}
       <main
-        className="mx-auto w-full max-w-2xl flex-1 pb-24"
+        className="mx-auto w-full max-w-2xl flex-1 pb-24 print:pb-0"
         data-feedback-titulo={canto.titulo}
         data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
         data-feedback-letra={tamanoLetra}
@@ -284,7 +294,7 @@ export default async function CantoPage({
         {/* La cinta (maqueta «Teleprompter», 2026-11-18): volver y el nombre, y
             nada más. Los controles no viven acá: se piden tocando un borde o el
             la barra de abajo (barra de lectura C). */}
-        <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-14 pl-1">
+        <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-14 pl-1 print:hidden">
           <EnlaceIcono href={volver.href} etiqueta={volver.etiqueta}>
             <IconoVolver />
           </EnlaceIcono>
@@ -297,13 +307,24 @@ export default async function CantoPage({
         {/* 2026-12-25 · El dueño: arriba sobra el contexto. El momento ya lo da
             la lista y el tono vive en la barra; autor, estado y tono original
             bajan al pie, junto a la fuente. Arriba queda solo «Dar el tono». */}
+        {/* La cabecera de la hoja impresa (2026-12-25): la cinta no se imprime,
+            así que el título, el tono y la cejilla van acá, solo en papel. */}
+        <div className="hidden px-4 print:block">
+          <p className="font-titulo text-2xl leading-tight font-extrabold text-texto">{canto.titulo}</p>
+          {resumenImpreso && <p className="mt-1 text-sm text-texto-tenue">{resumenImpreso}</p>}
+        </div>
+
         {!facil && herramientas.darTono && tonoParaDar && (
-          <p className="mt-2 px-4">
+          <p className="mt-2 px-4 print:hidden">
             <DarTono tonalidad={tonoParaDar} etiqueta={nombrar(tonoParaDar)} />
           </p>
         )}
 
-        {partitura && !facil && <PestanasCanto cantoId={canto.id} activa="cifrado" />}
+        {partitura && !facil && (
+          <div className="print:hidden">
+            <PestanasCanto cantoId={canto.id} activa="cifrado" />
+          </div>
+        )}
 
         {/* A sangre: el fondo es el papel, sin marco. Pero con su margen: antes
             iba pegado al borde mientras el título tenía 16 px, y los dos bordes
@@ -356,7 +377,7 @@ export default async function CantoPage({
         {/* El aviso es solo para el canto que NO TIENE acordes. Con los acordes
             apagados a propósito, decir "no tiene acordes" sería mentir (H11). */}
         {mostrarAcordes && acordes.length === 0 && (
-          <p className="mt-6 px-4 text-sm text-texto-tenue">Este canto no tiene acordes escritos.</p>
+          <p className="mt-6 px-4 text-sm text-texto-tenue print:hidden">Este canto no tiene acordes escritos.</p>
         )}
 
         {/* Lo que se decide planificando, plegado (2026-11-19): el canto
@@ -364,7 +385,7 @@ export default async function CantoPage({
             correcciones y proponer quedan a un toque. Es un `<details>` nativo:
             abre sin JavaScript, con teclado y con lector de pantalla. */}
         {!facil && (
-        <details className="group mt-8 border-t border-borde px-4 pt-6">
+        <details className="group mt-8 border-t border-borde px-4 pt-6 print:hidden">
           <summary className="tactil flex cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
             <h2
               id="sobre-el-canto"
@@ -452,7 +473,7 @@ export default async function CantoPage({
       {/* La pila inferior: la hoja de diagramas se apila ENCIMA de los
           controles, que siguen accesibles — hay que poder transponer con la
           hoja abierta. El `sticky` vive acá, no dentro de <Controles>. */}
-      <div className="relative sticky bottom-0 z-(--z-cabecera)">
+      <div className="relative sticky bottom-0 z-(--z-cabecera) print:hidden">
         {/* Las láminas de diagramas son de Media y Alta: en Fácil la lectura es
             letra sola, aunque la tarea muestre el cifrado. */}
         {!facil && acordes.length > 0 && (

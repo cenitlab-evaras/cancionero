@@ -482,3 +482,61 @@ body:has(.barra-nav) {
   --color-input: var(--color-borde-fuerte);
   --color-ring: var(--color-acento);
 }
+
+/* -------------------------------------------------------------------------
+ * La hoja impresa (2026-12-25, «⋯ → Imprimir» de la barra de lectura;
+ * docs/superpowers/specs/2026-12-25-lectura-acordesweb-design.md §4).
+ *
+ * Papel blanco y tinta negra en los TRES temas: se reasignan los tokens, así
+ * que lo que ya pinta con `text-texto`, `text-acorde` o `bg-fondo` sale bien
+ * sin tocarlo. Fuera quedan la barra, la cinta, los desplegables, la hoja de
+ * diagramas y los avisos (todo lo marcado `data-captura="no"` tampoco sale en
+ * una captura). Imprime lo que se ve: el cifrado ya viene transpuesto, con
+ * cejilla, Básico o solo la letra desde el servidor.
+ * ------------------------------------------------------------------------- */
+@page {
+  margin: 14mm;
+}
+@media print {
+  :root,
+  :root[data-tema] {
+    color-scheme: light;
+    --color-fondo: #ffffff;
+    --color-superficie: #ffffff;
+    --color-superficie-alta: #ffffff;
+    --color-borde: #cccccc;
+    --color-borde-fuerte: #999999;
+    --color-texto: #000000;
+    --color-texto-tenue: #444444;
+    --color-acorde: #000000;
+    --color-acento: #000000;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  [data-barra-lectura],
+  [data-captura="no"] {
+    display: none !important;
+  }
+  /* La letra de la hoja, no la de la pantalla: el mismo número que
+     `TAMANO_IMPRESION` (lib/motores/hoja-lectura.ts), que es con el que el
+     cifrado parte los versos al imprimir. */
+  .cifrado {
+    font-size: 15px !important;
+    line-height: 1.6;
+  }
+  /* Los acordes en negrita: en negro sobre blanco, el peso es lo que los separa
+     de la letra. */
+  .cifrado [data-linea-acordes] {
+    font-weight: 700;
+  }
+  /* La estrofa entera en la misma hoja (y en la misma columna), y el rótulo
+     («Coro») pegado a lo que rotula. */
+  .estrofa-cifrado {
+    break-inside: avoid;
+  }
+  .cifrado [data-comentario] {
+    break-after: avoid;
+  }
+}
