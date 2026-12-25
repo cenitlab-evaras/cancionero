@@ -1,9 +1,15 @@
 @import "tailwindcss";
+/* shadcn (2026-12-25, barra de lectura C): animaciones y variantes data-*. */
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
 /* El tema claro (2026-10-17): `claro:` aplica cuando <html data-tema="claro">. */
 @custom-variant claro (&:where([data-tema="claro"], [data-tema="claro"] *));
 /* El tema de alto contraste (2026-11-25). */
 @custom-variant alto (&:where([data-tema="alto"], [data-tema="alto"] *));
+/* `dark:` de los componentes shadcn: los temas oscuros de la app (Noche y
+   Alto), no la preferencia del sistema operativo. */
+@custom-variant dark (&:where([data-tema="oscuro"], [data-tema="oscuro"] *, [data-tema="alto"], [data-tema="alto"] *));
 
 /*
  * Sistema visual de Cantoral — ver docs/DESIGN.md.
@@ -436,4 +442,33 @@ body:has(.barra-nav) {
     var(--color-borde-fuerte) 0 6px,
     var(--color-superficie-alta) 6px 12px
   ) !important;
+}
+
+/*
+ * shadcn/ui (2026-12-25, barra de lectura C). Sus nombres de color apuntan a
+ * NUESTROS tokens: no hay paleta nueva, y los tres temas (oscuro, claro, alto)
+ * se heredan solos porque cada uno redefine los `--color-*` de arriba.
+ * `inline` hace que la utilidad escriba `var(--color-fondo)` y no un valor
+ * congelado. A propósito NO se tocan el radio, las fuentes ni la capa base
+ * (`* { border-border }`): nada fuera de los componentes shadcn cambia.
+ */
+@theme inline {
+  --color-background: var(--color-fondo);
+  --color-foreground: var(--color-texto);
+  --color-card: var(--color-superficie);
+  --color-card-foreground: var(--color-texto);
+  --color-popover: var(--color-superficie);
+  --color-popover-foreground: var(--color-texto);
+  --color-primary: var(--color-acento);
+  --color-primary-foreground: var(--color-sobre-acento);
+  --color-secondary: var(--color-superficie-alta);
+  --color-secondary-foreground: var(--color-texto);
+  --color-muted: var(--color-superficie-alta);
+  --color-muted-foreground: var(--color-texto-tenue);
+  --color-accent: var(--color-superficie-alta);
+  --color-accent-foreground: var(--color-texto);
+  --color-destructive: var(--color-peligro);
+  --color-border: var(--color-borde);
+  --color-input: var(--color-borde-fuerte);
+  --color-ring: var(--color-acento);
 }
