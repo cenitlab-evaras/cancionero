@@ -83,6 +83,7 @@ export default function BarraLecturaEscenario({
   tonalidad,
   tonalidadOriginal,
   mostrarTono,
+  cejilla,
   misa,
   tamanoLetra,
   mostrarAcordes,
@@ -103,6 +104,11 @@ export default function BarraLecturaEscenario({
   tonalidadOriginal: string | null
   /** H11 · Con los acordes apagados el tono no cambia la pantalla: no se muestra. */
   mostrarTono: boolean
+  /**
+   * 2026-12-25 · «Cejilla 2 · tocas G, suena A», ya armado por `textoCejilla`;
+   * null sin cejilla. `tonalidad` es siempre la que SUENA.
+   */
+  cejilla?: string | null
   /** H27 · Dentro de una celebración, el tono fijado por el director manda. */
   misa?: { misaId: string; filaId: string; fijado: boolean; puedeFijar: boolean }
   /** El tamaño de letra vigente, en px. */
@@ -253,11 +259,11 @@ export default function BarraLecturaEscenario({
             <PopoverTrigger
               render={<Button variant="outline" size="lg" className="min-w-14 gap-1 px-2" />}
               aria-label={
-                misa?.fijado
+                (misa?.fijado
                   ? `Tono de la celebración, ${tonalidad ?? `${signo} semitonos`}`
                   : enOriginal
                     ? `Tono, ${tonalidad ?? 'sin tonalidad'}, el original`
-                    : `Tono, ${tonalidad ?? ''} ${signo} semitonos`
+                    : `Tono, ${tonalidad ?? ''} ${signo} semitonos`) + (cejilla ? `. ${cejilla}` : '')
               }
             >
               <span className="font-cifrado text-lg leading-none font-bold text-acorde">{nombreTono}</span>
@@ -285,6 +291,7 @@ export default function BarraLecturaEscenario({
                   <span className="mt-1 text-xs text-muted-foreground">
                     {resumenDelTono({ semitonos: tonoOptimista, original: tonalidadOriginal, fijado: !!misa?.fijado })}
                   </span>
+
                 </div>
                 {!soloVer ? (
                   <Button
@@ -301,6 +308,14 @@ export default function BarraLecturaEscenario({
                   <span className="h-11 w-16" />
                 )}
               </div>
+              {/* La cejilla la pone quien dirige: acá solo se lee, en su propia
+                  fila para que no se parta entre los botones. Los acordes de la
+                  pantalla son los que se tocan; el tono de arriba, el que suena. */}
+              {cejilla && (
+                <p className="text-center text-sm font-semibold text-texto" aria-live="polite">
+                  {cejilla}
+                </p>
+              )}
               {quitaElDeLaMisa ? (
                 <Button variant="ghost" size="lg" className="self-center" onClick={() => transponer(null)}>
                   <IconoOriginal tamano={18} data-icon="inline-start" />

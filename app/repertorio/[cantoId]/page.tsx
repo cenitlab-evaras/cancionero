@@ -20,6 +20,7 @@ import { renderizarCifrado } from '@/lib/motores/renderizar-cifrado'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { basico } from '@/lib/motores/acorde-basico'
+import { semitonosQueSeTocan, textoCejilla, tonoQueSeToca } from '@/lib/motores/cejilla'
 import { buscarDigitaciones } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
@@ -175,8 +176,15 @@ export default async function CantoPage({
   const facil = false
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
-  // El cifrado REAL en el tono de la persona: con él se corrige y se marca.
-  const cifradoTranspuesto = transponer(canto.cifrado, transposicion)
+  // Cejilla (2026-12-25): con cejilla c, los acordes se muestran como se TOCAN,
+  // `n − c`; el tono que SUENA sigue siendo el de n (`tonalidadActual`). Sin
+  // cejilla, `tocados === transposicion` y nada cambia.
+  const tocados = semitonosQueSeTocan(transposicion, canto.cejilla)
+  // El cifrado REAL tal como se toca: con él se corrige y se marca. «Corregir»
+  // y el arrastre reciben `tocados`, no `transposicion`: la acción compara la
+  // vista con `transponer(cifrado guardado, tocados)` y devuelve el acorde al
+  // tono guardado con `-tocados`, así que funcionan igual con cejilla.
+  const cifradoTranspuesto = transponer(canto.cifrado, tocados)
   // Acordes básicos (2026-12-25): después de transponer, para que el básico
   // quede en el tono elegido. Lo que se ve y los diagramas salen de acá.
   const cifradoEnPantalla = basicoActivo ? basico(cifradoTranspuesto) : cifradoTranspuesto
@@ -207,8 +215,17 @@ export default async function CantoPage({
   const herramientasLectura = herramientasDeLectura(herramientas, 'alta')
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
-  // Sin tonalidad declarada, el primer acorde: casi siempre es el tono.
-  const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null
+  // Sin tonalidad declarada, el primer acorde: casi siempre es el tono. El que
+  // SUENA: con cejilla, el primer acorde que se toca subido c semitonos.
+  const primerAcorde = acordesDeCanto(cifradoEnPantalla)[0] ?? null
+  const tonoParaDar =
+    tonalidadActual ?? (primerAcorde ? tonoQueSeToca(primerAcorde, -canto.cejilla) : null)
+  // «Cejilla 2 · tocas G, suena A», en el desplegable del tono.
+  const lineaCejilla = textoCejilla({
+    cejilla: canto.cejilla,
+    tocas: tonoParaDar ? nombrar(tonoQueSeToca(tonoParaDar, canto.cejilla)) : null,
+    suena: tonoParaDar ? nombrar(tonoParaDar) : null,
+  })
   // Si el canto ya tiene marcado quién canta alguna estrofa. Se consulta acá
   // (y no dentro del cifrado) porque el aviso vive al pie: el cifrado ya no
   // planifica nada encima de la letra (2026-11-17).
@@ -262,6 +279,7 @@ export default async function CantoPage({
         data-feedback-tono={tonalidadActual ? nombrar(tonalidadActual) : undefined}
         data-feedback-letra={tamanoLetra}
         data-feedback-acordes={String(mostrarAcordes)}
+        data-feedback-cejilla={canto.cejilla ? String(canto.cejilla) : undefined}
       >
         {/* La cinta (maqueta «Teleprompter», 2026-11-18): volver y el nombre, y
             nada más. Los controles no viven acá: se piden tocando un borde o el
@@ -298,7 +316,7 @@ export default async function CantoPage({
             arrastre={
               // Con «Básico» no: lo que se ve no es el cifrado guardado.
               puede(sesion.sujeto, 'editar_canto') && !basicoActivo
-                ? { cantoId: canto.id, vista: cifradoTranspuesto, transposicion }
+                ? { cantoId: canto.id, vista: cifradoTranspuesto, transposicion: tocados }
                 : undefined
             }
           >
@@ -448,7 +466,7 @@ export default async function CantoPage({
                 <CorregirAcorde
                   cantoId={canto.id}
                   cifrado={cifradoTranspuesto}
-                  transposicion={transposicion}
+                  transposicion={tocados}
                 />
               ) : null
             }
@@ -476,6 +494,7 @@ export default async function CantoPage({
           tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}
           tonalidadOriginal={canto.tonalidadOriginal ? nombrar(canto.tonalidadOriginal) : null}
           mostrarTono={mostrarAcordes && !facil}
+          cejilla={lineaCejilla}
           tamanoLetra={tamanoLetra}
           mostrarAcordes={mostrarAcordes}
           basico={basicoActivo}

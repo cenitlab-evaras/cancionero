@@ -10,6 +10,7 @@ import { hoyISO } from '@/lib/datos/historial'
 import { agregarCanto } from '@/app/misas/acciones'
 import { validarCanto, type Campo } from '@/lib/motores/validar-canto'
 import { ESTADOS_EDITABLES, normalizarEstado } from '@/lib/motores/estado-canto'
+import { CEJILLA_MAXIMA } from '@/lib/motores/cejilla'
 import { ordenarMomento, soltarCanto } from '@/lib/motores/orden-en-el-momento'
 
 /**
@@ -37,6 +38,9 @@ const Entrada = z.object({
   fuenteTitulo: z.string().optional(),
   fuenteNumero: z.number().int().nullable().optional(),
   fuentePagina: z.number().int().nullable().optional(),
+  // 2026-12-25 · Opcional por lo mismo que `estado`: sin la clave, la columna
+  // queda como está (y en el alta, en su default 0).
+  cejilla: z.number().int().min(0).max(CEJILLA_MAXIMA).optional(),
 })
 
 const NO_PUEDE = 'No tienes permiso para editar el repertorio de este coro.'
@@ -108,6 +112,7 @@ async function guardar(raw: unknown, cantoId: string | null): Promise<ResultadoC
     fuente_titulo: datos.fuenteTitulo?.trim() || null,
     fuente_numero: datos.fuenteNumero ?? null,
     fuente_pagina: datos.fuentePagina ?? null,
+    ...(datos.cejilla !== undefined ? { cejilla: datos.cejilla } : {}),
     updated_at: new Date().toISOString(),
   }
 

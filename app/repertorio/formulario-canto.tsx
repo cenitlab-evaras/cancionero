@@ -11,6 +11,7 @@ import {
   nombreEstado,
   type EstadoCanto,
 } from '@/lib/motores/estado-canto'
+import { OPCIONES_CEJILLA } from '@/lib/motores/cejilla'
 import { clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { crearCanto, editarCanto } from './acciones'
 
@@ -39,6 +40,8 @@ export type ValoresCanto = {
   fuenteTitulo: string
   fuenteNumero: string
   fuentePagina: string
+  /** 2026-12-25 · 0 = sin cejilla, 1–7 = traste. */
+  cejilla: number
 }
 
 // Todo campo lleva el borde de control (3:1 contra el fondo, WCAG 1.4.11) y
@@ -179,6 +182,7 @@ export default function FormularioCanto({
       fuenteTitulo: v.fuenteTitulo,
       fuenteNumero: v.fuenteNumero ? Number(v.fuenteNumero) : null,
       fuentePagina: v.fuentePagina ? Number(v.fuentePagina) : null,
+      cejilla: v.cejilla,
     }
 
     empezar(async () => {
@@ -299,6 +303,28 @@ export default function FormularioCanto({
           aria-invalid={!!errores.tonalidadOriginal}
         />
         {mensajeDe('tonalidadOriginal')}
+      </label>
+
+      {/* 2026-12-25 · La cejilla es del CANTO, como el estado: la decide quien
+          dirige y todo el coro la lee. La lectura muestra los acordes como se
+          tocan con ella puesta; el tono que suena no cambia. */}
+      <label className="flex flex-col gap-1.5">
+        <span className={ETIQUETA}>Cejilla</span>
+        <select
+          value={v.cejilla}
+          onChange={(e) => set('cejilla', Number(e.target.value))}
+          className={`h-11 w-40 ${CAMPO}`}
+        >
+          {OPCIONES_CEJILLA.map((o) => (
+            <option key={o.valor} value={o.valor}>
+              {o.etiqueta}
+            </option>
+          ))}
+        </select>
+        <span className={AYUDA}>
+          Con cejilla, la lectura muestra los acordes como se tocan con ella puesta. El tono que
+          suena es el mismo.
+        </span>
       </label>
 
       <label className="flex flex-col gap-1.5">

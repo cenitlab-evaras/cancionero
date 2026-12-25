@@ -199,6 +199,8 @@ export type CantoCompleto = {
   /** Número en el cancionero impreso: es como el coro los busca de memoria. */
   fuenteNumero: number | null
   fuentePagina: number | null
+  /** 2026-12-25 · Traste de la cejilla con que se toca (0 = sin cejilla). Lo pone quien dirige. */
+  cejilla: number
 }
 
 /** Lo que cada persona guarda para leer UN canto (`preferencias_lectura`). */
@@ -247,7 +249,7 @@ export async function obtenerCanto(cantoId: string): Promise<CantoCompleto | nul
   const { data, error } = await supabase
     .from('cantos')
     .select(
-      'id, titulo, cifrado, tonalidad_original, estado, fuente_titulo, fuente_numero, fuente_pagina, autores(nombre), canto_momentos(momentos_liturgicos(id, nombre, orden))'
+      'id, titulo, cifrado, tonalidad_original, estado, fuente_titulo, fuente_numero, fuente_pagina, cejilla, autores(nombre), canto_momentos(momentos_liturgicos(id, nombre, orden))'
     )
     .eq('id', cantoId)
     .maybeSingle()
@@ -264,6 +266,7 @@ export async function obtenerCanto(cantoId: string): Promise<CantoCompleto | nul
     fuente_titulo: string | null
     fuente_numero: number | null
     fuente_pagina: number | null
+    cejilla: number | null
     autores: { nombre: string } | null
     canto_momentos: { momentos_liturgicos: { id: string; nombre: string; orden: number } | null }[]
   }
@@ -285,6 +288,7 @@ export async function obtenerCanto(cantoId: string): Promise<CantoCompleto | nul
     fuenteTitulo: fila.fuente_titulo,
     fuenteNumero: fila.fuente_numero,
     fuentePagina: fila.fuente_pagina,
+    cejilla: fila.cejilla ?? 0,
   }
 }
 
@@ -322,7 +326,7 @@ export async function cantoParaEditar(cantoId: string) {
   const { data, error } = await supabase
     .from('cantos')
     .select(
-      'id, titulo, cifrado, tonalidad_original, estado, fuente_titulo, fuente_numero, fuente_pagina, autores(nombre), canto_momentos(momento_id)'
+      'id, titulo, cifrado, tonalidad_original, estado, fuente_titulo, fuente_numero, fuente_pagina, cejilla, autores(nombre), canto_momentos(momento_id)'
     )
     .eq('id', cantoId)
     .maybeSingle()
@@ -344,6 +348,7 @@ export async function cantoParaEditar(cantoId: string) {
     fuenteTitulo: data.fuente_titulo ?? '',
     fuenteNumero: data.fuente_numero ? String(data.fuente_numero) : '',
     fuentePagina: data.fuente_pagina ? String(data.fuente_pagina) : '',
+    cejilla: (data.cejilla as number | null) ?? 0,
   }
 }
 

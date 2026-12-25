@@ -1308,6 +1308,77 @@ async function main() {
   // Se deja como estaba.
   await director.from('cantos').update({ estado: estadoAntes?.estado ?? 'listo' }).eq('id', idAjeno!)
 
+  // --- Cejilla por canto (2026-12-25) -----------------------------------------
+  // Columna nueva en `cantos`, sin política nueva: cae dentro de `cantos_update`
+  // (solo el director del coro). Se comprueba que la política vieja alcanza, que
+  // el check acota el rango y que cambiar la cejilla NO crea una versión del
+  // cifrado (el trigger de historial dispara solo si cambia el cifrado).
+  const { count: versionesAntesCejilla } = await director
+    .from('canto_version')
+    .select('id', { count: 'exact', head: true })
+    .eq('canto_id', idAjeno!)
+
+  const { error: errCejillaMusico } = await musico
+    .from('cantos')
+    .update({ cejilla: 3 })
+    .eq('id', idAjeno!)
+  const { data: cejillaTrasMusico } = await musico
+    .from('cantos')
+    .select('cejilla')
+    .eq('id', idAjeno!)
+    .single()
+  comprobar(
+    'musico@ no puede poner la cejilla de un canto (la RLS lo frena)',
+    cejillaTrasMusico?.cejilla === 0,
+    errCejillaMusico
+      ? `error: ${errCejillaMusico.message}`
+      : `cero filas afectadas, sigue en ${cejillaTrasMusico?.cejilla}`
+  )
+
+  const { data: cejillaAjeno } = await ajeno
+    .from('cantos')
+    .update({ cejilla: 3 })
+    .eq('id', idAjeno!)
+    .select('id')
+  const { data: cejillaTrasAjeno } = await director
+    .from('cantos')
+    .select('cejilla')
+    .eq('id', idAjeno!)
+    .single()
+  comprobar(
+    'ajeno@ no puede poner la cejilla de un canto de otro coro',
+    (cejillaAjeno?.length ?? 0) === 0 && cejillaTrasAjeno?.cejilla === 0,
+    `${cejillaAjeno?.length ?? 0} filas afectadas, sigue en ${cejillaTrasAjeno?.cejilla}`
+  )
+
+  const { data: cejillaDirector } = await director
+    .from('cantos')
+    .update({ cejilla: 2 })
+    .eq('id', idAjeno!)
+    .select('cejilla')
+  const { count: versionesTrasCejilla } = await director
+    .from('canto_version')
+    .select('id', { count: 'exact', head: true })
+    .eq('canto_id', idAjeno!)
+  comprobar(
+    'director@ sí puede poner la cejilla en un canto de su coro, sin crear una versión',
+    cejillaDirector?.[0]?.cejilla === 2 && versionesTrasCejilla === versionesAntesCejilla,
+    `${cejillaDirector?.length ?? 0} filas, cejilla ${cejillaDirector?.[0]?.cejilla}, versiones ${versionesAntesCejilla} → ${versionesTrasCejilla}`
+  )
+
+  const { error: errCejillaFuera } = await director
+    .from('cantos')
+    .update({ cejilla: 8 })
+    .eq('id', idAjeno!)
+  comprobar(
+    'ni el director puede poner la cejilla en el 8: el check lo rechaza',
+    !!errCejillaFuera,
+    errCejillaFuera ? 'la base rechazó 8' : 'SE ESCRIBIÓ: falta el check'
+  )
+
+  // Se deja como estaba.
+  await director.from('cantos').update({ cejilla: 0 }).eq('id', idAjeno!)
+
   // --- H11 · La preferencia de perfil es privada ------------------------------
   // Tabla nueva, política nueva: hay que comprobarla, no suponer que se hereda
   // de `preferencias_lectura` porque "se le parece".

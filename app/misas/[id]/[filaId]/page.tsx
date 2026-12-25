@@ -14,6 +14,7 @@ import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-es
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { basico } from '@/lib/motores/acorde-basico'
+import { semitonosQueSeTocan, textoCejilla, tonoQueSeToca } from '@/lib/motores/cejilla'
 import { buscarDigitaciones } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import Cabecera from '@/app/componentes/cabecera'
@@ -121,7 +122,12 @@ export default async function EjecucionPage({
 
   // Acordes básicos (2026-12-25): de la persona, no de la misa; valen aunque el
   // director haya fijado el tono. Siempre después de transponer.
-  const cifradoTranspuesto = transponer(canto.cifrado, transposicion)
+  // Cejilla (2026-12-25): los acordes como se TOCAN, `n − c`; el tono que suena
+  // sigue siendo el de la misa (o el personal).
+  const cifradoTranspuesto = transponer(
+    canto.cifrado,
+    semitonosQueSeTocan(transposicion, canto.cejilla)
+  )
   const cifradoEnPantalla = basicoActivo ? basico(cifradoTranspuesto) : cifradoTranspuesto
   const tonalidadActual = canto.tonalidadOriginal
     ? transponerAcorde(canto.tonalidadOriginal, transposicion)
@@ -143,7 +149,14 @@ export default async function EjecucionPage({
   const herramientasLectura = herramientasDeLectura(herramientas, 'alta')
   const nombrar = (acorde: string) =>
     herramientasLectura.latina ? americanaALatina(acorde) : acorde
-  const tonoParaDar = tonalidadActual ?? acordesDeCanto(cifradoEnPantalla)[0] ?? null
+  const primerAcorde = acordesDeCanto(cifradoEnPantalla)[0] ?? null
+  const tonoParaDar =
+    tonalidadActual ?? (primerAcorde ? tonoQueSeToca(primerAcorde, -canto.cejilla) : null)
+  const lineaCejilla = textoCejilla({
+    cejilla: canto.cejilla,
+    tocas: tonoParaDar ? nombrar(tonoQueSeToca(tonoParaDar, canto.cejilla)) : null,
+    suena: tonoParaDar ? nombrar(tonoParaDar) : null,
+  })
 
   // Fase 2 Escenario (2026-12-16): la línea de contexto «N de M · Momento ·
   // Tono E» y la fuente al pie, ambas fuera de cualquier plegado.
@@ -292,6 +305,7 @@ export default async function EjecucionPage({
             tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}
             tonalidadOriginal={canto.tonalidadOriginal ? nombrar(canto.tonalidadOriginal) : null}
             mostrarTono={mostrarAcordes && !facil}
+            cejilla={lineaCejilla}
             misa={{
               misaId: misa.id,
               filaId: fila.id,
