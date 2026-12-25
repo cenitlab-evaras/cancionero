@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { DIGITACIONES } from './digitaciones'
-import { buscarDigitacion } from './buscar-digitacion'
+import { DIGITACIONES, DIGITACIONES_PROPIAS } from './digitaciones'
+import { buscarDigitacion, buscarDigitaciones } from './buscar-digitacion'
+import { leerCuerdas } from './chords-db'
 import { acordesDeCanto } from './acordes-de-canto'
 import { transponer } from './transponer'
 import { CANTOS } from '../../supabase/seed/cantos.ts'
@@ -13,88 +14,125 @@ import { CANTOS } from '../../supabase/seed/cantos.ts'
  * cubre el repertorio REAL en TODAS las transposiciones, y que su forma es
  * consistente.
  *
- * El día que H8 permita escribir un `Dsus4`, el primer test se pone rojo solo.
- * Eso es exactamente lo que tiene que pasar.
+ * Desde chords-db (2026-12-25) el catálogo trae `Dsus4`, `D7M` y los bajos;
+ * el día que un canto pida algo que chords-db no tiene, el primer test se pone
+ * rojo solo y nombra el acorde. Eso es exactamente lo que tiene que pasar.
  */
 
 const RAICES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const SUFIJOS = ['', 'm', '7', 'm7']
 
-describe('cobertura del catálogo', () => {
-  test('ningún acorde del repertorio sembrado queda sin digitación, en ninguna tonalidad', () => {
-    const faltantes = new Set<string>()
+/**
+ * Lo que chords-db no trae y el repertorio sembrado usa. El nueve con bajo de
+ * *A9/C#* no existe en chords-db en ningún tono: por eso son las doce
+ * transposiciones juntas (la decisión del bajo: todo o nada, estable al
+ * transponer). Si esta lista crece, un canto nuevo pide un acorde que no hay.
+ */
+const SIN_DIGITACION_CONOCIDA = [
+  'A#9/D', 'A9/C#', 'B9/D#', 'C#9/F', 'C9/E', 'D#9/G', 'D9/F#', 'E9/G#', 'F#9/A#', 'F9/A',
+  'G#9/C', 'G9/B',
+]
 
+describe('cobertura del catálogo', () => {
+  test('todo acorde del repertorio sembrado tiene digitación en las 12 transposiciones, salvo los listados', () => {
+    const faltantes = new Set<string>()
     for (const canto of CANTOS) {
-      for (let semitonos = -11; semitonos <= 11; semitonos++) {
+      for (let semitonos = 0; semitonos < 12; semitonos++) {
         for (const acorde of acordesDeCanto(transponer(canto.cifrado, semitonos))) {
-          // Los acordes con bajo devuelven `null` por decisión declarada: no
-          // son un hueco del catálogo, son un pendiente escrito en el PRD.
-          if (acorde.includes('/')) continue
           if (buscarDigitacion(acorde, DIGITACIONES) === null) faltantes.add(acorde)
         }
       }
     }
-
-    expect([...faltantes].sort()).toEqual([])
+    expect([...faltantes].sort()).toEqual([...SIN_DIGITACION_CONOCIDA].sort())
   })
 
-  test('los acordes con bajo son los únicos sin digitación, y están acotados', () => {
-    const conBajo = new Set<string>()
-    for (const canto of CANTOS) {
-      for (const acorde of acordesDeCanto(canto.cifrado)) {
-        if (acorde.includes('/')) conBajo.add(acorde)
+  test('los acordes que el cancionero escribe y antes quedaban sin diagrama', () => {
+    for (const raiz of RAICES) {
+      for (const sufijo of ['7M', '4', 'sus4', '2', 'dim', '°7', 'm7b5', '+', 'add9', '9', '6', 'm6', 'm9', '7sus4']) {
+        expect(buscarDigitacion(raiz + sufijo, DIGITACIONES), raiz + sufijo).not.toBeNull()
+      }
+      // El mayor y el menor con cualquier bajo.
+      for (const bajo of RAICES.filter((b) => b !== raiz)) {
+        expect(buscarDigitacion(`${raiz}/${bajo}`, DIGITACIONES), `${raiz}/${bajo}`).not.toBeNull()
+        expect(buscarDigitacion(`${raiz}m/${bajo}`, DIGITACIONES), `${raiz}m/${bajo}`).not.toBeNull()
       }
     }
-    // Si este número crece, alguien agregó repertorio con bajos y conviene
-    // revisar la decisión antes de que sea la mitad del cancionero.
-    expect(conBajo.size).toBeLessThanOrEqual(7)
+  })
+
+  test('las 48 escritas a mano siguen siendo la primera posición de su acorde', () => {
+    for (const [nombre, d] of Object.entries(DIGITACIONES_PROPIAS)) {
+      expect(buscarDigitacion(nombre, DIGITACIONES)?.cuerdas, nombre).toBe(d.cuerdas)
+    }
   })
 })
 
 describe('forma del catálogo', () => {
-  test('están las 48 entradas esperadas: 12 raíces × 4 sufijos', () => {
+  const todas = Object.entries(DIGITACIONES).flatMap(([clave, sufijos]) =>
+    Object.entries(sufijos).flatMap(([sufijo, lista]) =>
+      lista.map((d, i) => ({ nombre: `${clave} ${sufijo} #${i + 1}`, d }))
+    )
+  )
+
+  test('están las 12 claves de chords-db, y las propias siguen siendo 48', () => {
+    expect(Object.keys(DIGITACIONES).sort()).toEqual(
+      ['A', 'Ab', 'B', 'Bb', 'C', 'C#', 'D', 'E', 'Eb', 'F', 'F#', 'G'].sort()
+    )
     const esperadas = RAICES.flatMap((r) => SUFIJOS.map((s) => r + s))
-    expect(Object.keys(DIGITACIONES).sort()).toEqual(esperadas.sort())
+    expect(Object.keys(DIGITACIONES_PROPIAS).sort()).toEqual(esperadas.sort())
   })
 
-  test('toda digitación tiene seis cuerdas, en trastes dibujables', () => {
-    for (const [nombre, d] of Object.entries(DIGITACIONES)) {
-      expect(d.cuerdas, nombre).toHaveLength(6)
-      expect(d.cuerdas, nombre).toMatch(/^[x0-9]{6}$/)
+  test('cada clave tiene los mismos sufijos: ningún acorde gana o pierde diagrama al transponer', () => {
+    const sufijosDeC = Object.keys(DIGITACIONES.C).sort()
+    for (const [clave, sufijos] of Object.entries(DIGITACIONES)) {
+      // Los bajos cambian de nombre con la clave; se comparan los que no llevan.
+      expect(
+        Object.keys(sufijos).filter((s) => !s.includes('/')).sort(),
+        clave
+      ).toEqual(sufijosDeC.filter((s) => !s.includes('/')))
+      expect(Object.keys(sufijos).filter((s) => s.includes('/')).length, clave).toBe(
+        sufijosDeC.filter((s) => s.includes('/')).length
+      )
     }
   })
 
-  test('ninguna clave lleva bemol ni bajo: el motor normaliza antes de buscar', () => {
-    for (const nombre of Object.keys(DIGITACIONES)) {
-      expect(nombre, nombre).not.toContain('b')
-      expect(nombre, nombre).not.toContain('/')
+  test('toda digitación tiene seis cuerdas, en trastes dibujables', () => {
+    for (const { nombre, d } of todas) {
+      expect(d.cuerdas, nombre).toMatch(/^[x0-9]{6}$|^[x0-9]{1,2}(-[x0-9]{1,2}){5}$/)
+      const trastes = leerCuerdas(d.cuerdas)
+      expect(trastes, nombre).toHaveLength(6)
+      for (const t of trastes) if (t !== null) expect(t, nombre).toBeLessThanOrEqual(15)
+      // Lo pisado cabe en la ventana de cinco trastes que dibuja el diagrama.
+      const [r] = buscarDigitaciones('C', { C: { major: [d] } })
+      for (const t of r.trastes) {
+        if (t !== null && t > 0) {
+          expect(t - r.trasteInicial, nombre).toBeGreaterThanOrEqual(0)
+          expect(t - r.trasteInicial, nombre).toBeLessThan(5)
+        }
+      }
     }
   })
 
   test('la cejilla es coherente con las cuerdas que declara', () => {
-    for (const [nombre, d] of Object.entries(DIGITACIONES)) {
+    for (const { nombre, d } of todas) {
       if (!d.cejilla) continue
       const { traste, desde, hasta } = d.cejilla
-
+      const t = leerCuerdas(d.cuerdas)
+      expect(desde, nombre).toBeLessThan(hasta)
+      // Las puntas pisan el traste de la cejilla, y ninguna cuerda bajo ella
+      // está muda, al aire o más grave que el dedo.
+      expect(t[desde], nombre).toBe(traste)
+      expect(t[hasta], nombre).toBe(traste)
       for (let i = desde; i <= hasta; i++) {
-        const c = d.cuerdas[i]
-        // Una cuerda bajo la cejilla no puede estar muda ni sonar más grave
-        // que el traste que el dedo está pisando.
-        expect(c, `${nombre} · cuerda ${i}`).not.toBe('x')
-        expect(Number(c), `${nombre} · cuerda ${i}`).toBeGreaterThanOrEqual(traste)
+        expect(t[i], `${nombre} · cuerda ${i}`).not.toBeNull()
+        expect(t[i]!, `${nombre} · cuerda ${i}`).toBeGreaterThanOrEqual(traste)
       }
-
-      // Y el traste de la cejilla es el más grave de todo el acorde.
-      const pisados = [...d.cuerdas].filter((c) => c !== 'x' && c !== '0').map(Number)
-      expect(Math.min(...pisados), nombre).toBe(traste)
     }
   })
 
-  test('las cuerdas mudas de una forma de la son solo la sexta', () => {
-    for (const [nombre, d] of Object.entries(DIGITACIONES)) {
+  test('las 48 propias: las mudas van desde la 6ª, nunca en el medio', () => {
+    for (const [nombre, d] of Object.entries(DIGITACIONES_PROPIAS)) {
       const mudas = [...d.cuerdas].map((c, i) => (c === 'x' ? i : -1)).filter((i) => i >= 0)
-      // Las mudas van siempre desde la 6ª hacia abajo, nunca en el medio:
-      // una muda intercalada no se puede tocar sin apagarla con la mano.
+      // Una muda intercalada no se puede tocar sin apagarla con la mano.
       expect(mudas, nombre).toEqual(mudas.map((_, i) => i))
     }
   })

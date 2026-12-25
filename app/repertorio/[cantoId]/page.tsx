@@ -20,7 +20,7 @@ import { renderizarCifrado } from '@/lib/motores/renderizar-cifrado'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { basico } from '@/lib/motores/acorde-basico'
-import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
+import { buscarDigitaciones } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
@@ -195,7 +195,7 @@ export default async function CantoPage({
   const acordes = mostrarAcordes ? acordesDeCanto(cifradoEnPantalla) : []
   const diagramas = acordes.map((nombre) => ({
     nombre,
-    digitacion: buscarDigitacion(nombre, DIGITACIONES),
+    digitaciones: buscarDigitaciones(nombre, DIGITACIONES),
   }))
 
   // Las «Herramientas» que prendió esta persona (2026-10-17). En Do-Re-Mi solo
@@ -456,7 +456,11 @@ export default async function CantoPage({
             {diagramas.map((d, i) => (
               <CascaronCarta key={i} indice={i}>
                 {/* El SVG se dibuja en el SERVIDOR y baja pintado. */}
-                <CartaAcorde nombre={nombrar(d.nombre)} digitacion={d.digitacion} />
+                <CartaAcorde
+                  key={d.nombre}
+                  nombre={nombrar(d.nombre)}
+                  digitaciones={d.digitaciones}
+                />
               </CascaronCarta>
             ))}
           </HojaDiagramas>

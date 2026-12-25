@@ -14,7 +14,7 @@ import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-es
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
 import { basico } from '@/lib/motores/acorde-basico'
-import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
+import { buscarDigitaciones } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import Cabecera from '@/app/componentes/cabecera'
 import Cifrado from '@/app/componentes/cifrado'
@@ -132,7 +132,7 @@ export default async function EjecucionPage({
   const acordes = mostrarAcordes ? acordesDeCanto(cifradoEnPantalla) : []
   const diagramas = acordes.map((nombre) => ({
     nombre,
-    digitacion: buscarDigitacion(nombre, DIGITACIONES),
+    digitaciones: buscarDigitaciones(nombre, DIGITACIONES),
   }))
 
   // Las «Herramientas», igual que en la ficha del canto (2026-10-17). El tono
@@ -272,7 +272,11 @@ export default async function EjecucionPage({
             <HojaDiagramas>
               {diagramas.map((d, i) => (
                 <CascaronCarta key={i} indice={i}>
-                  <CartaAcorde nombre={nombrar(d.nombre)} digitacion={d.digitacion} />
+                  <CartaAcorde
+                    key={d.nombre}
+                    nombre={nombrar(d.nombre)}
+                    digitaciones={d.digitaciones}
+                  />
                 </CascaronCarta>
               ))}
             </HojaDiagramas>

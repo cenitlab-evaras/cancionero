@@ -1,32 +1,43 @@
+import { combinarCatalogos } from './buscar-digitacion'
+import chordsDb from './digitaciones-chords-db.json'
+
 /**
- * Catálogo de digitaciones de guitarra en afinación estándar (H5 · PRD §3.2).
+ * Catálogo de digitaciones de guitarra en afinación estándar (H5 · PRD §3.2;
+ * ampliado con chords-db el 2026-12-25).
  *
  * Es un DATO, no una dependencia de render ni una tabla: `C` se toca `x32010`
  * para todos los coros, hoy y siempre. No cuelga de ningún `coro_id`, así que
  * no hay nada que una política de RLS pudiera decidir. Vive versionado en
  * código, donde se revisa en el diff.
  *
- * **Notación.** Seis caracteres, de la 6ª cuerda (mi grave) a la 1ª (mi aguda):
- * `x` cuerda muda · `0` al aire · `1`–`9` traste ABSOLUTO. Es la notación que un
- * guitarrista lee y corrige de un vistazo —`x32010` se revisa, `[null,3,2,0,1,0]`
- * se audita— y hace que el invariante del PRD §9 sea literal en el test.
+ * **Notación.** De la 6ª cuerda (mi grave) a la 1ª (mi aguda): `x` cuerda muda ·
+ * `0` al aire · `n` traste ABSOLUTO. Un carácter por cuerda (`x32010`) mientras
+ * todo quepa en un dígito; si alguna cuerda va en el traste 10 o más, separadas
+ * por guiones (`8-10-10-9-8-8`). Es la notación que un guitarrista lee y corrige
+ * de un vistazo, y la ventana que dibuja el diagrama se DERIVA en
+ * `buscar-digitacion.ts`. Se conservó en vez de adoptar el formato de chords-db
+ * (trastes relativos a `baseFret`) porque relativo es una fábrica de errores de
+ * aritmética al revisar, y porque así las 48 de abajo y las de chords-db son la
+ * misma cosa.
  *
- * Los trastes son absolutos a propósito: autorar relativo a una posición es una
- * fábrica de errores de aritmética a mano. La ventana que dibuja el diagrama se
- * DERIVA en `buscar-digitacion.ts` y está probada.
+ * **Dos fuentes, un catálogo.**
+ * 1. `DIGITACIONES_PROPIAS`: las 48 de siempre (12 raíces × `""`, `m`, `7`,
+ *    `m7`), escritas a mano. Van PRIMERO en su acorde: son las formas que
+ *    imprime cualquier cancionero de parroquia, y la primera posición de
+ *    chords-db a veces no lo es (su `Cm7` es `8x888x`; el nuestro, `x35343`).
+ * 2. `digitaciones-chords-db.json`: chords-db de tombatossals, MIT, © 2016
+ *    David Rubert (aviso en `digitaciones-chords-db.LICENSE`), convertido por
+ *    `scripts/generar-digitaciones-chords-db.ts`. 12 claves × 84 sufijos —
+ *    `maj7`, `sus4`, `dim`, `add9`, `9`, acordes con bajo `/F#`, `m/G`… — con
+ *    varias posiciones cada uno.
  *
- * **Cobertura: 12 raíces × 4 sufijos = 48.** Las raíces van en sostenidos
- * porque `transponer` siempre emite sostenidos. Los sufijos son exactamente los
- * que el repertorio usa sin bajo (`""`, `m`, `7`, `m7`), y eso basta para
- * cubrirlo entero en las 23 transposiciones: `transponerAcorde` preserva el
- * sufijo y solo rota la raíz. El test de cobertura lo comprueba a mano armada.
+ * El catálogo va por la clave y el sufijo de chords-db (`Eb` / `maj7`): el
+ * nombre del coro (`D#7M`) lo traduce `lib/motores/chords-db.ts`.
  *
- * **Qué NO está, con su razón:**
- * - `sus4`, `maj7`, `dim`, `aug`: ningún cifrado sembrado los usa. El día que
- *   H8 permita escribirlos, el test de cobertura se pone rojo solo y avisa.
- * - El sufijo `9`: en la semilla aparece únicamente dentro de `A9/C#`, y los
- *   acordes con bajo devuelven `null` por decisión (ver `buscar-digitacion.ts`).
- * - Digitaciones alternativas y otras afinaciones: PRD §16, explícito.
+ * **Qué NO está:** otras afinaciones (PRD §16), los sufijos que chords-db no
+ * trae (`m4`, el `9` con bajo `A9/C#`) y las familias que chords-db no tiene en
+ * las doce claves (`7/G`, `sus2sus4`): descartadas por el generador para que un
+ * acorde no gane ni pierda su diagrama al transponer.
  */
 
 export type Digitacion = {
@@ -36,14 +47,15 @@ export type Digitacion = {
   cejilla?: { traste: number; desde: number; hasta: number }
 }
 
-export type Catalogo = Record<string, Digitacion>
+/** Por clave y sufijo de chords-db: `CATALOGO.Eb.maj7` es la lista de posiciones de `D#7M`. */
+export type Catalogo = Record<string, Record<string, Digitacion[]>>
 
 /** Cejilla que cruza las seis cuerdas (formas de mi). */
 const seis = (traste: number) => ({ traste, desde: 0, hasta: 5 })
 /** Cejilla desde la 5ª cuerda (formas de la); la 6ª va muda. */
 const cinco = (traste: number) => ({ traste, desde: 1, hasta: 5 })
 
-export const DIGITACIONES: Catalogo = {
+export const DIGITACIONES_PROPIAS: Record<string, Digitacion> = {
   // ── Mayores ────────────────────────────────────────────────────────────────
   C: { cuerdas: 'x32010' },
   'C#': { cuerdas: 'x46664', cejilla: cinco(4) },
@@ -100,3 +112,9 @@ export const DIGITACIONES: Catalogo = {
   'A#m7': { cuerdas: 'x13121', cejilla: cinco(1) },
   Bm7: { cuerdas: 'x20202' },
 }
+
+/** El catálogo que usa la app: las propias primero, después chords-db. */
+export const DIGITACIONES: Catalogo = combinarCatalogos(
+  DIGITACIONES_PROPIAS,
+  chordsDb.acordes as Catalogo
+)

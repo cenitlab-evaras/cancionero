@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { buscarDigitacion } from './buscar-digitacion'
+import { buscarDigitacion, buscarDigitaciones, combinarCatalogos } from './buscar-digitacion'
 import { DIGITACIONES, type Catalogo } from './digitaciones'
 
 /**
@@ -45,13 +45,34 @@ describe('buscarDigitacion', () => {
     )
   })
 
-  test('los acordes con bajo devuelven null (decisión declarada)', () => {
-    // No caen al acorde base a propósito: `G/B` funcionaría en 0 y `A/C#`
-    // fallaría en +2, o sea que el comportamiento cambiaría al transponer.
-    // `null` es estable, y §14 ya tiene su mensaje escrito.
-    for (const conBajo of ['G/B', 'A9/C#', 'Bm/A', 'D/F#']) {
-      expect(buscarDigitacion(conBajo, DIGITACIONES)).toBeNull()
-    }
+  test('los casos del cancionero que antes salían «Sin diagrama»', () => {
+    expect(buscarDigitacion('D7M', DIGITACIONES)?.cuerdas).toBe('xx0222')
+    expect(buscarDigitacion('E4', DIGITACIONES)?.cuerdas).toBe('022200')
+    // G/B: el bajo si va en la 5ª cuerda, traste 2.
+    expect(buscarDigitacion('G/B', DIGITACIONES)?.trastes[1]).toBe(2)
+    expect(buscarDigitacion('Bb', DIGITACIONES)).toEqual(buscarDigitacion('A#', DIGITACIONES))
+  })
+
+  test('un acorde con bajo se busca con su bajo, y si chords-db no lo trae, null (decisión 2026-12-25)', () => {
+    // D/F#: el F# va en la 6ª cuerda, traste 2.
+    expect(buscarDigitacion('D/F#', DIGITACIONES)?.trastes[0]).toBe(2)
+    expect(buscarDigitacion('Am/G', DIGITACIONES)?.trastes[0]).toBe(3)
+    // No cae al acorde base: el diagrama de A9 no dice dónde va el C#.
+    expect(buscarDigitacion('A9/C#', DIGITACIONES)).toBeNull()
+    expect(buscarDigitaciones('A9/C#', DIGITACIONES)).toEqual([])
+  })
+
+  test('un bajo en bemol resuelve igual que en sostenido', () => {
+    // chords-db escribe `/Eb` en C pero el cifrado transpuesto dice `C/D#`.
+    expect(buscarDigitacion('C/D#', DIGITACIONES)).not.toBeNull()
+    expect(buscarDigitacion('C/D#', DIGITACIONES)).toEqual(buscarDigitacion('C/Eb', DIGITACIONES))
+  })
+
+  test('varias posiciones: la primera es la recomendada y no se repiten', () => {
+    const g = buscarDigitaciones('G', DIGITACIONES)
+    expect(g.length).toBeGreaterThan(1)
+    expect(g[0].cuerdas).toBe('320003')
+    expect(new Set(g.map((d) => d.cuerdas)).size).toBe(g.length)
   })
 
   test('un acorde con cejilla la declara, con su traste y sus cuerdas', () => {
@@ -81,31 +102,59 @@ describe('buscarDigitacion', () => {
   })
 
   test('el catálogo es del llamador: el motor no trae el dato adentro', () => {
-    const falso: Catalogo = { Zz: { cuerdas: '000000' } }
-    expect(buscarDigitacion('Zz', falso)?.cuerdas).toBe('000000')
+    const falso: Catalogo = { D: { major: [{ cuerdas: '000000' }] } }
+    expect(buscarDigitacion('D', falso)?.cuerdas).toBe('000000')
     expect(buscarDigitacion('C', falso)).toBeNull()
   })
 
   describe('trasteInicial · la ventana que dibuja el diagrama', () => {
     const catalogo: Catalogo = {
-      Alto: { cuerdas: '688886' },
-      Medio: { cuerdas: 'x35553' },
-      Abierto: { cuerdas: '022100' },
-      Bajo: { cuerdas: 'x24442' },
+      C: {
+        major: [{ cuerdas: '688886' }],
+        minor: [{ cuerdas: 'x35553' }],
+        '7': [{ cuerdas: '022100' }],
+        maj7: [{ cuerdas: 'x24442' }],
+        sus4: [{ cuerdas: 'x-0-7-7-10-9' }],
+      },
     }
+    const Alto = 'C'
+    const Medio = 'Cm'
+    const Abierto = 'C7'
+    const Bajo = 'C7M'
 
     test('arranca en 1 cuando hay cuerdas al aire', () => {
-      expect(buscarDigitacion('Abierto', catalogo)!.trasteInicial).toBe(1)
+      expect(buscarDigitacion(Abierto, catalogo)!.trasteInicial).toBe(1)
     })
 
     test('arranca en 1 si todo cabe en los cinco primeros trastes', () => {
       // Sin cuerdas al aire, pero la cejuela sigue siendo la referencia útil.
-      expect(buscarDigitacion('Bajo', catalogo)!.trasteInicial).toBe(1)
+      expect(buscarDigitacion(Bajo, catalogo)!.trasteInicial).toBe(1)
     })
 
     test('se desplaza al traste más grave pisado cuando el acorde es alto', () => {
-      expect(buscarDigitacion('Alto', catalogo)!.trasteInicial).toBe(6)
-      expect(buscarDigitacion('Medio', catalogo)!.trasteInicial).toBe(1)
+      expect(buscarDigitacion(Alto, catalogo)!.trasteInicial).toBe(6)
+      expect(buscarDigitacion(Medio, catalogo)!.trasteInicial).toBe(1)
     })
+
+    test('con cuerdas al aire, si lo pisado no cabe desde la cejuela, la ventana sube igual', () => {
+      const d = buscarDigitacion('Csus4', catalogo)!
+      expect(d.trastes).toEqual([null, 0, 7, 7, 10, 9])
+      expect(d.trasteInicial).toBe(7)
+    })
+  })
+})
+
+describe('combinarCatalogos', () => {
+  test('las propias van primero en su acorde y no se duplican', () => {
+    const chordsDb: Catalogo = { Eb: { minor: [{ cuerdas: 'x-x-13-11-11-11' }, { cuerdas: 'xx1342' }] } }
+    const c = combinarCatalogos({ 'D#m': { cuerdas: 'xx1342' } }, chordsDb)
+    expect(c.Eb.minor.map((d) => d.cuerdas)).toEqual(['xx1342', 'x-x-13-11-11-11'])
+    // No toca el catálogo que recibió.
+    expect(chordsDb.Eb.minor).toHaveLength(2)
+  })
+
+  test('una propia sin entrada en chords-db crea la suya', () => {
+    const c = combinarCatalogos({ C: { cuerdas: 'x32010' } }, {})
+    expect(c.C.major).toEqual([{ cuerdas: 'x32010' }])
   })
 })

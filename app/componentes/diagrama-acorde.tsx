@@ -110,7 +110,9 @@ export default function DiagramaAcorde({ digitacion }: { digitacion: DigitacionR
       {cejilla && (
         <rect
           x={x(cejilla.desde) - 4}
-          y={yTraste(cejilla.traste - trasteInicial) - 4}
+          // Centrada en el traste, a la altura de los puntos: antes iba sobre
+          // la línea de arriba y quedaba medio traste por encima de ellos.
+          y={yTraste(cejilla.traste - trasteInicial) + PASO_TRASTE / 2 - 4}
           width={x(cejilla.hasta) - x(cejilla.desde) + 8}
           height={8}
           rx={4}
