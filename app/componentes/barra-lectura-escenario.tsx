@@ -36,6 +36,7 @@ import { cambiarTema, IconoTemaActual } from './conmutador-tema'
 import {
   IconoAcordes,
   IconoAgregar,
+  IconoCambiar,
   IconoComentario,
   IconoDesplegar,
   IconoDiagrama,
@@ -64,7 +65,8 @@ type Desplegable = 'tono' | 'letra' | 'avance' | 'mas'
  *   · el diagrama — abre la hoja de diagramas de H5 desde el primer acorde.
  *   · `Aa`  — −A/+A, tamaño (los tres presets) y notación C D E / Do Re Mi.
  *   · `▶ 6` — desplazar solo y su velocidad (6 = medio).
- *   · `⋯`   — sirve para, editar el canto, enviar comentario y cambiar el tema.
+ *   · `⋯`   — sirve para, editar el canto, comparar con otra versión (solo el
+ *     admin), enviar comentario y cambiar el tema.
  *
  * La opción elegida de un grupo va en MARFIL (fondo texto, letra fondo); el
  * ámbar queda para el tono, los acordes y la acción principal (el avance).
@@ -93,6 +95,7 @@ export default function BarraLecturaEscenario({
   siguiente,
   sirvePara,
   editarHref,
+  compararHref,
 }: {
   cantoId: string
   coroId: string
@@ -127,6 +130,8 @@ export default function BarraLecturaEscenario({
   sirvePara?: ReactNode
   /** «Editar el canto», solo para quien hoy puede editarlo. */
   editarHref?: string
+  /** «Comparar con otra versión» (2026-12-25), solo para el admin (`comparar_version`). */
+  compararHref?: string
 }) {
   const router = useRouter()
   const [, iniciarTransicion] = useTransition()
@@ -520,6 +525,12 @@ export default function BarraLecturaEscenario({
                 <Link href={editarHref} className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'justify-start' })}>
                   <IconoEditar tamano={18} data-icon="inline-start" className="text-texto-tenue" />
                   Editar el canto
+                </Link>
+              )}
+              {compararHref && (
+                <Link href={compararHref} className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'justify-start' })}>
+                  <IconoCambiar tamano={18} data-icon="inline-start" className="text-texto-tenue" />
+                  Comparar con otra versión
                 </Link>
               )}
               <Button variant="ghost" size="lg" className="justify-start" {...comentario}>

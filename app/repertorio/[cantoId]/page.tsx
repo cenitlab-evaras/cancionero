@@ -501,6 +501,7 @@ export default async function CantoPage({
           latina={herramientas.latina}
           verNotacion={!facil}
           editarHref={puede(sesion.sujeto, 'editar_canto') ? `/repertorio/${canto.id}/editar` : undefined}
+          compararHref={puede(sesion.sujeto, 'comparar_version') ? `/repertorio/${canto.id}/comparar` : undefined}
           sirvePara={
             celebraciones ? (
               <ChipsCelebracion
