@@ -3135,6 +3135,170 @@ async function main() {
     comprobar('director@ quita la marca', (quitada?.length ?? 0) === 1, `${quitada?.length ?? 0} filas`)
   }
 
+  // --- Acto: cancioneros personales (2026-12-25) ---------------------------------
+  // Cada uno arma los suyos; se comparten con el coro, con personas puntuales o
+  // por enlace (programa + letras marcadas «letra pública»). Toda lectura exige
+  // además que quien lee siga en el coro.
+  {
+    const TITULO = 'rls-prueba Misa de mi abuelita'
+    const idMusicoK = (await musico.auth.getUser()).data.user!.id
+    const idDirectorK = (await director.auth.getUser()).data.user!.id
+    const idAjenoK = (await ajeno.auth.getUser()).data.user!.id
+    const anonK = createClient(URL, PUBLISHABLE, { auth: { autoRefreshToken: false, persistSession: false } })
+
+    const { data: cantosK } = await musico
+      .from('cantos').select('id, coro_id').neq('estado', 'archivado').order('titulo').limit(2)
+    const cantoPublico = cantosK?.[0]?.id ?? ''
+    const cantoPrivado = cantosK?.[1]?.id ?? ''
+    const coroK = (cantosK?.[0]?.coro_id as string | undefined) ?? ''
+    const { data: cantoOtroCoro } = await ajeno.from('cantos').select('id, coro_id').limit(1).single()
+
+    // Restos de una corrida que se cortó a la mitad.
+    await musico.from('cancioneros').delete().eq('titulo', TITULO)
+
+    const { data: cancionero, error: errCrear } = await musico
+      .from('cancioneros').insert({ coro_id: coroK, titulo: TITULO }).select('id').single()
+    const idK = (cancionero?.id as string | undefined) ?? ''
+    comprobar('musico@ crea un cancionero en su coro', !errCrear && !!idK, errCrear?.message ?? 'creado')
+
+    try {
+      const { error: errCoroAjeno } = await musico
+        .from('cancioneros').insert({ coro_id: cantoOtroCoro?.coro_id ?? '', titulo: TITULO })
+      comprobar('musico@ no crea un cancionero en un coro ajeno', !!errCoroAjeno, errCoroAjeno ? 'rechazado' : 'SE ESCRIBIÓ')
+
+      const { error: errCanto } = await musico
+        .from('cancionero_cantos').insert({ cancionero_id: idK, coro_id: coroK, canto_id: cantoPublico, orden: 1 })
+      comprobar('musico@ agrega un canto de su coro a su cancionero', !errCanto, errCanto?.message ?? 'agregado')
+
+      const { error: errOtroA } = await musico
+        .from('cancionero_cantos').insert({ cancionero_id: idK, coro_id: coroK, canto_id: cantoOtroCoro?.id ?? '', orden: 9 })
+      const { error: errOtroB } = await musico
+        .from('cancionero_cantos').insert({ cancionero_id: idK, coro_id: cantoOtroCoro?.coro_id ?? '', canto_id: cantoOtroCoro?.id ?? '', orden: 9 })
+      comprobar(
+        'musico@ no agrega un canto de otro coro (con ninguno de los dos coro_id)',
+        !!errOtroA && !!errOtroB,
+        `${errOtroA ? 'rechazado' : 'SE ESCRIBIÓ'} / ${errOtroB ? 'rechazado' : 'SE ESCRIBIÓ'}`
+      )
+
+      const { data: verAjeno } = await ajeno.from('cancioneros').select('id').eq('id', idK)
+      const { data: verAjenoCantos } = await ajeno.from('cancionero_cantos').select('id').eq('cancionero_id', idK)
+      comprobar(
+        'ajeno@ no ve el cancionero ni sus cantos',
+        (verAjeno?.length ?? 0) === 0 && (verAjenoCantos?.length ?? 0) === 0,
+        `${verAjeno?.length ?? 0} / ${verAjenoCantos?.length ?? 0} filas`
+      )
+
+      const { data: verDirPrivado } = await director.from('cancioneros').select('id').eq('id', idK)
+      comprobar('director@ no ve el cancionero privado de musico@', (verDirPrivado?.length ?? 0) === 0, `${verDirPrivado?.length ?? 0} filas`)
+
+      await musico.from('cancioneros').update({ compartido_coro: true }).eq('id', idK)
+      const { data: verDirCoro } = await director.from('cancioneros').select('id').eq('id', idK)
+      const { data: verDirCantos } = await director.from('cancionero_cantos').select('id').eq('cancionero_id', idK)
+      comprobar(
+        'director@ lo ve (y sus cantos) cuando musico@ lo comparte con el coro',
+        (verDirCoro?.length ?? 0) === 1 && (verDirCantos?.length ?? 0) === 1,
+        `${verDirCoro?.length ?? 0} / ${verDirCantos?.length ?? 0} filas`
+      )
+
+      const { data: tituloDir } = await director.from('cancioneros').update({ titulo: 'del director' }).eq('id', idK).select('id')
+      comprobar('director@ no edita el título de un cancionero ajeno', (tituloDir?.length ?? 0) === 0, `${tituloDir?.length ?? 0} filas`)
+
+      const { error: errModMus } = await musico.rpc('dejar_de_compartir_cancionero', { p: idK })
+      comprobar('musico@ no usa la moderación del director', !!errModMus, errModMus ? 'rechazado' : 'SE EJECUTÓ')
+
+      const { error: errMod } = await director.rpc('dejar_de_compartir_cancionero', { p: idK })
+      const { data: trasMod } = await musico.from('cancioneros').select('compartido_coro, titulo').eq('id', idK).single()
+      comprobar(
+        'director@ deja de compartir con el coro (sin tocar el título)',
+        !errMod && trasMod?.compartido_coro === false && trasMod?.titulo === TITULO,
+        errMod?.message ?? `compartido_coro ${trasMod?.compartido_coro}, título «${trasMod?.titulo}»`
+      )
+
+      const { error: errCompDir } = await musico.from('cancionero_compartido').insert({ cancionero_id: idK, perfil_id: idDirectorK })
+      const { data: verDirNombre } = await director.from('cancioneros').select('id').eq('id', idK)
+      comprobar(
+        'musico@ lo comparte por nombre con director@ y este lo ve',
+        !errCompDir && (verDirNombre?.length ?? 0) === 1,
+        errCompDir?.message ?? `${verDirNombre?.length ?? 0} filas`
+      )
+
+      const { error: errCompAjeno } = await musico.from('cancionero_compartido').insert({ cancionero_id: idK, perfil_id: idAjenoK })
+      comprobar('musico@ no lo comparte con alguien de otro coro', !!errCompAjeno, errCompAjeno ? 'rechazado' : 'SE ESCRIBIÓ')
+
+      const { data: compDir } = await director.from('cancionero_compartido').insert({ cancionero_id: idK, perfil_id: idDirectorK }).select('perfil_id')
+      const { data: borraCompDir } = await director.from('cancionero_compartido').delete().eq('cancionero_id', idK).select('perfil_id')
+      comprobar(
+        'director@ (destinatario) no escribe ni borra los compartidos',
+        (compDir?.length ?? 0) === 0 && (borraCompDir?.length ?? 0) === 0,
+        `${compDir?.length ?? 0} / ${borraCompDir?.length ?? 0} filas`
+      )
+
+      // La marca «letra pública» es del director.
+      const { data: marcaMus } = await musico.from('cantos').update({ letra_publica: true }).eq('id', cantoPrivado).select('id')
+      comprobar('musico@ no marca «letra pública» en un canto', (marcaMus?.length ?? 0) === 0, `${marcaMus?.length ?? 0} filas`)
+      const { data: marcaDir } = await director.from('cantos').update({ letra_publica: true }).eq('id', cantoPublico).select('id')
+      comprobar('director@ marca «letra pública» en un canto', (marcaDir?.length ?? 0) === 1, `${marcaDir?.length ?? 0} filas`)
+
+      // Enlace público.
+      await musico.from('cancionero_cantos').insert({ cancionero_id: idK, coro_id: coroK, canto_id: cantoPrivado, orden: 2, rotulo: 'Despedida' })
+      const token = randomBytes(16).toString('base64url')
+      const { error: errToken } = await musico.from('cancioneros').update({ token_publico: token }).eq('id', idK)
+      type Publico = { titulo: string; cantos: { titulo: string; rotulo: string | null; letra_publica: boolean; archivado: boolean; cifrado: string | null }[] } | null
+      const { data: pub, error: errPub } = await anonK.rpc('cancionero_publico', { p_token: token })
+      const programa = pub as Publico
+      const textoPub = JSON.stringify(pub)
+      comprobar(
+        'sin sesión, el enlace muestra título y cantos; letra solo la marcada pública',
+        !errToken && !errPub &&
+          programa?.titulo === TITULO &&
+          programa.cantos.length === 2 &&
+          typeof programa.cantos[0].cifrado === 'string' &&
+          programa.cantos[1].cifrado === null &&
+          programa.cantos[1].rotulo === 'Despedida',
+        errToken?.message ?? errPub?.message ?? textoPub?.slice(0, 160) ?? 'null'
+      )
+      comprobar(
+        'el enlace no trae ids de nada',
+        !!pub && ![idK, idMusicoK, coroK, cantoPublico, cantoPrivado].some((id) => textoPub.includes(id)) && !/"id"/.test(textoPub),
+        pub ? 'sin ids' : 'sin respuesta'
+      )
+
+      const { data: pubMal } = await anonK.rpc('cancionero_publico', { p_token: randomBytes(16).toString('base64url') })
+      comprobar('un token inventado devuelve null', pubMal === null, JSON.stringify(pubMal))
+
+      const { data: anonDirecto } = await anonK.from('cancioneros').select('id')
+      comprobar('sin sesión, leer la tabla cancioneros da 0 filas', (anonDirecto?.length ?? 0) === 0, `${anonDirecto?.length ?? 0} filas`)
+
+      // musico@ deja el coro: no ve ni lo suyo, y su enlace se apaga. Nada se borra.
+      // El vínculo se quita y se devuelve con la clave de servicio (el director
+      // puede quitar pero no dar de alta: eso va por invitación).
+      const secretaK = process.env.SUPABASE_SECRET_KEY
+      if (!secretaK) {
+        console.log('  ! sin SUPABASE_SECRET_KEY: se omite el caso «musico@ deja el coro»')
+      } else {
+        const servicioK = createClient(URL, secretaK, { auth: { autoRefreshToken: false, persistSession: false } })
+        const { data: accesoMus } = await servicioK
+          .from('coro_acceso').select('id, perfil_id, coro_id, rol_local, created_at')
+          .eq('perfil_id', idMusicoK).eq('coro_id', coroK).single()
+        await servicioK.from('coro_acceso').delete().eq('id', accesoMus?.id ?? '')
+        try {
+          const { data: verPropio } = await musico.from('cancioneros').select('id').eq('id', idK)
+          comprobar('musico@ fuera del coro no ve su propio cancionero', (verPropio?.length ?? 0) === 0, `${verPropio?.length ?? 0} filas`)
+          const { data: pubFuera } = await anonK.rpc('cancionero_publico', { p_token: token })
+          comprobar('el enlace de quien dejó el coro devuelve null', pubFuera === null, JSON.stringify(pubFuera)?.slice(0, 80) ?? 'null')
+        } finally {
+          if (accesoMus) {
+            const { error: errRestaurar } = await servicioK.from('coro_acceso').insert(accesoMus)
+            if (errRestaurar) console.log(`  ! NO SE PUDO DEVOLVER el acceso de musico@: ${errRestaurar.message}`)
+          }
+        }
+      }
+    } finally {
+      await director.from('cantos').update({ letra_publica: false }).eq('id', cantoPublico)
+      await musico.from('cancioneros').delete().eq('id', idK)
+    }
+  }
+
   const fallidos = resultados.filter((r) => !r.ok)
   console.log(`\n${resultados.length - fallidos.length}/${resultados.length} comprobaciones en verde`)
   if (fallidos.length > 0) process.exit(1)

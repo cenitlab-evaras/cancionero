@@ -361,3 +361,30 @@ describe('nombreDelRol — lo que dice la cabecera (2026-10-17)', () => {
     expect(nombreDelRol(pendiente)).toBe('Sin aprobar')
   })
 })
+
+describe('cancioneros personales (2026-12-25)', () => {
+  const externo: Sujeto = { rol: 'externo', aprobado: true, rolLocal: null }
+
+  test('armar un cancionero es de cualquiera vinculado al coro; un externo no', () => {
+    expect(puede(miembro, 'armar_cancionero')).toBe(true)
+    expect(puede(director, 'armar_cancionero')).toBe(true)
+    expect(puede(sinVinculo, 'armar_cancionero')).toBe(false)
+    expect(puede(externo, 'armar_cancionero')).toBe(false)
+  })
+
+  test('dejar de compartir con el coro y marcar «letra pública» son del director', () => {
+    for (const capacidad of ['moderar_cancionero', 'marcar_letra_publica'] as const) {
+      expect(puede(miembro, capacidad)).toBe(false)
+      expect(puede(director, capacidad)).toBe(true)
+      expect(puede(externo, capacidad)).toBe(false)
+    }
+  })
+
+  test('el admin las tiene solo si dirige el coro activo: manda el vínculo', () => {
+    const adminDirector: Sujeto = { rol: 'admin', aprobado: true, rolLocal: 'director' }
+    expect(puede(admin, 'armar_cancionero')).toBe(false)
+    expect(puede(admin, 'moderar_cancionero')).toBe(false)
+    expect(puede(adminDirector, 'moderar_cancionero')).toBe(true)
+    expect(puede(adminDirector, 'marcar_letra_publica')).toBe(true)
+  })
+})

@@ -100,6 +100,12 @@ export const CAPACIDADES = [
   // 2026-12-25 · el gasto de IA: ver el panel y cambiar los topes. Solo el admin,
   // por el rol global (la RLS de `ia_ajustes` e `ia_consumo` exige `es_admin()`).
   'administrar_ia',
+  // 2026-12-25 · cancioneros personales: cada vinculado arma los suyos; el
+  // director los saca del coro si son indebidos y marca qué letras salen por
+  // el enlace público.
+  'armar_cancionero',
+  'moderar_cancionero',
+  'marcar_letra_publica',
 ] as const
 export type Capacidad = (typeof CAPACIDADES)[number]
 
@@ -179,6 +185,9 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     // Por el rol global, no por el vínculo: el admin lo ve en cualquier coro.
     comparar_version: true,
     administrar_ia: true,
+    armar_cancionero: 'solo_vinculado',
+    moderar_cancionero: 'solo_director',
+    marcar_letra_publica: 'solo_director',
   },
   usuario: {
     ver_coro: 'solo_vinculado',
@@ -252,6 +261,9 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     comparar_version: false,
     // Ni el director: el gasto es de la instalación, no del coro.
     administrar_ia: false,
+    armar_cancionero: 'solo_vinculado',
+    moderar_cancionero: 'solo_director',
+    marcar_letra_publica: 'solo_director',
   },
   externo: {
     ver_coro: false,
@@ -298,6 +310,9 @@ const MATRIZ: Record<Rol, Record<Capacidad, Celda>> = {
     marcar_celebracion: false,
     comparar_version: false,
     administrar_ia: false,
+    armar_cancionero: false,
+    moderar_cancionero: false,
+    marcar_letra_publica: false,
   },
 }
 
