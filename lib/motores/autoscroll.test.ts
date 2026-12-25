@@ -37,6 +37,19 @@ describe('pixelesPorSegundo', () => {
     expect(pixelesPorSegundo(99)).toBe(pixelesPorSegundo(VELOCIDAD_MAX))
   })
 
+  // 2026-12-25 · El dueño: «en lo más lento y aun así era rápido». Una canción
+  // de ~2 000 px en el teléfono dura 3–4 minutos: leer es ~8 px/s.
+  test('lo más lento es de verdad lento (≤ 3 px/s)', () => {
+    expect(pixelesPorSegundo(VELOCIDAD_MIN)).toBeLessThanOrEqual(3)
+  })
+
+  test('el medio es velocidad de lectura (6–12 px/s), y es el valor por defecto', () => {
+    const medio = Math.round((VELOCIDAD_MIN + VELOCIDAD_MAX) / 2)
+    expect(VELOCIDAD_POR_DEFECTO).toBe(medio)
+    expect(pixelesPorSegundo(medio)).toBeGreaterThanOrEqual(6)
+    expect(pixelesPorSegundo(medio)).toBeLessThanOrEqual(12)
+  })
+
   test('la velocidad por defecto está dentro del rango', () => {
     expect(VELOCIDAD_POR_DEFECTO).toBeGreaterThanOrEqual(VELOCIDAD_MIN)
     expect(VELOCIDAD_POR_DEFECTO).toBeLessThanOrEqual(VELOCIDAD_MAX)
