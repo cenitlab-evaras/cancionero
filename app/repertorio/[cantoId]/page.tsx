@@ -19,6 +19,7 @@ import { agruparMisas } from '@/lib/motores/agenda'
 import { renderizarCifrado } from '@/lib/motores/renderizar-cifrado'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
+import { basico } from '@/lib/motores/acorde-basico'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import { etiquetaEstado } from '@/lib/motores/estado-canto'
@@ -95,7 +96,7 @@ export default async function CantoPage({
   // la presentación; lo que se ofrece lo decide el rol y `puede()`.
   const gestion = sesion.sujeto.rolLocal === 'director' || sesion.sujeto.rol === 'admin'
 
-  const [canto, { transposicion }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito] = await Promise.all([
+  const [canto, { transposicion, basico: basicoActivo }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito] = await Promise.all([
     obtenerCanto(cantoId),
     obtenerPreferenciaLectura(cantoId),
     // H11 y 2026-10-17 · Acordes sí/no y tamaño de letra son de la PERSONA, no
@@ -174,7 +175,11 @@ export default async function CantoPage({
   const facil = false
   const mostrarAcordes = perfil.mostrarAcordes
   const tamanoLetra = tamanoDeLectura(sesion.nivel, perfil.tamanoLetra, perfil.tamanoElegido)
-  const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
+  // El cifrado REAL en el tono de la persona: con él se corrige y se marca.
+  const cifradoTranspuesto = transponer(canto.cifrado, transposicion)
+  // Acordes básicos (2026-12-25): después de transponer, para que el básico
+  // quede en el tono elegido. Lo que se ve y los diagramas salen de acá.
+  const cifradoEnPantalla = basicoActivo ? basico(cifradoTranspuesto) : cifradoTranspuesto
   const tonalidadActual = canto.tonalidadOriginal
     ? transponerAcorde(canto.tonalidadOriginal, transposicion)
     : null
@@ -316,8 +321,9 @@ export default async function CantoPage({
             // (2026-11-17). Media y Fácil no arrastran; la action lo
             // re-comprueba.
             arrastre={
-              puede(sesion.sujeto, 'editar_canto')
-                ? { cantoId: canto.id, vista: cifradoEnPantalla, transposicion }
+              // Con «Básico» no: lo que se ve no es el cifrado guardado.
+              puede(sesion.sujeto, 'editar_canto') && !basicoActivo
+                ? { cantoId: canto.id, vista: cifradoTranspuesto, transposicion }
                 : undefined
             }
           >
@@ -398,7 +404,7 @@ export default async function CantoPage({
               </p>
             )}
             {gestion && herramientas.marcar ? (
-              <MarcarQuienCanta cantoId={canto.id} cifrado={cifradoEnPantalla} />
+              <MarcarQuienCanta cantoId={canto.id} cifrado={cifradoTranspuesto} />
             ) : (herramientas.quienCanta || herramientas.resaltarMiCuerda) && !marcado ? (
               <p className="text-sm text-texto-tenue">
                 Este canto todavía no tiene marcado quién canta cada estrofa.
@@ -443,11 +449,13 @@ export default async function CantoPage({
           <HojaDiagramas
             pie={
               // H19-B · Corregir es escribir el canto: solo para quien puede
-              // editarlo. La action y la RLS lo vuelven a decidir.
-              puede(sesion.sujeto, 'editar_canto') ? (
+              // editarlo. La action y la RLS lo vuelven a decidir. Con «Básico»
+              // no se monta: corregir un simplificado guardaría algo que no
+              // está en el cifrado real.
+              puede(sesion.sujeto, 'editar_canto') && !basicoActivo ? (
                 <CorregirAcorde
                   cantoId={canto.id}
-                  cifrado={cifradoEnPantalla}
+                  cifrado={cifradoTranspuesto}
                   transposicion={transposicion}
                 />
               ) : null
@@ -474,6 +482,7 @@ export default async function CantoPage({
           mostrarTono={mostrarAcordes && !facil}
           tamanoLetra={tamanoLetra}
           mostrarAcordes={mostrarAcordes}
+          basico={basicoActivo}
           latina={herramientas.latina}
           verNotacion={!facil}
           editarHref={puede(sesion.sujeto, 'editar_canto') ? `/repertorio/${canto.id}/editar` : undefined}

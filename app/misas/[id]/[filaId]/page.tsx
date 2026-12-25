@@ -13,6 +13,7 @@ import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import { textoContextoLectura, textoFuenteCanto } from '@/lib/motores/lectura-escenario'
 import { transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { acordesDeCanto } from '@/lib/motores/acordes-de-canto'
+import { basico } from '@/lib/motores/acorde-basico'
 import { buscarDigitacion } from '@/lib/motores/buscar-digitacion'
 import { DIGITACIONES } from '@/lib/motores/digitaciones'
 import Cabecera from '@/app/componentes/cabecera'
@@ -88,7 +89,7 @@ export default async function EjecucionPage({
   const fila = misa.cantos.find((c) => c.id === filaId)
   if (!fila) redirect(`/misas/${id}`)
 
-  const [canto, { transposicion: transposicionPersonal }, perfil, partitura, lecturas] = await Promise.all([
+  const [canto, { transposicion: transposicionPersonal, basico: basicoActivo }, perfil, partitura, lecturas] = await Promise.all([
     obtenerCanto(fila.cantoId),
     obtenerPreferenciaLectura(fila.cantoId),
     preferenciasDelPerfil(),
@@ -118,7 +119,10 @@ export default async function EjecucionPage({
   const transposicion = tono.semitonos
   const paso = recorrido(misa.cantos, filaId)
 
-  const cifradoEnPantalla = transponer(canto.cifrado, transposicion)
+  // Acordes básicos (2026-12-25): de la persona, no de la misa; valen aunque el
+  // director haya fijado el tono. Siempre después de transponer.
+  const cifradoTranspuesto = transponer(canto.cifrado, transposicion)
+  const cifradoEnPantalla = basicoActivo ? basico(cifradoTranspuesto) : cifradoTranspuesto
   const tonalidadActual = canto.tonalidadOriginal
     ? transponerAcorde(canto.tonalidadOriginal, transposicion)
     : null
@@ -292,6 +296,7 @@ export default async function EjecucionPage({
             }}
             tamanoLetra={tamanoLetra}
             mostrarAcordes={mostrarAcordes}
+            basico={basicoActivo}
             latina={herramientas.latina}
             verNotacion={!facil}
             siguiente={siguiente}

@@ -16,6 +16,7 @@ import {
 import { resumenDelTono } from '@/lib/motores/lectura-escenario'
 import { VELOCIDAD_MAX, VELOCIDAD_MIN } from '@/lib/motores/autoscroll'
 import {
+  guardarBasico,
   guardarMostrarAcordes,
   guardarTamanoLetra,
   guardarTransposicion,
@@ -56,7 +57,9 @@ type Desplegable = 'tono' | 'letra' | 'avance' | 'mas'
  * abajo con cuatro botones, cada uno con su desplegable hacia arriba:
  *
  *   · `F# ▾` — tono −♪/+♪, «+2 · original E» y «Volver a la original»; dentro de
- *     una celebración, las reglas de H27 (el director fija, el resto ve).
+ *     una celebración, las reglas de H27 (el director fija, el resto ve). Abajo,
+ *     «Acordes básicos» (2026-12-25): de la persona y del canto, también en una
+ *     celebración con el tono fijado.
  *   · «Letra» — a un toque, solo la letra (sin acordes) y de vuelta.
  *   · el diagrama — abre la hoja de diagramas de H5 desde el primer acorde.
  *   · `Aa`  — −A/+A, tamaño (los tres presets) y notación C D E / Do Re Mi.
@@ -83,6 +86,7 @@ export default function BarraLecturaEscenario({
   misa,
   tamanoLetra,
   mostrarAcordes,
+  basico,
   latina,
   verNotacion = true,
   siguiente,
@@ -105,6 +109,8 @@ export default function BarraLecturaEscenario({
   tamanoLetra: number
   /** H11 · La preferencia de acordes de esta persona. */
   mostrarAcordes: boolean
+  /** Acordes básicos para este canto (`preferencias_lectura.basico`). */
+  basico: boolean
   /** La herramienta Do-Re-Mi (`notacion_latina`) de esta persona. */
   latina: boolean
   verNotacion?: boolean
@@ -122,6 +128,7 @@ export default function BarraLecturaEscenario({
   const [tamanoOptimista, aplicarTamano] = useOptimistic(tamanoLetra)
   const [acordesOptimista, aplicarAcordes] = useOptimistic(mostrarAcordes)
   const [latinaOptimista, aplicarLatina] = useOptimistic(latina)
+  const [basicoOptimista, aplicarBasico] = useOptimistic(basico)
   const [aviso, setAviso] = useState<string | null>(null)
   const [abierto, setAbierto] = useState<Desplegable | null>(null)
   const scroll = useAutoScroll()
@@ -179,6 +186,19 @@ export default function BarraLecturaEscenario({
     iniciarTransicion(async () => {
       aplicarAcordes(prender)
       const r = await guardarMostrarAcordes(prender)
+      if (!r.ok) setAviso(r.error)
+      router.refresh()
+    })
+  }
+
+  // Acordes básicos (docs/superpowers/specs/2026-12-25-acordes-basicos-design.md):
+  // la simplificación la hace el servidor al pintar; acá solo se guarda la
+  // bandera, que es de la persona aunque el tono lo haya fijado el director.
+  function alternarBasico(prender: boolean) {
+    if (prender === basicoOptimista) return
+    iniciarTransicion(async () => {
+      aplicarBasico(prender)
+      const r = await guardarBasico({ cantoId, coroId, basico: prender })
       if (!r.ok) setAviso(r.error)
       router.refresh()
     })
@@ -298,6 +318,26 @@ export default function BarraLecturaEscenario({
               {soloVer && (
                 <p className="text-center text-xs text-muted-foreground">Lo fijó quien dirige la celebración.</p>
               )}
+              <Separator />
+              {/* Acordes básicos: va con el tono porque los dos cambian los
+                  acordes que se tocan; con «Letra» no hay acordes y este
+                  desplegable ni se ofrece. */}
+              <div className="flex min-h-11 items-center justify-between gap-3">
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-sm">Acordes básicos</span>
+                  <span className="text-xs text-muted-foreground">Sin 7M, sus ni bajo</span>
+                </span>
+                <Toggle
+                  variant="outline"
+                  size="lg"
+                  pressed={basicoOptimista}
+                  onPressedChange={alternarBasico}
+                  aria-label="Acordes básicos"
+                  className="shrink-0 px-3"
+                >
+                  Básico
+                </Toggle>
+              </div>
             </PopoverContent>
           </Popover>
         ) : null}
