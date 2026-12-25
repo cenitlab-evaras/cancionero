@@ -178,8 +178,8 @@ export default function Cifrado({
     let cursor = 0
 
     return (
-      // `data-linea-cifrado` y `data-columna` los usa el arrastre del director
-      // (ZonaAcordes): el acorde arrastrado sabe su columna y sus vecinos.
+      // `data-linea-cifrado` y `data-columna` quedan como marcas de la línea y
+      // de la columna real (el arrastre se fue al modo «Editar acordes»).
       <div key={i} data-linea-cifrado>
         {linea.acordes.length > 0 && (
           <div data-linea-acordes className="whitespace-pre font-semibold text-acorde">

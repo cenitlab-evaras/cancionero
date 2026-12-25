@@ -250,9 +250,9 @@ body:has(.barra-nav) {
   margin: 0;
   cursor: pointer;
   position: relative;
-  /* El arrastre del director es horizontal: el navegador se queda con el
-     desplazamiento vertical (leer) y nos entrega el horizontal (mover el
-     acorde). Para el músico no cambia nada: no hay gesto de arrastre. */
+  /* El arrastre de «Editar acordes» es horizontal: el navegador se queda con
+     el desplazamiento vertical (leer) y nos entrega el horizontal (mover el
+     acorde). En la lectura no hay arrastre y no cambia nada. */
   touch-action: pan-y;
 }
 
@@ -272,15 +272,6 @@ body:has(.barra-nav) {
   left: 50%;
   width: max(100% + 16px, 44px);
   transform: translateX(-50%);
-}
-
-/* El director puede arrastrar el acorde a otra columna (2026-11-17): el cursor
-   lo anuncia; el gesto igual no es el único camino (Ver «Corregir»). */
-.con-arrastre [data-acorde] {
-  cursor: grab;
-}
-.con-arrastre [data-acorde]:active {
-  cursor: grabbing;
 }
 
 /* El selector «¿Quién canta?» de cada estrofa. Su caja mide ~30 px para no

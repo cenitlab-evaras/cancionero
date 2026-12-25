@@ -74,7 +74,7 @@ type Desplegable = 'tono' | 'letra' | 'mas'
  *     en plena misa pausar no puede pedir abrir un panel). La velocidad vive
  *     en `Aa`; el botón no lleva número ni relleno ámbar: lo único cálido de la
  *     lectura es el acorde (DESIGN.md).
- *   · `⋯`   — sirve para, editar el canto, comparar con otra versión (solo el
+ *   · `⋯`   — sirve para, editar acordes, editar el canto, comparar con otra versión (solo el
  *     admin), imprimir, reportar un error, enviar comentario y cambiar el tema.
  *
  * La opción elegida de un grupo va en MARFIL (fondo texto, letra fondo); el
@@ -110,6 +110,7 @@ export default function BarraLecturaEscenario({
   anterior,
   sirvePara,
   editarHref,
+  editarAcordesHref,
   compararHref,
 }: {
   cantoId: string
@@ -153,6 +154,12 @@ export default function BarraLecturaEscenario({
   editarHref?: string
   /** «Comparar con otra versión» (2026-12-25), solo para el admin (`comparar_version`). */
   compararHref?: string
+  /**
+   * «Editar acordes» (2026-12-25): el modo de mover acordes sobre la letra.
+   * Solo la ficha del repertorio lo pasa, y solo con `editar_canto`; en una
+   * celebración no se edita.
+   */
+  editarAcordesHref?: string
 }) {
   const router = useRouter()
   const [, iniciarTransicion] = useTransition()
@@ -581,6 +588,16 @@ export default function BarraLecturaEscenario({
               </>
             )}
             <div className="flex flex-col">
+              {editarAcordesHref && (
+                <Link
+                  href={editarAcordesHref}
+                  scroll={false}
+                  className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'justify-start' })}
+                >
+                  <IconoAcordes tamano={18} data-icon="inline-start" className="text-texto-tenue" />
+                  Editar acordes
+                </Link>
+              )}
               {editarHref && (
                 <Link href={editarHref} className={buttonVariants({ variant: 'ghost', size: 'lg', className: 'justify-start' })}>
                   <IconoEditar tamano={18} data-icon="inline-start" className="text-texto-tenue" />

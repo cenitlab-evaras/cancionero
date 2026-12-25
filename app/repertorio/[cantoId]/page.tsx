@@ -44,6 +44,8 @@ import HistorialDelCanto from './historial-canto'
 import Sugerir from './sugerir'
 import CorregirAcorde from './corregir'
 import MarcarQuienCanta from './marcar-quien-canta'
+import EditorAcordes, { BarraEdicion } from './editor-acordes'
+import { AvisoCambiosSinGuardar, EnlaceProtegido } from './edicion'
 import PestanasCanto from './pestanas'
 import {
   CascaronCarta,
@@ -71,14 +73,14 @@ export default async function CantoPage({
   searchParams,
 }: {
   params: Promise<{ cantoId: string }>
-  searchParams: Promise<{ desde?: string; q?: string; volver?: string }>
+  searchParams: Promise<{ desde?: string; q?: string; volver?: string; editar?: string }>
 }) {
   const sesion = await obtenerSesion()
   if (!sesion) redirect('/entrar')
   if (!sesion.sujeto.aprobado) redirect('/esperando-aprobacion')
 
   const { cantoId } = await params
-  const { desde, q, volver: vuelta } = await searchParams
+  const { desde, q, volver: vuelta, editar } = await searchParams
   // El ← devuelve al lugar del que se llegó (Favoritas, Buscar…); sin origen,
   // a la casa que toca según el nivel y el rol. La lista cerrada vive en el
   // motor, con su test. `q` conserva el término cuando el origen fue una
@@ -99,6 +101,17 @@ export default async function CantoPage({
   // director/admin: el miembro lee limpio (2026-12-18). El nivel se retiró de
   // la presentación; lo que se ofrece lo decide el rol y `puede()`.
   const gestion = sesion.sujeto.rolLocal === 'director' || sesion.sujeto.rol === 'admin'
+  // «Editar acordes» (2026-12-25): el modo vive en la URL para que «atrás»
+  // primero salga del modo. Sin `editar_canto`, el parámetro no hace nada.
+  const puedeEditar = puede(sesion.sujeto, 'editar_canto')
+  const editando = editar === '1' && puedeEditar
+  const conservar = new URLSearchParams()
+  if (desde) conservar.set('desde', desde)
+  if (q) conservar.set('q', q)
+  if (vuelta) conservar.set('volver', vuelta)
+  const lecturaHref = `/repertorio/${cantoId}${conservar.size ? `?${conservar}` : ''}`
+  conservar.set('editar', '1')
+  const editarAcordesHref = `/repertorio/${cantoId}?${conservar}`
 
   const [canto, { transposicion, basico: basicoActivo }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito] = await Promise.all([
     obtenerCanto(cantoId),
@@ -184,7 +197,7 @@ export default async function CantoPage({
   // cejilla, `tocados === transposicion` y nada cambia.
   const tocados = semitonosQueSeTocan(transposicion, canto.cejilla)
   // El cifrado REAL tal como se toca: con él se corrige y se marca. «Corregir»
-  // y el arrastre reciben `tocados`, no `transposicion`: la acción compara la
+  // recibe `tocados`, no `transposicion`: la acción compara la
   // vista con `transponer(cifrado guardado, tocados)` y devuelve el acorde al
   // tono guardado con `-tocados`, así que funcionan igual con cejilla.
   const cifradoTranspuesto = transponer(canto.cifrado, tocados)
@@ -274,6 +287,44 @@ export default async function CantoPage({
         : `cantado ${historial.veces} veces`
   const resumenSobreElCanto = `${correcciones} · ${estreno}`
 
+  if (editando) {
+    // Siempre el cifrado GUARDADO: sin transposición, sin «Básico» y con los
+    // acordes a la vista aunque la persona lea en modo Letra. Editar en otro
+    // tono obligaría a traducir cada movimiento; no hace falta.
+    const tonoOriginal = canto.tonalidadOriginal ?? acordesDeCanto(canto.cifrado)[0] ?? null
+    return (
+      <>
+        <PantallaEncendida />
+        <main className="mx-auto w-full max-w-2xl flex-1 pb-40" data-feedback-titulo={canto.titulo}>
+          <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-14 pl-1">
+            {/* El ← sale del modo a la lectura: si quedan cambios, ahí está el aviso. */}
+            <EnlaceIcono href={lecturaHref} replace etiqueta="Salir de la edición">
+              <IconoVolver />
+            </EnlaceIcono>
+            <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-texto-tenue">
+              Editar acordes · {canto.titulo}
+            </h1>
+          </div>
+          <p className="mx-4 mt-3 rounded-lg border border-borde bg-superficie px-3 py-2 text-sm text-texto-tenue">
+            Editando en el tono original
+            {tonoOriginal && (
+              <>
+                {' '}(<span className="font-cifrado font-bold text-acorde">{tonoOriginal}</span>)
+              </>
+            )}
+            . Al soltar, el acorde va a la sílaba más cercana.
+          </p>
+          <div className="mt-5 px-4">
+            <EditorAcordes cantoId={canto.id} cifrado={canto.cifrado} tamano={tamanoLetra} />
+          </div>
+        </main>
+        <div className="sticky bottom-0 z-(--z-cabecera)">
+          <BarraEdicion cantoId={canto.id} lecturaHref={lecturaHref} />
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       {/* SIN cabecera global, a propósito (§DESIGN: «no hay a dónde navegar
@@ -309,9 +360,16 @@ export default async function CantoPage({
             nada más. Los controles no viven acá: se piden tocando un borde o el
             la barra de abajo (barra de lectura C). */}
         <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-14 pl-1 print:hidden">
-          <EnlaceIcono href={volver.href} etiqueta={volver.etiqueta}>
+          {/* Protegido: con cambios de «Editar acordes» sin guardar, lleva al aviso. */}
+          <EnlaceProtegido
+            cantoId={canto.id}
+            href={volver.href}
+            aria-label={volver.etiqueta}
+            title={volver.etiqueta}
+            className={clasesBotonIcono('plano')}
+          >
             <IconoVolver />
-          </EnlaceIcono>
+          </EnlaceProtegido>
           <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-texto-tenue">
             {canto.titulo}
           </h1>
@@ -352,17 +410,9 @@ export default async function CantoPage({
             iba pegado al borde mientras el título tenía 16 px, y los dos bordes
             izquierdos no coincidían. */}
         <div className="mt-5 px-4">
-          <ZonaAcordes
-            // Solo el director en Alta: arrastrar un acorde a su columna
-            // (2026-11-17). Media y Fácil no arrastran; la action lo
-            // re-comprueba.
-            arrastre={
-              // Con «Básico» no: lo que se ve no es el cifrado guardado.
-              puede(sesion.sujeto, 'editar_canto') && !basicoActivo
-                ? { cantoId: canto.id, vista: cifradoTranspuesto, transposicion: tocados }
-                : undefined
-            }
-          >
+          {/* En la lectura los acordes ya no se arrastran (2026-12-25): se
+              movían sin querer al leer. Se corrigen en «⋯ → Editar acordes». */}
+          <ZonaAcordes>
             <Cifrado
               cifrado={cifradoEnPantalla}
               tamano={tamanoLetra}
@@ -528,6 +578,10 @@ export default async function CantoPage({
           </HojaDiagramas>
         )}
 
+        {/* Cambios de «Editar acordes» sin guardar (se salió con «atrás» o el ←):
+            el aviso va pegado a la barra, siempre a la vista. */}
+        <AvisoCambiosSinGuardar cantoId={canto.id} editarHref={editarAcordesHref} />
+
         {/* La barra de lectura C (2026-12-25): tono, letra, avance y «⋯», cada
             uno con su desplegable hacia arriba. Reemplaza a la barra Escenario
             y a su panel plegable; el auto-scroll vive en la barra. */}
@@ -546,7 +600,8 @@ export default async function CantoPage({
           basico={basicoActivo}
           latina={herramientas.latina}
           verNotacion={!facil}
-          editarHref={puede(sesion.sujeto, 'editar_canto') ? `/repertorio/${canto.id}/editar` : undefined}
+          editarHref={puedeEditar ? `/repertorio/${canto.id}/editar` : undefined}
+          editarAcordesHref={puedeEditar && acordesDeCanto(canto.cifrado).length > 0 ? editarAcordesHref : undefined}
           compararHref={puede(sesion.sujeto, 'comparar_version') ? `/repertorio/${canto.id}/comparar` : undefined}
           sirvePara={
             celebraciones ? (
