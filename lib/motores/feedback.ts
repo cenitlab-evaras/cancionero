@@ -36,6 +36,11 @@ export type Contexto = {
   alto?: number
   navegador?: string
   version?: string
+  /**
+   * 2026-12-25 · «Reportar un error» de la lectura: el id del canto, para que
+   * la bandeja lleve directo a él. Solo un uuid: con él se arma un enlace.
+   */
+  canto?: string
 }
 
 export type Revision =
@@ -71,6 +76,8 @@ export function medidaReducida(
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 /** Control (C0, DEL y C1): en un JSON de Postgres cada uno ocupa hasta 6 bytes. */
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/
 const CONTROL_G = /[\u0000-\u001f\u007f-\u009f]/g
@@ -105,6 +112,7 @@ function contextoConocido(contexto: unknown): Contexto {
     if (typeof valor === 'number' && Number.isFinite(valor)) salida[clave] = valor
   }
   if (typeof entrada.acordes === 'boolean') salida.acordes = entrada.acordes
+  if (typeof entrada.canto === 'string' && UUID.test(entrada.canto)) salida.canto = entrada.canto.toLowerCase()
   return acotarContexto(salida)
 }
 

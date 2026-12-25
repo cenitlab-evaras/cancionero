@@ -313,6 +313,7 @@ export default async function EjecucionPage({
               de la barra de arriba. */}
           <BarraLecturaEscenario
             cantoId={canto.id}
+            tituloCanto={canto.titulo}
             coroId={sesion.coroActivo!.id}
             transposicion={transposicion}
             tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}

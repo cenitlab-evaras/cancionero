@@ -46,7 +46,19 @@ const DURACION_AVISO = 6000
 /** Lo que se considera «algo abierto encima» al momento de capturar. */
 const ABIERTOS = '[role="menu"], [data-barra-desplegable], [data-hoja-ensayo]'
 
+/**
+ * «Reportar un error» de la lectura (2026-12-25): la misma hoja, con «Algo
+ * falla» ya marcado y el canto como contexto. Lo puede usar todo el coro.
+ */
+export type ReporteDeCanto = {
+  cantoId: string
+  titulo: string
+  /** El tono que se estaba mirando, ya nombrado; null sin tono a la vista. */
+  tono: string | null
+}
+
 type Apertura = {
+  reporte: ReporteDeCanto | null
   captura: File | null
   capturaUrl: string | null
   contexto: Contexto
@@ -57,6 +69,8 @@ type Apertura = {
 type Opciones = {
   /** A dónde vuelve el foco al cerrar la hoja (el disparador, o su dueño si se desmonta). */
   volverA?: HTMLElement | null
+  /** Abre la hoja como «Reportar un error» de este canto. */
+  reporte?: ReporteDeCanto
 }
 
 type Abrir = (opciones?: Opciones) => void
@@ -102,16 +116,19 @@ export function tragarElClicQueSigue() {
  * Los manejadores de un disparador: `pointerdown` para capturar antes que
  * nada, `click` para el teclado (Enter / Espacio no generan `pointerdown`).
  */
-export function useDisparadorFeedback(volverA?: () => HTMLElement | null) {
+export function useDisparadorFeedback(
+  volverA?: () => HTMLElement | null,
+  reporte?: ReporteDeCanto,
+) {
   const abrir = useAbrirFeedback()
   return {
     onPointerDown: (e: EventoPuntero<HTMLElement>) => {
       if (e.button !== 0) return
       tragarElClicQueSigue()
-      abrir({ volverA: volverA?.() ?? e.currentTarget })
+      abrir({ volverA: volverA?.() ?? e.currentTarget, reporte })
     },
     onClick: (e: EventoClic<HTMLElement>) => {
-      abrir({ volverA: volverA?.() ?? e.currentTarget })
+      abrir({ volverA: volverA?.() ?? e.currentTarget, reporte })
     },
   }
 }
@@ -137,7 +154,15 @@ export function ProveedorFeedback({ children }: { children: ReactNode }) {
         window.dispatchEvent(new Event(EVENTO_CERRAR))
         if (habiaAlgoAbierto) await esperar(ESPERA_CIERRE)
 
-        const contexto = contextoDeLaPantalla()
+        const reporte = opciones.reporte ?? null
+        const contexto: Contexto = reporte
+          ? {
+              ...contextoDeLaPantalla(),
+              canto: reporte.cantoId,
+              titulo: reporte.titulo,
+              ...(reporte.tono ? { tono: reporte.tono } : {}),
+            }
+          : contextoDeLaPantalla()
         const ruta = window.location.pathname + window.location.search
         // La foto primero y sola en la pantalla; el cupo del día se pregunta en
         // paralelo. Sin red, el cupo queda «no se sabe» y la hoja abre igual.
@@ -146,6 +171,7 @@ export function ProveedorFeedback({ children }: { children: ReactNode }) {
           cuantosQuedanHoy().catch(() => null),
         ])
         setApertura({
+          reporte,
           captura,
           capturaUrl: captura ? URL.createObjectURL(captura) : null,
           contexto,
@@ -192,6 +218,7 @@ export function ProveedorFeedback({ children }: { children: ReactNode }) {
 
       {apertura && (
         <HojaFeedback
+          reporte={apertura.reporte ? { titulo: apertura.reporte.titulo } : null}
           captura={apertura.captura}
           capturaUrl={apertura.capturaUrl}
           contexto={apertura.contexto}

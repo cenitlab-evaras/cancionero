@@ -54,6 +54,8 @@ export type Comentario = {
 type Aviso = { texto: string; error?: boolean; deshacer?: Comentario; vez: number }
 
 const TIPO = { falla: 'Algo falla', idea: 'Una idea' } as const
+/** El id de un canto en el contexto (el servidor ya lo exige); aquí se vuelve a mirar. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const DURACION_AVISO = 6000
 /** El `lg` de Tailwind: desde aquí lista y detalle van lado a lado. */
 const ESCRITORIO = '(min-width: 1024px)'
@@ -329,7 +331,11 @@ export default function Bandeja({
                       {c.texto}
                     </span>
                     <span className="mt-1.5 flex items-center gap-2 text-xs text-texto-tenue">
-                      {c.tipo && <Pastilla>{TIPO[c.tipo]}</Pastilla>}
+                      {c.tipo && (
+                        <Pastilla>
+                          {c.tipo === 'falla' && c.contexto.canto ? 'Error en un canto' : TIPO[c.tipo]}
+                        </Pastilla>
+                      )}
                       {c.imagenUrl ? (
                         <span className="inline-flex items-center gap-1">
                           <IconoImagen tamano={16} />
@@ -471,6 +477,23 @@ function Detalle({
   } else if (x.titulo) {
     filas.push(['Pantalla', x.titulo])
   }
+  // «Reportar un error» de la lectura (2026-12-25): el enlace directo al canto.
+  if (x.canto && UUID.test(x.canto)) {
+    filas.push([
+      'Canto',
+      <Link
+        key="canto"
+        href={`/repertorio/${x.canto}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex min-h-6 items-center gap-1 break-words text-texto underline underline-offset-3"
+      >
+        {x.titulo ?? 'Abrir el canto'}
+        <IconoExterno tamano={16} className="shrink-0" />
+        <span className="sr-only"> (se abre en otra pestaña)</span>
+      </Link>,
+    ])
+  }
   if (x.misa) filas.push(['Celebración', x.misa])
   if (lectura.length) filas.push(['Lectura', lectura.join(' · ')])
   if (equipo.length) filas.push(['Equipo', equipo.join(' · ')])
@@ -502,7 +525,9 @@ function Detalle({
             >
               {c.autor}
             </h2>
-            {c.tipo && <Pastilla>{TIPO[c.tipo]}</Pastilla>}
+            {c.tipo && (
+              <Pastilla>{c.tipo === 'falla' && c.contexto.canto ? 'Error en un canto' : TIPO[c.tipo]}</Pastilla>
+            )}
           </div>
           <p className="mt-1 text-sm text-texto-tenue">{c.quien}</p>
 

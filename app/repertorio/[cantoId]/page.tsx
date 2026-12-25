@@ -510,6 +510,7 @@ export default async function CantoPage({
             y a su panel plegable; el auto-scroll vive en la barra. */}
         <BarraLecturaEscenario
           cantoId={canto.id}
+          tituloCanto={canto.titulo}
           coroId={sesion.coroActivo!.id}
           transposicion={transposicion}
           tonalidad={tonalidadActual ? nombrar(tonalidadActual) : null}

@@ -140,6 +140,7 @@ function Mensaje({
 }
 
 export default function HojaFeedback({
+  reporte = null,
   captura,
   capturaUrl,
   contexto,
@@ -147,6 +148,11 @@ export default function HojaFeedback({
   quedan,
   onCerrar,
 }: {
+  /**
+   * 2026-12-25 · «Reportar un error» de un canto: otro título, «Algo falla» ya
+   * marcado y una ayuda que dice qué contar. El canto viaja en `contexto`.
+   */
+  reporte?: { titulo: string } | null
   captura: File | null
   capturaUrl: string | null
   contexto: Contexto
@@ -164,7 +170,8 @@ export default function HojaFeedback({
   // se monta recién cuando la persona la pide, nunca en el servidor).
   const [inicial] = useState(leerBorrador)
   const [texto, setTexto] = useState(inicial?.texto ?? '')
-  const [tipo, setTipo] = useState<TipoFeedback | null>(inicial?.tipo ?? null)
+  // Un reporte de error arranca en «Algo falla» (se puede cambiar).
+  const [tipo, setTipo] = useState<TipoFeedback | null>(reporte ? 'falla' : (inicial?.tipo ?? null))
   const [imagen, setImagen] = useState<Imagen | null>(
     captura && capturaUrl ? { archivo: captura, url: capturaUrl, origen: 'captura' } : null,
   )
@@ -458,10 +465,17 @@ export default function HojaFeedback({
             id={tituloId}
             className="font-titulo text-[22px] leading-tight font-extrabold tracking-[-0.02em]"
           >
-            Enviar comentario
+            {reporte ? 'Reportar un error' : 'Enviar comentario'}
           </h2>
           <p className="mt-1 text-sm leading-snug text-texto-tenue">
-            Solo lo lee el admin de CantaCenit.
+            {reporte ? (
+              <>
+                En «{reporte.titulo}». ¿Un acorde mal, una estrofa que falta, la letra distinta? Solo lo
+                lee el admin de CantaCenit.
+              </>
+            ) : (
+              'Solo lo lee el admin de CantaCenit.'
+            )}
           </p>
 
           {agotado ? (
@@ -624,7 +638,11 @@ export default function HojaFeedback({
                 readOnly={enviando}
                 maxLength={TOPE_TEXTO}
                 rows={4}
-                placeholder="¿Qué pasó? ¿Qué estabas haciendo? (Puedes pegar una imagen)"
+                placeholder={
+                  reporte
+                    ? '¿Qué está mal y dónde? Ej.: en el coro, el segundo acorde es Am'
+                    : '¿Qué pasó? ¿Qué estabas haciendo? (Puedes pegar una imagen)'
+                }
                 aria-describedby={mostrarContador(largo) ? contadorId : undefined}
                 className="mt-2 min-h-26 w-full shrink-0 resize-none rounded-xl border border-borde-fuerte bg-fondo p-3 text-base leading-[1.45] text-texto placeholder:text-texto-tenue focus:outline-2 focus:outline-offset-1 focus:outline-acento"
               />

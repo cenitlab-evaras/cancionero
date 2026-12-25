@@ -136,6 +136,17 @@ describe('revisarFeedback (tipo, ruta, contexto)', () => {
     })
     expect(r.ok && r.contexto).toEqual({ titulo: 'Abre tu jardín', misa: 'ab', tono: 'xy' })
   })
+  test('contexto: el canto de «Reportar un error» llega como su id (uuid, en minúsculas)', () => {
+    const id = '0C30026D-D6FD-44A9-B35C-42C613E44A5E'
+    const r = revisarFeedback({ texto: 'el acorde está mal', tipo: 'falla', contexto: { canto: id, titulo: 'Verás' } })
+    expect(r.ok && r.contexto).toEqual({ canto: id.toLowerCase(), titulo: 'Verás' })
+  })
+  test('contexto: un canto que no es un uuid se descarta (no arma un enlace con cualquier cosa)', () => {
+    for (const canto of ['../admin', 'abc', '0c30026d-d6fd-44a9-b35c-42c613e44a5e/editar', 7, null]) {
+      const r = revisarFeedback({ texto: 'hola', contexto: { canto } })
+      expect(r.ok && r.contexto).toEqual({})
+    }
+  })
   test('contexto que no es un objeto: vacío', () => {
     for (const c of [undefined, null, 'x', 7, ['a']]) {
       const r = revisarFeedback({ texto: 'hola', contexto: c })

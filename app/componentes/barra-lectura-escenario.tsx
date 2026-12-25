@@ -37,6 +37,7 @@ import {
   IconoAcordes,
   IconoAgregar,
   IconoCambiar,
+  IconoAlerta,
   IconoComentario,
   IconoDesplegar,
   IconoDiagrama,
@@ -81,6 +82,7 @@ type Desplegable = 'tono' | 'letra' | 'avance' | 'mas'
  */
 export default function BarraLecturaEscenario({
   cantoId,
+  tituloCanto,
   coroId,
   transposicion,
   tonalidad,
@@ -99,6 +101,8 @@ export default function BarraLecturaEscenario({
   compararHref,
 }: {
   cantoId: string
+  /** El nombre del canto: viaja en «Reportar un error». */
+  tituloCanto: string
   coroId: string
   /** Semitonos respecto del cifrado guardado. */
   transposicion: number
@@ -161,6 +165,14 @@ export default function BarraLecturaEscenario({
   }, [aviso])
 
   const comentario = useDisparadorFeedback(() => botonMas.current)
+  // «Reportar un error» (2026-12-25): la misma hoja de comentarios, con «Algo
+  // falla» marcado y el canto —id, nombre y el tono que se miraba— de contexto.
+  // Para todo el coro: quien canta también ve una letra distinta.
+  const reportar = useDisparadorFeedback(() => botonMas.current, {
+    cantoId,
+    titulo: tituloCanto,
+    tono: acordesOptimista ? tonalidad : null,
+  })
 
   // H27 · El tono lo fijó el director y quien mira no puede cambiarlo: se
   // muestra, pero sin botones que harían creer que sí.
@@ -545,6 +557,10 @@ export default function BarraLecturaEscenario({
               <Button variant="ghost" size="lg" className="justify-start" onClick={imprimir}>
                 <IconoImprimir tamano={18} data-icon="inline-start" className="text-texto-tenue" />
                 Imprimir
+              </Button>
+              <Button variant="ghost" size="lg" className="justify-start" {...reportar}>
+                <IconoAlerta tamano={18} data-icon="inline-start" className="text-texto-tenue" />
+                Reportar un error
               </Button>
               <Button variant="ghost" size="lg" className="justify-start" {...comentario}>
                 <IconoComentario tamano={18} data-icon="inline-start" className="text-texto-tenue" />
