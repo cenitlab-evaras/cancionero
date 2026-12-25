@@ -3243,7 +3243,7 @@ async function main() {
       await musico.from('cancionero_cantos').insert({ cancionero_id: idK, coro_id: coroK, canto_id: cantoPrivado, orden: 2, rotulo: 'Despedida' })
       const token = randomBytes(16).toString('base64url')
       const { error: errToken } = await musico.from('cancioneros').update({ token_publico: token }).eq('id', idK)
-      type Publico = { titulo: string; cantos: { titulo: string; rotulo: string | null; letra_publica: boolean; archivado: boolean; cifrado: string | null }[] } | null
+      type Publico = { titulo: string; cantos: { titulo: string; rotulo: string | null; letra_publica: boolean; archivado: boolean; letra: string | null }[] } | null
       const { data: pub, error: errPub } = await anonK.rpc('cancionero_publico', { p_token: token })
       const programa = pub as Publico
       const textoPub = JSON.stringify(pub)
@@ -3252,10 +3252,23 @@ async function main() {
         !errToken && !errPub &&
           programa?.titulo === TITULO &&
           programa.cantos.length === 2 &&
-          typeof programa.cantos[0].cifrado === 'string' &&
-          programa.cantos[1].cifrado === null &&
+          typeof programa.cantos[0].letra === 'string' &&
+          programa.cantos[1].letra === null &&
           programa.cantos[1].rotulo === 'Despedida',
         errToken?.message ?? errPub?.message ?? textoPub?.slice(0, 160) ?? 'null'
+      )
+      // La letra va SIN acordes ni directivas: se quitan en la base, no en la página.
+      const { data: cifradoPub } = await musico.from('cantos').select('cifrado').eq('id', cantoPublico).single()
+      const palabras = ((cifradoPub?.cifrado as string | undefined) ?? '')
+        .split('\n').filter((l) => !/^\s*\{.*\}\s*$/.test(l))
+        .join(' ').replace(/\[[^\]]*\]/g, '').split(/\s+/).filter((w) => w.length >= 4).slice(0, 5)
+      const letraPub = programa?.cantos?.[0]?.letra ?? ''
+      comprobar(
+        'el enlace trae la letra sin acordes ni directivas, con sus palabras',
+        !!pub &&
+          !(programa?.cantos ?? []).some((c) => /\[[^\]]*\]|\{[^}]*\}/.test(c.letra ?? '')) &&
+          palabras.length > 0 && palabras.every((w) => letraPub.includes(w)),
+        `palabras ${palabras.join(' ')} · ${letraPub.slice(0, 60).replace(/\n/g, ' / ')}`
       )
       comprobar(
         'el enlace no trae ids de nada',

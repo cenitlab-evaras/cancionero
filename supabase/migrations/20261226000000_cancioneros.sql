@@ -202,7 +202,29 @@ revoke all on function public.dejar_de_compartir_cancionero(uuid) from public, a
 grant execute on function public.dejar_de_compartir_cancionero(uuid) to authenticated;
 
 -- -----------------------------------------------------------------------------
--- Enlace público, sin sesión: el programa y solo las letras permitidas. Sin ids
+-- La letra sola de un cifrado ChordPro: sin acordes `[...]`, sin líneas que son
+-- solo una directiva `{...}`, espacios colapsados, a lo más una línea en blanco
+-- entre estrofas. Los acordes se quitan AQUÍ y no en la página: la función
+-- pública la puede llamar cualquiera con el token.
+-- -----------------------------------------------------------------------------
+create or replace function public.letra_de_cifrado(p text)
+returns text
+language sql immutable set search_path = public as $$
+  select nullif(
+           btrim(regexp_replace(string_agg(linea, E'\n' order by n), E'\n{3,}', E'\n\n', 'g'), E' \n'),
+           '')
+    from (
+      select n, btrim(regexp_replace(regexp_replace(l, '\[[^]]*\]', '', 'g'), '[ \t]+', ' ', 'g')) as linea
+        from unnest(string_to_array(replace(p, E'\r', ''), E'\n')) with ordinality as t(l, n)
+       where l !~ '^\s*\{[^}]*\}\s*$'
+    ) s
+$$;
+
+revoke all on function public.letra_de_cifrado(text) from public, anon;
+
+-- -----------------------------------------------------------------------------
+-- Enlace público, sin sesión: el programa y solo las letras permitidas (sin
+-- acordes). Sin ids
 -- ni nombres de personas. Si el dueño ya no está en el coro, el enlace se apaga
 -- (se mira el vínculo del dueño, no el de quien abre el enlace).
 -- -----------------------------------------------------------------------------
@@ -217,7 +239,8 @@ language sql stable security definer set search_path = public as $$
                'rotulo', cc.rotulo,
                'letra_publica', k.letra_publica,
                'archivado', k.estado = 'archivado',
-               'cifrado', case when k.letra_publica and k.estado <> 'archivado' then k.cifrado end
+               'letra', case when k.letra_publica and k.estado <> 'archivado'
+                             then public.letra_de_cifrado(k.cifrado) end
              ) order by cc.orden)
         from public.cancionero_cantos cc
         join public.cantos k on k.id = cc.canto_id and k.coro_id = cc.coro_id
