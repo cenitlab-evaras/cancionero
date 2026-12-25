@@ -5,14 +5,17 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { hashToken } from '@/lib/invitacion/token'
+import { unirseConQrFlujo } from '@/lib/invitacion/unirse'
 
 /**
- * Unirse al coro con un QR de invitación (2026-12-24).
+ * Unirse al coro con un QR de invitación (2026-12-24; reserva y tope de
+ * intentos, 2026-12-25).
  *
  * Excepción aprobada al cliente admin (CLAUDE.md): crear la cuenta sin pasar
- * por el correo. Solo después de comprobar que el QR sirve, y solo para
- * `auth.admin.createUser`; todo lo demás (vínculo, aprobación, marcar el QR
- * usado) lo hace `aceptar_invitacion_qr` con la sesión de la persona.
+ * por el correo, y reservar / contar fallos / soltar el QR (funciones solo de
+ * `service_role`, migración 20261225020000). Lo demás (vínculo, aprobación,
+ * marcar el QR usado) lo hace `aceptar_invitacion_qr` con la sesión de la
+ * persona. El orden de los pasos vive en `lib/invitacion/unirse.ts`.
  */
 
 type Fallo = { ok: false; error: string }
@@ -22,12 +25,6 @@ const Cuenta = z.object({
   email: z.string().trim().toLowerCase().email('Ese correo no parece válido.'),
   clave: z.string().min(8, 'La contraseña necesita al menos 8 caracteres.').max(72),
 })
-
-async function qrSirve(hash: string) {
-  const supabase = await createClient()
-  const { data } = await supabase.rpc('invitacion_qr_publica', { p_hash: hash })
-  return (data as { nombre: string }[] | null)?.[0] ?? null
-}
 
 async function aceptar(
   supabase: Awaited<ReturnType<typeof createClient>>,
@@ -46,42 +43,53 @@ export async function unirseConQr(
   if (!Token.safeParse(token).success) return { ok: false, error: 'Este QR no es válido.' }
   const cuenta = Cuenta.safeParse(raw)
   if (!cuenta.success) return { ok: false, error: cuenta.error.issues[0]?.message ?? 'Revisa los datos.' }
-  const { email, clave } = cuenta.data
   const hash = hashToken(token)
 
-  const qr = await qrSirve(hash)
-  if (!qr) return { ok: false, error: 'Este QR ya se usó, se anuló o venció. Pide uno nuevo al director.' }
-
-  if (!raw.tieneCuenta) {
-    let admin
-    try {
-      admin = createAdminClient()
-    } catch {
-      return { ok: false, error: 'No pudimos crear tu cuenta ahora. Intenta en un rato.' }
-    }
-    const { error } = await admin.auth.admin.createUser({
-      email,
-      password: clave,
-      email_confirm: true,
-      user_metadata: { nombre: qr.nombre },
-    })
-    if (error) {
-      const yaExiste = /already|registered|exists/i.test(error.message)
-      return {
-        ok: false,
-        error: yaExiste
-          ? 'Ya hay una cuenta con ese correo. Marca «Ya tengo cuenta» y entra con tu contraseña.'
-          : 'No pudimos crear tu cuenta. Revisa el correo y la contraseña.',
-      }
-    }
+  let admin: ReturnType<typeof createAdminClient>
+  try {
+    admin = createAdminClient()
+  } catch {
+    return { ok: false, error: 'No pudimos procesar el QR ahora. Intenta en un rato.' }
   }
-
   const supabase = await createClient()
-  const { error: errEntrar } = await supabase.auth.signInWithPassword({ email, password: clave })
-  if (errEntrar) return { ok: false, error: 'El correo o la contraseña no coinciden.' }
+  let reserva: string | null = null
 
-  const fallo = await aceptar(supabase, hash)
-  if (fallo) return fallo
+  const resultado = await unirseConQrFlujo(
+    {
+      reservar: async () => {
+        const { data, error } = await admin.rpc('reservar_invitacion_qr', { p_hash: hash })
+        const fila = (data as { reserva: string; nombre: string }[] | null)?.[0]
+        if (error || !fila) return null
+        reserva = fila.reserva
+        return { nombre: fila.nombre }
+      },
+      crearCuenta: async (email, clave, nombre) => {
+        const { error } = await admin.auth.admin.createUser({
+          email,
+          password: clave,
+          email_confirm: true,
+          user_metadata: { nombre },
+        })
+        if (!error) return { ok: true }
+        return { ok: false, yaExiste: /already|registered|exists/i.test(error.message) }
+      },
+      entrar: async (email, clave) => {
+        const { error } = await supabase.auth.signInWithPassword({ email, password: clave })
+        return !error
+      },
+      aceptar: async () => (await aceptar(supabase, hash)) === null,
+      fallar: async () => {
+        const { data } = await admin.rpc('fallo_invitacion_qr', { p_hash: hash, p_reserva: reserva })
+        return { anulado: data === true }
+      },
+      liberar: async () => {
+        await admin.rpc('liberar_invitacion_qr', { p_hash: hash, p_reserva: reserva })
+      },
+    },
+    { ...cuenta.data, tieneCuenta: raw.tieneCuenta === true }
+  )
+
+  if (!resultado.ok) return resultado
   redirect('/')
 }
 

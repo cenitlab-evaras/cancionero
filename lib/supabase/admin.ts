@@ -15,6 +15,9 @@ import { createClient as createSupabaseClient } from '@supabase/supabase-js'
  *   `lib/bot/procesar.ts`), que no tiene sesión: escribe recién después de
  *   validar la firma HMAC de crm-mj
  *   (docs/superpowers/specs/2026-12-20-qr-bot-solicitudes-design.md §3).
+ * - Unirse con un QR personal (`app/unirse/acciones.ts`): crear la cuenta sin
+ *   correo y reservar / contar fallos / soltar el QR con las funciones solo de
+ *   `service_role` (migración 20261225020000), después de validar el token.
  * - Los comentarios con captura (`app/feedback/acciones.ts` y
  *   `lib/datos/feedback.ts`): borrar del bucket la captura huérfana si el
  *   insert falla, y purgar las capturas de comentarios revisados hace 30 días.
