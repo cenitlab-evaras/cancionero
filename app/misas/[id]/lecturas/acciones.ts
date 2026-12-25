@@ -25,7 +25,7 @@ export type ResultadoLecturas =
   | { ok: true; partes: ParteParaGuardar[]; url: string }
   | { ok: false; motivo?: MotivoDeTraida; error: string }
 
-const NO_HABILITADO = 'No tienes permiso para editar las lecturas de esta misa.'
+const NO_HABILITADO = 'No tienes permiso para editar las lecturas de esta celebración.'
 
 /** Sesión + capacidad. Devuelve el mensaje a mostrar, o `null` si puede pasar. */
 async function problemaDePermiso(): Promise<string | null> {
@@ -89,15 +89,15 @@ export async function importarLecturas(raw: unknown): Promise<ResultadoLecturas>
     .eq('id', datos.data.misaId)
     .maybeSingle()
 
-  if (error) return { ok: false, error: 'No pudimos leer la misa.' }
-  if (!data) return { ok: false, error: 'No tienes acceso a esta misa.' }
+  if (error) return { ok: false, error: 'No pudimos leer la celebración.' }
+  if (!data) return { ok: false, error: 'No tienes acceso a esta celebración.' }
 
   const misa = data as { fecha: string | null; coro_id: string }
   const fecha = datos.data.fecha || misa.fecha
   if (!fecha) {
     return {
       ok: false,
-      error: 'Esta misa no tiene fecha. Elige el día que quieres traer en el campo de fecha.',
+      error: 'Esta celebración no tiene fecha. Elige el día que quieres traer en el campo de fecha.',
     }
   }
 
@@ -152,7 +152,7 @@ const Guardar = z.object({
   misaId: z.string().uuid(),
   partes: z
     .array(Parte)
-    .max(PARTES.length, 'Una misa tiene como máximo cuatro lecturas.')
+    .max(PARTES.length, 'Una celebración tiene como máximo cuatro lecturas.')
     .superRefine((partes, ctx) => {
       const vistas = new Set<string>()
       for (const parte of partes) {

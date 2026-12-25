@@ -421,7 +421,7 @@ export default async function CantoPage({
               </Link>
             )}
 
-            {/* H17 · Proponerlo para un momento o una misa. Quien puede sugerir
+            {/* H17 · Proponerlo para un momento o una celebración. Quien puede sugerir
                 (todo el coro) lo ve; proponer no es asignar. */}
             {puedeSugerir && (
               <Sugerir

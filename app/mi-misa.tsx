@@ -103,7 +103,7 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
               </Link>
             ) : (
               <p className="mt-4 max-w-prose text-sm text-texto-tenue">
-                Esta misa todavía no tiene cantos.
+                Esta celebración todavía no tiene cantos.
               </p>
             )}
 
@@ -148,21 +148,21 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
                 >
                   <IconoLista tamano={18} className="shrink-0 text-texto-tenue" />
                   <span className="flex-1 text-[13.5px] font-semibold text-texto">
-                    Lecturas de la misa
+                    Lecturas de la celebración
                   </span>
                   <span className="text-[12px] text-texto-tenue">{lecturas.length}</span>
                   <IconoSeguir tamano={16} className="shrink-0 text-texto-tenue" />
                 </Link>
               ) : (
                 <p className="mt-4 max-w-prose text-sm text-texto-tenue">
-                  Esta misa todavía no tiene lecturas.
+                  Esta celebración todavía no tiene lecturas.
                 </p>
               ))}
           </>
         ) : (
           <>
-            <h1 className="titulo-misa">Mi misa</h1>
-            <p className="mt-3 text-[15px] font-bold text-texto">No hay misas por delante.</p>
+            <h1 className="titulo-misa">Mi celebración</h1>
+            <p className="mt-3 text-[15px] font-bold text-texto">No hay celebraciones por delante.</p>
             <p className="mt-1 max-w-prose text-texto-tenue prosa-equilibrada">
               Cuando el director agende la próxima, aparece acá.
             </p>

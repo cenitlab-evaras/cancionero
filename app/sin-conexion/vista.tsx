@@ -76,7 +76,7 @@ export default function VistaSinConexion() {
         <div className="px-4 pt-8">
           <h1 className="titulo-pantalla leading-tight">No hay señal</h1>
           <p className="mt-2 max-w-prose text-texto-tenue">
-            Este teléfono no tiene ninguna misa guardada. La próxima vez, abre la misa del domingo
+            Este teléfono no tiene ninguna celebración guardada. La próxima vez, abre la celebración del domingo
             con señal: queda lista para leerla sin conexión.
           </p>
         </div>
@@ -84,7 +84,7 @@ export default function VistaSinConexion() {
         <>
           <div className="px-4 pt-4">
             {guardadas.length > 1 && (
-              <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Misas guardadas">
+              <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Celebraciones guardadas">
                 {guardadas.map((m) => (
                   <button
                     key={m.misaId}
@@ -103,14 +103,14 @@ export default function VistaSinConexion() {
             )}
             <h1 className="titulo-pantalla leading-tight text-balance">{misa.nombre}</h1>
             <p className="mt-1 text-base text-texto-tenue">
-              {[fechaLarga(misa.fecha), misa.celebracion, misa.lugar].filter(Boolean).join(' · ')}
+              {[fechaLarga(misa.fecha), misa.lugar].filter(Boolean).join(' · ')}
             </p>
             <p className="mt-1 text-sm text-texto-tenue">
               Guardada {cuando(misa.guardadaEn)}. Si el director cambió algo
               después, lo verás al volver la señal.
             </p>
 
-            <nav aria-label="Cantos de la misa" className="mt-4">
+            <nav aria-label="Cantos de la celebración" className="mt-4">
               <ol className="divide-y divide-borde border-y border-borde">
                 {misa.cantos.map((c) => (
                   <li key={c.filaId}>

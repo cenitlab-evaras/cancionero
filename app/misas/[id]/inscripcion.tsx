@@ -63,10 +63,10 @@ export default function Inscripcion({
     return (
       <p className="mt-2 text-sm text-texto-tenue">
         {!mia
-          ? 'Esta misa ya pasó.'
+          ? 'Esta celebración ya pasó.'
           : mia.aporte === 'asistencia'
-            ? 'Fuiste a esta misa.'
-            : `Fuiste a esta misa ${mia.aporte === 'vocal' ? 'a cantar' : `con ${nombreInstrumento(mia.instrumento).toLowerCase()}`}.`}
+            ? 'Fuiste a esta celebración.'
+            : `Fuiste a esta celebración ${mia.aporte === 'vocal' ? 'a cantar' : `con ${nombreInstrumento(mia.instrumento).toLowerCase()}`}.`}
       </p>
     )
   }
@@ -79,7 +79,7 @@ export default function Inscripcion({
       <div className="mt-3" aria-busy={pendiente}>
         <div
           role="group"
-          aria-label="Vas a esta misa"
+          aria-label="Vas a esta celebración"
           className="grid grid-cols-2 gap-1 rounded-full border border-borde bg-superficie p-1"
         >
           <button
@@ -109,7 +109,7 @@ export default function Inscripcion({
         </div>
 
         <p className="mt-2 text-sm text-texto-tenue">
-          {va ? 'Vas a esta misa.' : 'No vas.'}
+          {va ? 'Vas a esta celebración.' : 'No vas.'}
         </p>
 
         {error && (
@@ -130,7 +130,7 @@ export default function Inscripcion({
     <div className="mt-3" aria-busy={pendiente}>
       <div
         role="group"
-        aria-label="Voy a esta misa"
+        aria-label="Voy a esta celebración"
         className="grid grid-cols-2 gap-1 rounded-full border border-borde bg-superficie p-1"
       >
         {opciones.map((o) => {

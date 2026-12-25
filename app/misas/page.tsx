@@ -10,7 +10,7 @@ import Cabecera from '@/app/componentes/cabecera'
 import { IconoAgregar, IconoSeguir } from '@/app/componentes/iconos'
 import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: tituloDe('Misas') }
+export const metadata = { title: tituloDe('Celebraciones') }
 
 const MESES = [
   'enero',
@@ -55,7 +55,7 @@ export default async function MisasPage() {
       <>
         <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-5 pt-3 pb-10">
-          <h1 className="titulo-pantalla leading-tight">Misas</h1>
+          <h1 className="titulo-pantalla leading-tight">Celebraciones</h1>
           <p className="mt-2 text-sm text-texto-tenue">
             Todavía no perteneces a ningún coro. Pídele a tu director que te agregue.
           </p>
@@ -84,7 +84,7 @@ export default async function MisasPage() {
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-3 pb-10">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="titulo-pantalla leading-tight">Misas</h1>
+          <h1 className="titulo-pantalla leading-tight">Celebraciones</h1>
           {puedeEditar && (
             <Link
               href="/misas/nueva"
@@ -99,8 +99,8 @@ export default async function MisasPage() {
         {agenda.proximas.length === 0 && agenda.sinFecha.length === 0 && agenda.pasadas.length === 0 && (
           <p className="mt-6 max-w-prose text-sm text-texto-tenue">
             {puedeEditar
-              ? 'Todavía no hay misas. Agenda la primera con «Nueva».'
-              : 'Todavía no hay misas en el coro.'}
+              ? 'Todavía no hay celebraciones. Agenda la primera con «Nueva».'
+              : 'Todavía no hay celebraciones en el coro.'}
           </p>
         )}
 
@@ -109,7 +109,7 @@ export default async function MisasPage() {
             <h2 className="flex items-baseline justify-between gap-3 text-[12px] font-bold tracking-[0.1em] text-texto-tenue uppercase">
               {nombreMes(grupo.mes)}
               <span className="font-cifrado text-[12px] font-normal normal-case tracking-normal">
-                {grupo.misas.length === 1 ? '1 misa' : `${grupo.misas.length} misas`}
+                {grupo.misas.length === 1 ? '1 celebración' : `${grupo.misas.length} celebraciones`}
               </span>
             </h2>
             <div className="mt-1">
@@ -200,7 +200,7 @@ function FilaProxima({ misa, hoy }: { misa: MisaDeLista; hoy: string }) {
   const fecha = misa.fecha ? partesDeFecha(misa.fecha) : null
   const cuando = misa.fecha ? cuantoFalta(misa.fecha, hoy) : null
   const detalle = [
-    misa.celebracion ?? misa.lugar,
+    misa.lugar,
     misa.cantidadCantos === 1 ? '1 canto' : `${misa.cantidadCantos} cantos`,
     misa.anotados === 1 ? '1 anotado' : `${misa.anotados} anotados`,
   ].filter(Boolean)

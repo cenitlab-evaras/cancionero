@@ -20,7 +20,7 @@ export default function VistaWidget({ vista }: { vista: Pintado }) {
     )
   }
   if (vista.forma === 'playlist') {
-    if (!vista.misa) return <p className="mt-2 text-[14px] text-texto-tenue">No hay una misa por delante.</p>
+    if (!vista.misa) return <p className="mt-2 text-[14px] text-texto-tenue">No hay una celebración por delante.</p>
     if (vista.filas.length === 0) {
       return (
         <p className="mt-2 text-[14px] text-texto-tenue">

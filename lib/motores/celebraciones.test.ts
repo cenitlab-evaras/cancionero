@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { momentosDeMisa, ofrecerEnMomentosPropios, ordenarParaCelebracion, pendientesDeCelebracion } from './celebraciones'
+import { momentosDeMisa, nombreDeTipo, ofrecerEnLibre, ofrecerEnMomentosPropios, ordenarParaCelebracion, pendientesDeCelebracion } from './celebraciones'
 
 const momentos = [
   { id: 'e', nombre: 'Entrada', orden: 10, celebracion: null },
   { id: 'en', nombre: 'Entrada de los novios', orden: 5, celebracion: 'matrimonio' },
   { id: 'ra', nombre: 'Rito del agua', orden: 45, celebracion: 'bautizo' },
   { id: 'c', nombre: 'Comunión', orden: 90, celebracion: null },
+  { id: 'ce', nombre: 'Cantos del ensayo', orden: 1, celebracion: 'ensayo' },
 ]
 
 describe('momentosDeMisa', () => {
@@ -14,6 +15,28 @@ describe('momentosDeMisa', () => {
   })
   it('matrimonio suma los suyos, en orden, y no los de bautizo', () => {
     expect(momentosDeMisa(momentos, 'matrimonio').map((m) => m.id)).toEqual(['en', 'e', 'c'])
+  })
+  it('una celebración libre (ensayo) ve solo sus propios momentos', () => {
+    expect(momentosDeMisa(momentos, 'ensayo', true).map((m) => m.id)).toEqual(['ce'])
+  })
+})
+
+describe('ofrecerEnLibre', () => {
+  const disponibles = [
+    { id: 'b', titulo: 'Beta', momentoId: 'e', momentoNombre: 'Entrada', momentoOrden: 10 },
+    { id: 'a', titulo: 'Alfa', momentoId: 'c', momentoNombre: 'Comunión', momentoOrden: 90 },
+    { id: 'b', titulo: 'Beta', momentoId: 'c', momentoNombre: 'Comunión', momentoOrden: 90 },
+  ]
+  const unico = { id: 'ce', nombre: 'Cantos del ensayo', orden: 1 }
+  it('ofrece cada canto una sola vez en el momento libre, por título', () => {
+    const r = ofrecerEnLibre(disponibles, unico)
+    expect(r.map((c) => [c.id, c.momentoId, c.momentoNombre])).toEqual([
+      ['a', 'ce', 'Cantos del ensayo'],
+      ['b', 'ce', 'Cantos del ensayo'],
+    ])
+  })
+  it('sin momento libre no ofrece nada', () => {
+    expect(ofrecerEnLibre(disponibles, undefined)).toEqual([])
   })
 })
 
@@ -64,5 +87,13 @@ describe('ofrecerEnMomentosPropios', () => {
   })
   it('sin marcados, nada nuevo', () => {
     expect(ofrecerEnMomentosPropios(disponibles, propios, new Set())).toHaveLength(3)
+  })
+})
+
+describe('nombreDeTipo', () => {
+  it('sin tipo es una misa; con tipo, su nombre con mayúscula', () => {
+    expect(nombreDeTipo(null)).toBe('Misa')
+    expect(nombreDeTipo('ensayo')).toBe('Ensayo')
+    expect(nombreDeTipo('matrimonio')).toBe('Matrimonio')
   })
 })

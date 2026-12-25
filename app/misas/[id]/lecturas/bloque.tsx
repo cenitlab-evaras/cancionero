@@ -66,7 +66,7 @@ export default function BloqueLecturas({
       {partes.length === 0 ? (
         <>
           <p className="mt-2 text-sm text-texto-tenue">
-            Esta misa todavía no tiene lecturas.
+            Esta celebración todavía no tiene lecturas.
           </p>
           <button
             type="button"

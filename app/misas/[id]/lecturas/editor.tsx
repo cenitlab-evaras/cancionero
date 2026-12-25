@@ -280,7 +280,7 @@ export default function Editor({
               </BotonIcono>
             </div>
             <span className="text-sm text-texto-tenue">
-              Por defecto la de la misa. Cámbiala para traer otro día.
+              Por defecto la de la celebración. Cámbiala para traer otro día.
             </span>
           </div>
 

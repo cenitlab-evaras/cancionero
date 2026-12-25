@@ -33,7 +33,7 @@ export default async function HistorialPage() {
           <h1 className="titulo-pantalla leading-tight">Historial</h1>
           <p className="mt-2 max-w-prose text-base">Todavía no perteneces a ningún coro.</p>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-            El historial se arma con las misas de un coro. Cuando pertenezcas a uno, vas a verlo acá.
+            El historial se arma con las celebraciones de un coro. Cuando pertenezcas a uno, vas a verlo acá.
           </p>
         </main>
       </>
@@ -51,7 +51,7 @@ export default async function HistorialPage() {
       {/* Destino de primer nivel (se llega desde «Más»): sin flecha de volver. */}
       <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-16">
         <h1 className="titulo-pantalla leading-tight">Historial</h1>
-        <p className="mt-1 max-w-prose text-sm text-texto-tenue">Cuentan las misas que ya pasaron.</p>
+        <p className="mt-1 max-w-prose text-sm text-texto-tenue">Cuentan las celebraciones que ya pasaron.</p>
 
         {cantados.length === 0 && nunca.length === 0 && (
           <p className="py-10 text-sm text-texto-tenue">Este coro todavía no tiene canciones.</p>
@@ -59,8 +59,8 @@ export default async function HistorialPage() {
 
         {cantados.length === 0 && nunca.length > 0 && (
           <p className="mt-8 max-w-prose text-sm text-texto-tenue">
-            Todavía no hay ninguna misa pasada registrada, así que ningún canto tiene historial.
-            Cuando se arme una misa con fecha y esa fecha pase, va a aparecer acá.
+            Todavía no hay ninguna celebración pasada registrada, así que ningún canto tiene historial.
+            Cuando se arme una celebración con fecha y esa fecha pase, va a aparecer acá.
           </p>
         )}
 
@@ -120,7 +120,7 @@ export default async function HistorialPage() {
               Nunca cantados
             </TituloSeccion>
             <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-              Están en el repertorio pero no han sonado en ninguna misa.
+              Están en el repertorio pero no han sonado en ninguna celebración.
             </p>
 
             {/* 516 títulos planos eran un muro (2026-11-20): el hallazgo es el

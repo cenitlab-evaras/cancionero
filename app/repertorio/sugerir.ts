@@ -53,7 +53,7 @@ async function contexto(raw: unknown) {
   // sentido —la base lo volvería imposible con su check—, así que se rechaza con
   // un error que lo diga en vez de callarlo o guardar una propuesta a medias.
   if (datos.data.nota && datos.data.misaId === null) {
-    return { ok: false as const, error: 'El porqué solo va con una misa.' }
+    return { ok: false as const, error: 'El porqué solo va con una celebración.' }
   }
 
   const sesion = await obtenerSesion()

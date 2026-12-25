@@ -471,7 +471,7 @@ function Detalle({
   } else if (x.titulo) {
     filas.push(['Pantalla', x.titulo])
   }
-  if (x.misa) filas.push(['Misa', x.misa])
+  if (x.misa) filas.push(['Celebración', x.misa])
   if (lectura.length) filas.push(['Lectura', lectura.join(' · ')])
   if (equipo.length) filas.push(['Equipo', equipo.join(' · ')])
   if (x.version) filas.push(['Versión', x.version])

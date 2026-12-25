@@ -38,9 +38,10 @@ import ArchivarMisa from './archivar'
 import GuardarMisaSinConexion from '@/app/componentes/sin-conexion/guardar-misa'
 import { esMisaParaGuardar } from '@/lib/motores/sin-conexion'
 import { guardarContextoDeMisa } from '../acciones'
+import { nombreDeTipo } from '@/lib/motores/celebraciones'
 import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: tituloDe('Misa') }
+export const metadata = { title: tituloDe('Celebración') }
 
 /**
  * La misa, en el orden en que se canta.
@@ -67,7 +68,7 @@ export default async function MisaPage({
         <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
           <h1 className="titulo-pantalla leading-tight text-peligro">
-            No tienes acceso a esta misa
+            No tienes acceso a esta celebración
           </h1>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">
             Pertenece a un coro del que no eres parte, o ya no existe.
@@ -76,7 +77,7 @@ export default async function MisaPage({
             href="/misas"
             className="mt-6 inline-block text-sm text-acento underline underline-offset-2"
           >
-            Volver a las misas
+            Volver a las celebraciones
           </Link>
         </main>
       </>
@@ -169,7 +170,7 @@ export default async function MisaPage({
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-10">
         <div className="-ml-3 pt-2">
-          <EnlaceIcono href="/misas" etiqueta="Volver a las misas">
+          <EnlaceIcono href="/misas" etiqueta="Volver a las celebraciones">
             <IconoVolver />
           </EnlaceIcono>
         </div>
@@ -183,7 +184,7 @@ export default async function MisaPage({
         <p className="mt-1 text-base text-texto-tenue">
           {misa.fecha ? fechaLarga(misa.fecha) : 'Sin fecha'} · {cantos}
         </p>
-        {/* Piloto (P17): la misa de hoy o la que viene queda guardada en el
+        {/* Piloto (P17): la celebración de hoy o la que viene queda guardada en el
             teléfono para leerla sin señal. */}
         {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
           <GuardarMisaSinConexion misaId={misa.id} />
@@ -218,7 +219,7 @@ export default async function MisaPage({
               misaId={misa.id}
               coro={coroNombre}
               nivel={contextoNivel}
-              celebracion={misa.celebracion}
+              tipo={nombreDeTipo(misa.tipoCelebracion)}
               lugar={misa.lugar}
               puedeEditar={puedeEditar}
               onGuardarContexto={guardarContextoDeMisa}
@@ -240,7 +241,7 @@ export default async function MisaPage({
 
         {misa.cantos.length === 0 ? (
           <p className="mt-8 max-w-prose text-sm text-texto-tenue">
-            Esta misa todavía no tiene cantos.
+            Esta celebración todavía no tiene cantos.
             {puedeEditar
               ? ' Toca «Editar» para asignarle uno por momento.'
               : ' Cuando tu director la arme, aparecen acá.'}
@@ -270,12 +271,12 @@ export default async function MisaPage({
         )}
 
         {/* H17 · Lo que el coro pidió para este domingo. Va antes de «Quién va»
-            porque habla de la misa; quién va habla de las personas. Y solo
+            porque habla de la celebración; quién va habla de las personas. Y solo
             aparece si alguien pidió algo: un bloque vacío en cada misa sería
             ruido en la pantalla que se abre para tocar. */}
         {!facil && pedidosRankeados.length > 0 && (
           <section className="mt-10 border-t border-borde pt-6">
-            <TituloSeccion>Pedidos para esta misa</TituloSeccion>
+            <TituloSeccion>Pedidos para esta celebración</TituloSeccion>
             <ul className="mt-2 divide-y divide-borde border-t border-borde">
               {pedidosRankeados.map((f) => (
                 <li key={`${f.cantoId}·${f.momentoId}`} className="flex items-start gap-3 py-2.5">
@@ -310,13 +311,13 @@ export default async function MisaPage({
             </ul>
             {puedeEditar && (
               <p className="mt-2 text-sm text-texto-tenue">
-                Pedir no es asignar: los metes tú desde «Armar la misa».
+                Pedir no es asignar: los metes tú desde «Armar la celebración».
               </p>
             )}
           </section>
         )}
 
-        {/* H15 · Quién va. Debajo de los cantos porque la misa es lo primero;
+        {/* H15 · Quién va. Debajo de los cantos porque la celebración es lo primero;
             arriba de todo estaría compitiendo con lo que se viene a leer. */}
         {puedeVerQuienVa && (
           <section className="mt-10 border-t border-borde pt-6">
@@ -345,7 +346,7 @@ export default async function MisaPage({
               <p className="mt-5 max-w-prose text-sm text-texto-tenue">
                 {abierta
                   ? 'Todavía no se anotó nadie. Sé el primero y el resto del coro lo va a ver.'
-                  : 'Nadie se anotó a esta misa.'}
+                  : 'Nadie se anotó a esta celebración.'}
               </p>
             ) : (
               <>
@@ -414,7 +415,7 @@ export default async function MisaPage({
           </section>
         )}
 
-        {/* La misa vieja se archiva desde acá (2026-11-23): sale de la app y
+        {/* La celebración vieja se archiva desde acá (2026-11-23): sale de la app y
             queda en la base como respaldo. Solo se ofrece cuando ya pasó, que
             es exactamente lo que la acción acepta. La confirmación vive en la
             isla, porque archivar es destructivo y el gesto anterior la pedía. */}

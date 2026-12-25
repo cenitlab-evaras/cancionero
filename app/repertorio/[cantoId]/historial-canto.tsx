@@ -37,12 +37,12 @@ export default function HistorialDelCanto({
   if (veces === 0) {
     return (
       <p className="text-sm text-texto-tenue">
-        Todavía no se ha cantado en ninguna misa.
+        Todavía no se ha cantado en ninguna celebración.
         {agendadas.length > 0 && (
           <>
             {' '}
             {/* El aviso que evita el «esto está roto»: el canto está puesto en
-                una misa que todavía no ocurrió, y por eso no cuenta. */}
+                una celebración que todavía no ocurrió, y por eso no cuenta. */}
             Está en <span className="text-texto">{agendadas[0].misaNombre}</span> del{' '}
             {fechaCorta(agendadas[0].fecha, agendadas[0].fecha.slice(0, 4) !== anioActual)}, que
             todavía no ocurrió.
@@ -74,7 +74,7 @@ export default function HistorialDelCanto({
           ))}
         </ul>
 
-        {/* «En qué parte de la misa lo cantamos» — la otra mitad de lo que se
+        {/* «En qué parte de la celebración lo cantamos» — la otra mitad de lo que se
             pidió. Con un solo momento no se repite la tabla: se dice y basta. */}
         {porMomento.length === 1 ? (
           <p>Siempre en {porMomento[0].momento}.</p>

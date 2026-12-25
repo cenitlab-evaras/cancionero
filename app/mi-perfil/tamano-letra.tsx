@@ -86,7 +86,7 @@ export default function TamanoLetra({
       </div>
 
       <p className="mt-1 text-[13px] text-texto-tenue">
-        Vale para todos los cantos y para la misa.
+        Vale para todos los cantos y para la celebración.
       </p>
 
       <div

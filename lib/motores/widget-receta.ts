@@ -102,7 +102,7 @@ export function instruccionesParaModelo(momentos: string[]): string {
   return [
     'Convierte el pedido de un integrante de un coro católico en una receta JSON para un widget.',
     'Responde SOLO un objeto JSON con esta forma:',
-    '{"nombre": string (2 a 3 palabras, máximo 24 letras, en español, sin números ni «Top»; ej. "Más cantadas", "Lecturas de hoy", "Próximas misas"), "fuente": "cantos"|"misas"|"favoritas"|"lecturas"|"proxima_misa"|"inscripciones"|"celebracion",',
+    '{"nombre": string (2 a 3 palabras, máximo 24 letras, en español, sin números ni «Top»; ej. "Más cantadas", "Lecturas de hoy", "Próximas celebraciones"), "fuente": "cantos"|"misas"|"favoritas"|"lecturas"|"proxima_misa"|"inscripciones"|"celebracion",',
     ' "filtro": {"momento"?: string, "orden"?: "mas_cantados"|"menos_cantados"|"olvidados",',
     '  "cuando"?: "proximas"|"pasadas", "celebracion"?: "matrimonio"|"bautizo", "tope"?: entero 1-10},',
     ' "forma": "lista"|"ranking"|"agenda"|"numero"|"lecturas"|"playlist"|"inscripcion"|"escena"}',

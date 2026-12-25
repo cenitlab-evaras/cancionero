@@ -46,7 +46,6 @@ export default function Armador({
   disponibles,
   hoy,
   momentos,
-  celebracion,
   lugar,
   paraCelebracion = null,
 }: {
@@ -57,8 +56,7 @@ export default function Armador({
   hoy: string
   /** El catálogo de momentos, en orden litúrgico: es el mapa del armado. */
   momentos: { nombre: string; orden: number }[]
-  /** Texto libre de la misa; el otro camino es el lápiz del contexto. */
-  celebracion: string | null
+  /** Texto libre; el otro camino es el lápiz del contexto. */
   lugar: string | null
   /**
    * 2026-12-24 · Misa de Matrimonio o Bautizo: en cada momento van primero
@@ -70,10 +68,7 @@ export default function Armador({
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pendiente, empezar] = useTransition()
-  // Los dos textos se editan acá y en el contexto con la MISMA acción, que
-  // escribe las dos columnas: por eso se manda siempre el par completo y no
-  // se puede guardar una sola sin borrar la otra.
-  const [valorCelebracion, setValorCelebracion] = useState(celebracion ?? '')
+  // 2026-12-25 · El texto libre «Celebración» se quitó: el tipo ya lo dice.
   const [valorLugar, setValorLugar] = useState(lugar ?? '')
   // Piloto (P16 del grilling, 2026-12-22): buscar en vez de abrir segmentos, y
   // deshacer el último agregar o quitar sin tener que buscarlo de nuevo.
@@ -126,7 +121,6 @@ export default function Armador({
       guardarContextoDeMisa({
         misaId,
         // Vacío es válido: la acción lo guarda como «sin indicar».
-        celebracion: valorCelebracion.trim(),
         lugar: valorLugar.trim(),
       })
     )
@@ -242,22 +236,10 @@ export default function Armador({
         </p>
       )}
 
-      {/* La spec pide la celebración y el lugar como texto libre al armar la
-          misa; el lápiz del contexto sigue siendo el atajo. Guarda con
-          `guardarContextoDeMisa`: un solo zod, una sola RLS. */}
+      {/* El lugar, como texto libre al armar; el lápiz del contexto sigue
+          siendo el atajo. Guarda con `guardarContextoDeMisa`. */}
       <form onSubmit={guardarContexto} className="mt-5 border-b border-borde pb-4">
         <div className="flex gap-2">
-          <label className="min-w-0 flex-1">
-            <span className="block text-[12px] font-bold text-texto-tenue">Celebración</span>
-            <input
-              value={valorCelebracion}
-              onChange={(e) => setValorCelebracion(e.target.value)}
-              maxLength={200}
-              placeholder="Domingo"
-              disabled={pendiente}
-              className={`${CAMPO} mt-1`}
-            />
-          </label>
           <label className="min-w-0 flex-1">
             <span className="block text-[12px] font-bold text-texto-tenue">Lugar</span>
             <input
@@ -276,14 +258,14 @@ export default function Armador({
             disabled={pendiente}
             className={clasesBotonIcono('borde', 'px-4')}
           >
-            Guardar contexto
+            Guardar lugar
           </button>
         </div>
       </form>
 
       <div className="mt-5 flex items-center justify-between gap-3">
         <h2 className="text-[13px] font-bold text-texto">
-          En la misa · {asignados.length}
+          En la celebración · {asignados.length}
         </h2>
         <span className="font-cifrado text-[12px] text-texto-tenue">toca para ordenar</span>
       </div>
@@ -295,7 +277,7 @@ export default function Armador({
       ) : (
         grupos.map((g) => (
           <section key={g.clave} className="mt-4">
-            {/* El segmento y cuánto tiene: así se ve cómo se llena la misa. */}
+            {/* El segmento y cuánto tiene: así se ve cómo se llena la celebración. */}
             <div className="flex items-baseline justify-between gap-3">
               <h3 className="text-[12px] font-bold tracking-[0.1em] text-texto-tenue uppercase">
                 {g.nombre} · {g.filas.length}
@@ -348,7 +330,7 @@ export default function Armador({
                       <IconoBajar tamano={18} />
                     </BotonIcono>
                     <BotonIcono
-                      etiqueta={`Quitar ${c.titulo} de la misa`}
+                      etiqueta={`Quitar ${c.titulo} de la celebración`}
                       onClick={() =>
                         correr(() => quitarCanto({ misaId, filaId: c.id }), {
                           tipo: 'quitado',
@@ -374,7 +356,7 @@ export default function Armador({
                   <div className="mt-1.5 flex items-center gap-2">
                     <span className="w-12 shrink-0 text-sm text-texto-tenue">Tono</span>
                     <BotonIcono
-                      etiqueta={`Bajar el tono de ${c.titulo} en esta misa`}
+                      etiqueta={`Bajar el tono de ${c.titulo} en esta celebración`}
                       apariencia="borde"
                       disabled={pendiente}
                       onClick={() => fijarTono(c.id, cambiarTonoDeMisa(c.tonoDeMisa, -1))}
@@ -385,7 +367,7 @@ export default function Armador({
                       {tonalidadDeLaFila(c.tonalidadOriginal, c.tonoDeMisa) ?? semitonos(c.tonoDeMisa)}
                     </span>
                     <BotonIcono
-                      etiqueta={`Subir el tono de ${c.titulo} en esta misa`}
+                      etiqueta={`Subir el tono de ${c.titulo} en esta celebración`}
                       apariencia="borde"
                       disabled={pendiente}
                       onClick={() => fijarTono(c.id, cambiarTonoDeMisa(c.tonoDeMisa, 1))}
@@ -457,7 +439,7 @@ export default function Armador({
         )
       ) : disponibles.length === 0 ? (
         <p className="mt-2 text-sm text-texto-tenue">
-          Todos los cantos del repertorio ya están en esta misa.
+          Todos los cantos del repertorio ya están en esta celebración.
         </p>
       ) : (
         Object.entries(porMomento).map(([momento, cantos]) => {

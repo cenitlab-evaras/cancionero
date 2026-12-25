@@ -20,14 +20,14 @@ const ITEMS = [
   ['Barra de abajo', 'Anterior, Aa, auto-scroll y siguiente, siempre a la vista.'],
   ['Aa', 'Pequeño, Regular o Grande. Se guarda para ti.'],
   ['Acordes', 'La nota musical muestra u oculta los acordes.'],
-  ['Lecturas y partes', 'El libro abre las lecturas; la lista, los cantos de la misa.'],
+  ['Lecturas y partes', 'El libro abre las lecturas; la lista, los cantos de la celebración.'],
   [
     'Contexto',
     'Toca los íconos de coro, complejidad, celebración o lugar: la info aparece debajo y se colapsa sola en unos segundos. La complejidad es baja si todas ya se ensayaron o cantaron, media si varias están en ensayo y alta si son nuevas, sin ensayar. Las barras son una, dos o tres.',
   ],
   [
-    'Misas, en calendario',
-    'La pestaña Misas abre el mes: cada día con misa marca si tiene lecturas (libro) y propuestas (punto). Toca un día para ver su resumen y abrir la misa.',
+    'Celebraciones, en calendario',
+    'La pestaña Celebraciones abre el mes: cada día con celebración marca si tiene lecturas (libro) y propuestas (punto). Toca un día para ver su resumen y abrir la celebración.',
   ],
 ] as const
 

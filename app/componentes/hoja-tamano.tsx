@@ -231,14 +231,14 @@ export function HojaPartes({
   return (
     <>
       <BotonIcono
-        etiqueta="Cantos de la misa"
+        etiqueta="Cantos de la celebración"
         aria-expanded={abierto}
         onClick={() => setAbierto(true)}
       >
         <IconoLista />
       </BotonIcono>
 
-      <Hoja abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Cantos de la misa">
+      <Hoja abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Cantos de la celebración">
         <ol className="mt-1">
           {cantos.map((canto, i) => {
             const actual = canto.id === actualId

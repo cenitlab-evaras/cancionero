@@ -150,20 +150,20 @@ export default function Sugerir({
 
       {/* Se dice lo que ya está propuesto con OTRO alcance, porque es la
           confusión inevitable de haber pedido las dos cosas: alguien la propone
-          en general, cambia el selector a una misa y el botón vuelve a decir
+          en general, cambia el selector a una celebración y el botón vuelve a decir
           «Proponer» como si no hubiera hecho nada. */}
       {!puesta && yaSugirio(mias, cantoId, momentoId, null) && alcance !== null && (
         <p className="mt-1.5 text-sm text-texto-tenue">Ya lo propusiste en general.</p>
       )}
 
-      {/* H30 · Al elegir una misa, qué se lee en ella (plegado) y el porqué. La
+      {/* H30 · Al elegir una celebración, qué se lee en ella (plegado) y el porqué. La
           propuesta general no lleva ninguna de las dos cosas. */}
       {alcance !== null && (
         <div className="mt-2 flex flex-col gap-2">
           {lecturasDeLaMisa.length > 0 && (
             <details className="group rounded-lg border border-borde bg-superficie">
               <summary className="tactil flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm text-texto-tenue [&::-webkit-details-marker]:hidden">
-                <span className="flex-1">Lecturas de esta misa</span>
+                <span className="flex-1">Lecturas de esta celebración</span>
                 <IconoDesplegar className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
               <ul className="px-3 pb-2 text-sm text-texto-tenue">

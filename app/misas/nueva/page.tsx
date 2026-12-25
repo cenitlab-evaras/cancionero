@@ -8,7 +8,7 @@ import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioMisa from './formulario'
 import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: tituloDe('Nueva misa') }
+export const metadata = { title: tituloDe('Nueva celebración') }
 
 export default async function NuevaMisaPage() {
   const sesion = await obtenerSesion()
@@ -26,13 +26,13 @@ export default async function NuevaMisaPage() {
             No tienes permiso para crear misas
           </h1>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-            Armar la misa es trabajo del director del coro.
+            Armar la celebración es trabajo del director del coro.
           </p>
           <Link
             href="/misas"
             className="mt-6 inline-block text-sm text-acento underline underline-offset-2"
           >
-            Volver a las misas
+            Volver a las celebraciones
           </Link>
         </main>
       </>
@@ -44,11 +44,11 @@ export default async function NuevaMisaPage() {
       <Cabecera sesion={sesion} />
       <main className="mx-auto w-full max-w-md flex-1 px-4 pb-10">
         <div className="-ml-3 pt-2">
-          <EnlaceIcono href="/misas" etiqueta="Volver a las misas">
+          <EnlaceIcono href="/misas" etiqueta="Volver a las celebraciones">
             <IconoVolver />
           </EnlaceIcono>
         </div>
-        <h1 className="titulo-pantalla mt-1 leading-tight">Nueva misa</h1>
+        <h1 className="titulo-pantalla mt-1 leading-tight">Nueva celebración</h1>
         <p className="mt-1 text-sm text-texto-tenue">
           Después le asignas un canto por momento.
         </p>

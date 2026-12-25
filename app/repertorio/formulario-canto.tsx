@@ -277,7 +277,7 @@ export default function FormularioCanto({
         </div>
         <span className={AYUDA}>
           «En ensayo» marca el canto en el repertorio para que el coro sepa que todavía se está
-          sacando. No lo esconde ni impide agregarlo a una misa.
+          sacando. No lo esconde ni impide agregarlo a una celebración.
         </span>
         {/* Antes era un «· archivado» pegado a la etiqueta. Dicho entero se
             entiende qué implica: lo mismo que hace `guardar` más arriba. */}

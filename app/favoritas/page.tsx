@@ -46,7 +46,7 @@ export default async function FavoritasPage({
             Necesitas pertenecer a un coro para guardar favoritas.
           </p>
           <Link href="/" className="mt-6 inline-block text-sm text-acento underline underline-offset-2">
-            Volver a Mi misa
+            Volver a Mi celebración
           </Link>
         </main>
       </>
@@ -65,7 +65,7 @@ export default async function FavoritasPage({
 
       <main className="mx-auto w-full max-w-2xl px-4 pt-2 pb-10">
         <div className="-ml-3 pt-2">
-          <EnlaceIcono href="/" etiqueta="Volver a Mi misa">
+          <EnlaceIcono href="/" etiqueta="Volver a Mi celebración">
             <IconoVolver />
           </EnlaceIcono>
         </div>

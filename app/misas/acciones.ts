@@ -23,7 +23,7 @@ import { hoyISO } from '@/lib/datos/historial'
 
 export type Resultado = { ok: true } | { ok: false; error: string }
 
-const NO_HABILITADO = 'No tienes permiso para editar las misas de este coro.'
+const NO_HABILITADO = 'No tienes permiso para editar las celebraciones de este coro.'
 
 /** Sesión + capacidad + el coro activo, que es lo que las cuatro acciones necesitan. */
 type Contexto = { ok: false; error: string } | { ok: true; coroId: string }
@@ -39,11 +39,11 @@ async function exigir(capacidad: Capacidad): Promise<Contexto> {
 // -----------------------------------------------------------------------------
 
 const Crear = z.object({
-  nombre: z.string().trim().min(1, 'Ponle un nombre a la misa.'),
+  nombre: z.string().trim().min(1, 'Ponle un nombre a la celebración.'),
   // Vacío es válido: una misa sin fecha es legítima (PRD §18-6).
   fecha: z.string().trim().optional(),
-  // 2026-12-24 · Matrimonio o Bautizo; vacío = misa de siempre.
-  tipo: z.enum(['', 'matrimonio', 'bautizo']).optional(),
+  // 2026-12-24 · Matrimonio, Bautizo o Ensayo; vacío = misa de siempre.
+  tipo: z.enum(['', 'matrimonio', 'bautizo', 'ensayo']).optional(),
 })
 
 export async function crearMisa(raw: unknown): Promise<Resultado> {
@@ -67,7 +67,7 @@ export async function crearMisa(raw: unknown): Promise<Resultado> {
     .select('id')
     .single()
 
-  if (error || !data) return { ok: false, error: 'No pudimos crear la misa.' }
+  if (error || !data) return { ok: false, error: 'No pudimos crear la celebración.' }
 
   revalidatePath('/misas')
   redirect(`/misas/${data.id}/editar`)
@@ -97,7 +97,7 @@ export async function agregarCanto(raw: unknown): Promise<Resultado> {
   if (!ctx.ok) return ctx
 
   const misa = await obtenerMisa(datos.data.misaId)
-  if (!misa) return { ok: false, error: 'No tienes acceso a esta misa.' }
+  if (!misa) return { ok: false, error: 'No tienes acceso a esta celebración.' }
 
   const supabase = await createClient()
 
@@ -110,6 +110,15 @@ export async function agregarCanto(raw: unknown): Promise<Resultado> {
   // Un momento propio (Entrada de los novios…) solo va en su celebración.
   if (momento.celebracion && momento.celebracion !== misa.tipoCelebracion) {
     return { ok: false, error: 'Ese momento es de otra celebración.' }
+  }
+  // Una celebración libre (Ensayo) no tiene los momentos de toda misa.
+  if (!momento.celebracion && misa.tipoCelebracion) {
+    const { data: tipo } = await supabase
+      .from('celebraciones')
+      .select('libre')
+      .eq('codigo', misa.tipoCelebracion)
+      .maybeSingle()
+    if (tipo?.libre) return { ok: false, error: 'Un ensayo no tiene ese momento.' }
   }
 
   const posicion = ordenDeInsercion(
@@ -138,7 +147,7 @@ export async function agregarCanto(raw: unknown): Promise<Resultado> {
     const yaEstaba = errInsert.code === '23505'
     return {
       ok: false,
-      error: yaEstaba ? 'Ese canto ya está en la misa.' : 'No pudimos agregar el canto.',
+      error: yaEstaba ? 'Ese canto ya está en la celebración.' : 'No pudimos agregar el canto.',
     }
   }
 
@@ -174,7 +183,7 @@ export async function quitarCanto(raw: unknown): Promise<Resultado> {
   if (!ctx.ok) return ctx
 
   const misa = await obtenerMisa(datos.data.misaId)
-  if (!misa) return { ok: false, error: 'No tienes acceso a esta misa.' }
+  if (!misa) return { ok: false, error: 'No tienes acceso a esta celebración.' }
 
   const supabase = await createClient()
   const { data: borradas, error } = await supabase
@@ -185,7 +194,7 @@ export async function quitarCanto(raw: unknown): Promise<Resultado> {
 
   if (error) return { ok: false, error: 'No pudimos quitar el canto.' }
   // Cero filas sin error es la RLS diciendo que no (§14), o que ya no estaba.
-  if (!borradas?.length) return { ok: false, error: 'Ese canto ya no está en la misa, o no puedes quitarlo.' }
+  if (!borradas?.length) return { ok: false, error: 'Ese canto ya no está en la celebración, o no puedes quitarlo.' }
 
   // Quitar deja un hueco en el orden. Se renumera para que siga siendo
   // 0,1,2… y el recorrido no dependa de números arbitrarios.
@@ -220,7 +229,7 @@ export async function moverCanto(raw: unknown): Promise<Resultado> {
   if (!ctx.ok) return ctx
 
   const misa = await obtenerMisa(datos.data.misaId)
-  if (!misa) return { ok: false, error: 'No tienes acceso a esta misa.' }
+  if (!misa) return { ok: false, error: 'No tienes acceso a esta celebración.' }
 
   const fila = misa.cantos.find((c) => c.id === datos.data.filaId)
   if (!fila) return { ok: true }
@@ -287,7 +296,7 @@ export async function guardarMiInscripcion(
   raw: { aporte: unknown; instrumento: unknown }
 ): Promise<Resultado> {
   const id = z.string().uuid().safeParse(misaId)
-  if (!id.success) return { ok: false, error: 'Esa misa no existe.' }
+  if (!id.success) return { ok: false, error: 'Esa celebración no existe.' }
 
   const sesion = await obtenerSesion()
   if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
@@ -301,7 +310,7 @@ export async function guardarMiInscripcion(
   // La misa se lee con la RLS puesta: si no sale, no hay acceso, y de paso trae
   // el coro al que de verdad pertenece.
   const misa = await obtenerMisa(id.data)
-  if (!misa) return { ok: false, error: 'No tienes acceso a esta misa.' }
+  if (!misa) return { ok: false, error: 'No tienes acceso a esta celebración.' }
 
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -330,7 +339,7 @@ export async function guardarMiInscripcion(
 
 export async function retirarMiInscripcion(misaId: string): Promise<Resultado> {
   const id = z.string().uuid().safeParse(misaId)
-  if (!id.success) return { ok: false, error: 'Esa misa no existe.' }
+  if (!id.success) return { ok: false, error: 'Esa celebración no existe.' }
 
   const sesion = await obtenerSesion()
   if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
@@ -404,13 +413,13 @@ export async function archivarMisa(misaId: string): Promise<Resultado> {
 
   const supabase = await createClient()
   const { data: misa } = await supabase.from('misas').select('id, fecha').eq('id', misaId).maybeSingle()
-  if (!misa) return { ok: false, error: 'No tienes acceso a esta misa.' }
+  if (!misa) return { ok: false, error: 'No tienes acceso a esta celebración.' }
   if (!misa.fecha || misa.fecha >= hoyISO()) {
-    return { ok: false, error: 'Solo se archivan misas que ya pasaron.' }
+    return { ok: false, error: 'Solo se archivan celebraciones que ya pasaron.' }
   }
 
   const { error } = await supabase.from('misas').update({ archivada: true }).eq('id', misaId)
-  if (error) return { ok: false, error: 'No pudimos archivar la misa.' }
+  if (error) return { ok: false, error: 'No pudimos archivar la celebración.' }
 
   revalidatePath('/misas')
   revalidatePath('/')
@@ -451,19 +460,21 @@ export async function guardarContextoDeMisa(raw: unknown): Promise<Resultado> {
   if (!ctx.ok) return ctx
 
   const supabase = await createClient()
+  // 2026-12-25 · La pantalla ya no edita el texto «celebración»: solo se
+  // escribe lo que llega, para no borrar lo que una misa vieja tenga guardado.
+  const cambios: { celebracion?: string | null; lugar?: string | null } = {}
+  if (datos.data.celebracion !== undefined) cambios.celebracion = datos.data.celebracion || null
+  if (datos.data.lugar !== undefined) cambios.lugar = datos.data.lugar || null
   const { data, error } = await supabase
     .from('misas')
-    .update({
-      celebracion: datos.data.celebracion || null,
-      lugar: datos.data.lugar || null,
-    })
+    .update(cambios)
     .eq('id', datos.data.misaId)
     .select('id')
 
-  if (error) return { ok: false, error: 'No pudimos guardar la celebración y el lugar.' }
+  if (error) return { ok: false, error: 'No pudimos guardar el lugar.' }
   // Cero filas sin error es la RLS diciendo que no (§14): la misa no es de un
   // coro que este usuario pueda editar.
-  if (!data?.length) return { ok: false, error: 'No tienes acceso a esta misa.' }
+  if (!data?.length) return { ok: false, error: 'No tienes acceso a esta celebración.' }
 
   revalidatePath('/misas')
   revalidatePath(`/misas/${datos.data.misaId}`)

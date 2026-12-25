@@ -260,7 +260,7 @@ export async function enviarAProximaMisa(cantoId: string): Promise<ResultadoGest
   const sesion = await obtenerSesion()
   if (!sesion?.coroActivo) return { ok: false, error: SIN_CORO }
   if (!puede(sesion.sujeto, 'asignar_cantos_misa')) {
-    return { ok: false, error: 'Solo el director arma las misas.' }
+    return { ok: false, error: 'Solo el director arma las celebraciones.' }
   }
 
   const supabase = await createClient()
@@ -273,7 +273,7 @@ export async function enviarAProximaMisa(cantoId: string): Promise<ResultadoGest
     .limit(1)
     .maybeSingle()
 
-  if (!misa) return { ok: false, error: 'No hay una próxima misa agendada.' }
+  if (!misa) return { ok: false, error: 'No hay una próxima celebración agendada.' }
 
   const { data: vinculos } = await supabase
     .from('canto_momentos')
@@ -523,7 +523,7 @@ export async function accionEnLote(raw: unknown): Promise<ResultadoLote> {
 
   // próxima misa
   if (!puede(sesion.sujeto, 'asignar_cantos_misa')) {
-    return { ok: false, error: 'Solo el director arma las misas.' }
+    return { ok: false, error: 'Solo el director arma las celebraciones.' }
   }
   const { data: misa } = await supabase
     .from('misas')
@@ -533,7 +533,7 @@ export async function accionEnLote(raw: unknown): Promise<ResultadoLote> {
     .order('fecha', { ascending: true })
     .limit(1)
     .maybeSingle()
-  if (!misa) return { ok: false, error: 'No hay una próxima misa agendada.' }
+  if (!misa) return { ok: false, error: 'No hay una próxima celebración agendada.' }
 
   // El primer momento de cada canto, en una sola consulta.
   const { data: vinculos } = await supabase

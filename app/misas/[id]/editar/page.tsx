@@ -8,12 +8,12 @@ import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import Armador from './armador'
 import { catalogosParaEditar } from '@/lib/datos/repertorio'
-import { momentosDeMisa, ofrecerEnMomentosPropios } from '@/lib/motores/celebraciones'
+import { momentosDeMisa, ofrecerEnLibre, ofrecerEnMomentosPropios } from '@/lib/motores/celebraciones'
 import { celebracionesDelCoro } from '@/lib/datos/celebraciones'
 import { hoyISO } from '@/lib/datos/historial'
 import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: tituloDe('Armar la misa') }
+export const metadata = { title: tituloDe('Armar la celebración') }
 
 export default async function EditarMisaPage({
   params,
@@ -33,13 +33,13 @@ export default async function EditarMisaPage({
         <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
           <h1 className="titulo-pantalla leading-tight text-peligro">
-            No tienes acceso a esta misa
+            No tienes acceso a esta celebración
           </h1>
           <Link
             href="/misas"
             className="mt-6 inline-block text-sm text-acento underline underline-offset-2"
           >
-            Volver a las misas
+            Volver a las celebraciones
           </Link>
         </main>
       </>
@@ -54,16 +54,16 @@ export default async function EditarMisaPage({
         <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-4 pt-6 pb-10">
           <h1 className="titulo-pantalla leading-tight text-peligro">
-            No tienes permiso para armar esta misa
+            No tienes permiso para armar esta celebración
           </h1>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-            Asignar los cantos de la misa es trabajo del director del coro.
+            Asignar los cantos de la celebración es trabajo del director del coro.
           </p>
           <Link
             href={`/misas/${id}`}
             className="mt-6 inline-block text-sm text-acento underline underline-offset-2"
           >
-            Ver la misa
+            Ver la celebración
           </Link>
         </main>
       </>
@@ -82,19 +82,25 @@ export default async function EditarMisaPage({
     ),
     misa.tipoCelebracion ? celebracionesDelCoro(misa.coroId) : Promise.resolve(null),
   ])
-  const momentos = momentosDeMisa(todos, misa.tipoCelebracion)
-  const permitidos = new Set(momentos.map((m) => m.id))
   const celebracion = celebraciones?.catalogo.find((c) => c.codigo === misa.tipoCelebracion)
-  const paraCelebracion = celebracion
-    ? { nombre: celebracion.nombre, marcados: celebraciones!.marcas.filter((m) => m.celebracion === celebracion.codigo).map((m) => m.cantoId) }
-    : null
+  // 2026-12-25 · Una celebración libre (Ensayo) no tiene momentos fijos: un
+  // solo momento y cualquier canto del repertorio.
+  const libre = celebracion?.libre === true
+  const momentos = momentosDeMisa(todos, misa.tipoCelebracion, libre)
+  const permitidos = new Set(momentos.map((m) => m.id))
+  const paraCelebracion =
+    celebracion && !libre
+      ? { nombre: celebracion.nombre, marcados: celebraciones!.marcas.filter((m) => m.celebracion === celebracion.codigo).map((m) => m.cantoId) }
+      : null
   // Los momentos propios casi nunca están en la ficha de un canto: ahí se
   // ofrecen los marcados para la celebración.
-  const disponibles = ofrecerEnMomentosPropios(
-    todosDisponibles.filter((c) => permitidos.has(c.momentoId)),
-    momentos.filter((m) => m.celebracion !== null),
-    new Set(paraCelebracion?.marcados ?? [])
-  )
+  const disponibles = libre
+    ? ofrecerEnLibre(todosDisponibles, momentos[0])
+    : ofrecerEnMomentosPropios(
+        todosDisponibles.filter((c) => permitidos.has(c.momentoId)),
+        momentos.filter((m) => m.celebracion !== null),
+        new Set(paraCelebracion?.marcados ?? [])
+      )
 
   return (
     <>
@@ -102,7 +108,7 @@ export default async function EditarMisaPage({
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-10">
         <div className="-ml-3 pt-2">
-          <EnlaceIcono href={`/misas/${misa.id}`} etiqueta="Volver a la misa">
+          <EnlaceIcono href={`/misas/${misa.id}`} etiqueta="Volver a la celebración">
             <IconoVolver />
           </EnlaceIcono>
         </div>
@@ -110,8 +116,10 @@ export default async function EditarMisaPage({
           {misa.nombre}
         </h1>
         <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-          Elige los cantos de cada momento. Si hace falta, fija el tono con el que se cantan en
-          esta misa.
+          {libre
+            ? 'Elige los cantos que quieras ensayar, en el orden que quieras.'
+            : 'Elige los cantos de cada momento.'}{' '}
+          Si hace falta, fija el tono con el que se cantan en esta celebración.
         </p>
 
         <Armador
@@ -120,7 +128,6 @@ export default async function EditarMisaPage({
           disponibles={disponibles}
           hoy={hoyISO()}
           momentos={momentos.map((m) => ({ nombre: m.nombre, orden: m.orden }))}
-          celebracion={misa.celebracion}
           lugar={misa.lugar}
           paraCelebracion={paraCelebracion}
         />

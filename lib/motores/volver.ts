@@ -45,7 +45,7 @@ export function volverDeLectura(
     default:
       if (nivel === 'facil') {
         return rolLocal === 'miembro'
-          ? { href: '/', etiqueta: 'Volver a Mi misa' }
+          ? { href: '/', etiqueta: 'Volver a Mi celebración' }
           : { href: '/', etiqueta: 'Volver a Hoy' }
       }
       return { href: '/repertorio', etiqueta: 'Volver a las canciones' }

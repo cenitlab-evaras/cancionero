@@ -29,7 +29,7 @@ import {
  * falta un temporizador en un ref.
  */
 
-type Clave = 'coro' | 'nivel' | 'celebracion' | 'lugar'
+type Clave = 'coro' | 'nivel' | 'tipo' | 'lugar'
 
 type Nivel = {
   nivel: 'baja' | 'media' | 'alta'
@@ -58,7 +58,7 @@ export default function ContextoMisa({
   misaId,
   coro,
   nivel,
-  celebracion,
+  tipo,
   lugar,
   puedeEditar,
   onGuardarContexto,
@@ -66,13 +66,13 @@ export default function ContextoMisa({
   misaId: string
   coro: string
   nivel: Nivel
-  celebracion: string | null
+  /** 2026-12-25 · El tipo de la celebración (Misa, Matrimonio, Bautizo, Ensayo). */
+  tipo: string
   lugar: string | null
   puedeEditar: boolean
   /** La server action, atada a la misa por el `misaId` de arriba. */
   onGuardarContexto: (raw: {
     misaId: string
-    celebracion: string
     lugar: string
   }) => Promise<Resultado>
 }) {
@@ -82,7 +82,6 @@ export default function ContextoMisa({
   // `null` en el campo no existe para el zod de la acción: para vaciar se manda
   // la cadena vacía, que la acción convierte en NULL. Nunca `null` (lo rechaza).
   const [editando, setEditando] = useState(false)
-  const [valorCelebracion, setValorCelebracion] = useState('')
   const [valorLugar, setValorLugar] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -110,7 +109,7 @@ export default function ContextoMisa({
   const detalle: Record<Clave, { rotulo: string; valor: string }> = {
     coro: { rotulo: 'Canta', valor: coro },
     nivel: { rotulo: 'Complejidad', valor: textoDeNivel(nivel) },
-    celebracion: { rotulo: 'Celebración', valor: celebracion?.trim() || 'Sin indicar' },
+    tipo: { rotulo: 'Tipo', valor: tipo },
     lugar: { rotulo: 'Lugar', valor: lugar?.trim() || 'Sin indicar' },
   }
 
@@ -121,7 +120,7 @@ export default function ContextoMisa({
       etiqueta: `Complejidad: ${detalle.nivel.valor}`,
       icono: <IconoComplejidad nivel={nivel.nivel} tamano={20} />,
     },
-    { clave: 'celebracion', etiqueta: 'Celebración', icono: <IconoCelebracion tamano={20} /> },
+    { clave: 'tipo', etiqueta: `Tipo: ${tipo}`, icono: <IconoCelebracion tamano={20} /> },
     { clave: 'lugar', etiqueta: 'Lugar', icono: <IconoLugar tamano={20} /> },
   ]
 
@@ -131,7 +130,6 @@ export default function ContextoMisa({
 
   function abrirEditor() {
     setActivo(null)
-    setValorCelebracion(celebracion ?? '')
     setValorLugar(lugar ?? '')
     setError(null)
     setEditando(true)
@@ -150,7 +148,6 @@ export default function ContextoMisa({
       const r = await onGuardarContexto({
         misaId,
         // Vacío es válido: la acción lo guarda como «sin indicar».
-        celebracion: valorCelebracion.trim(),
         lugar: valorLugar.trim(),
       })
       if (!r.ok) {
@@ -193,7 +190,7 @@ export default function ContextoMisa({
         {puedeEditar && (
           <button
             type="button"
-            aria-label="Editar celebración y lugar"
+            aria-label="Editar el lugar"
             onClick={abrirEditor}
             className="flex h-11 w-11 items-center justify-center rounded-[11px] text-texto-tenue transition-colors hover:bg-superficie hover:text-texto"
           >
@@ -239,7 +236,7 @@ export default function ContextoMisa({
         >
           <div className="flex items-center gap-2">
             <h2 id="contexto-titulo" className="min-w-0 flex-1 text-base font-semibold">
-              Celebración y lugar
+              Lugar
             </h2>
             <button
               type="button"
@@ -254,17 +251,6 @@ export default function ContextoMisa({
 
           <form onSubmit={guardar} className="mt-2">
             <label className="flex flex-col gap-1.5">
-              <span className="text-sm text-texto-tenue">Celebración</span>
-              <input
-                value={valorCelebracion}
-                onChange={(e) => setValorCelebracion(e.target.value)}
-                maxLength={200}
-                placeholder="Domingo 33 del Tiempo Ordinario"
-                className={CAMPO}
-              />
-            </label>
-
-            <label className="mt-3 flex flex-col gap-1.5">
               <span className="text-sm text-texto-tenue">Lugar</span>
               <input
                 value={valorLugar}

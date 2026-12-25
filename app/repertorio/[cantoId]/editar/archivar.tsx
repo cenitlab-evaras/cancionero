@@ -57,7 +57,7 @@ export default function Archivar({
       {!confirmando ? (
         <>
           <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-            Archivarlo lo saca del listado y de la búsqueda. No lo borra: sigue en las misas donde
+            Archivarlo lo saca del listado y de la búsqueda. No lo borra: sigue en las celebraciones donde
             ya se cantó y en el historial, y puedes traerlo de vuelta cuando quieras.
           </p>
           <button
@@ -72,10 +72,10 @@ export default function Archivar({
         <div className="mt-2">
           <p className="max-w-prose text-sm">
             {enMisas === 0
-              ? 'Este canto no está en ninguna misa.'
+              ? 'Este canto no está en ninguna celebración.'
               : enMisas === 1
-                ? 'Este canto está en 1 misa. Va a seguir apareciendo ahí y en el historial.'
-                : `Este canto está en ${enMisas} misas. Va a seguir apareciendo ahí y en el historial.`}
+                ? 'Este canto está en 1 celebración. Va a seguir apareciendo ahí y en el historial.'
+                : `Este canto está en ${enMisas} celebraciones. Va a seguir apareciendo ahí y en el historial.`}
           </p>
           <div className="mt-3 flex gap-2">
             <button

@@ -74,7 +74,7 @@ export default async function ArchivadosPage() {
         ) : (
           <>
             <p className="mt-2 max-w-prose text-sm text-texto-tenue">
-              Fuera del repertorio y de la búsqueda. Siguen en las misas donde se cantaron y en el
+              Fuera del repertorio y de la búsqueda. Siguen en las celebraciones donde se cantaron y en el
               historial.
             </p>
             <ListaArchivados cantos={cantos} />

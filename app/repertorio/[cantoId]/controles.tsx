@@ -172,7 +172,7 @@ export default function Controles({
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
             {!soloVer && (
               <BotonIcono
-                etiqueta={misa?.puedeFijar ? 'Bajar el tono de la misa' : 'Bajar un semitono'}
+                etiqueta={misa?.puedeFijar ? 'Bajar el tono de la celebración' : 'Bajar un semitono'}
                 apariencia="borde"
                 onClick={() => transponer(normalizarSemitonos(optimista.transposicion - 1))}
               >
@@ -188,7 +188,7 @@ export default function Controles({
               disabled={soloVer || (enOriginal && !quitaElDeLaMisa)}
               aria-label={
                 misa?.fijado
-                  ? `Tono de la misa, ${tonalidadActual ?? `${signo} semitonos`}${
+                  ? `Tono de la celebración, ${tonalidadActual ?? `${signo} semitonos`}${
                       quitaElDeLaMisa ? '. Quitarlo para que cada uno vea el suyo' : ''
                     }`
                   : enOriginal
@@ -203,8 +203,8 @@ export default function Controles({
               <span className="mt-1 text-sm leading-none text-texto-tenue">
                 {misa?.fijado
                   ? quitaElDeLaMisa
-                    ? 'misa · quitar'
-                    : 'misa'
+                    ? 'celebración · quitar'
+                    : 'celebración'
                   : enOriginal
                     ? 'original'
                     : `${signo} · volver`}
@@ -213,7 +213,7 @@ export default function Controles({
 
             {!soloVer && (
               <BotonIcono
-                etiqueta={misa?.puedeFijar ? 'Subir el tono de la misa' : 'Subir un semitono'}
+                etiqueta={misa?.puedeFijar ? 'Subir el tono de la celebración' : 'Subir un semitono'}
                 apariencia="borde"
                 onClick={() => transponer(normalizarSemitonos(optimista.transposicion + 1))}
               >
@@ -230,7 +230,7 @@ export default function Controles({
             Desde H31 es UN botón «Aa» con el píxel del preset a la vista, y
             abre la hoja de tres presets; antes eran dos «A» sin número que
             obligaban a tocar cinco veces (y la barra pasaba de cinco controles).
-            En la ejecución de la misa el Aa vive en la barra fija: `sinTamano`. */}
+            En la ejecución de la celebración el Aa vive en la barra fija: `sinTamano`. */}
         {!sinTamano && (
           <div className="shrink-0">
             <button

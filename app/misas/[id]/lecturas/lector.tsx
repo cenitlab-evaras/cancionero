@@ -92,7 +92,7 @@ export default function Lector({
           <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{titulo}</h2>
 
           {/* El tamaño de letra: el mismo botón «Aa» y la misma hoja de
-              presets del repertorio y de la ejecución de la misa. */}
+              presets del repertorio y de la ejecución de la celebración. */}
           <div className="shrink-0">
             <button
               type="button"

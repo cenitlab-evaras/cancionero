@@ -6,12 +6,12 @@ import { pendientesDeCelebracion, type PendienteDeCelebracion } from '@/lib/moto
  * sugerencias. La RLS decide qué sale: las sugerencias ajenas solo las ve el
  * director.
  */
-export type Celebracion = { codigo: string; nombre: string }
+export type Celebracion = { codigo: string; nombre: string; libre?: boolean }
 
-/** Solo el catálogo (Matrimonio, Bautizo), en su orden. */
+/** Las que se marcan en un canto (Matrimonio, Bautizo), en su orden. Las libres (Ensayo) no. */
 export async function catalogoDeCelebraciones(): Promise<Celebracion[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase.from('celebraciones').select('codigo, nombre').order('orden')
+  const { data, error } = await supabase.from('celebraciones').select('codigo, nombre').eq('libre', false).order('orden')
   if (error) throw error
   return (data ?? []) as Celebracion[]
 }
@@ -22,7 +22,7 @@ export async function celebracionesDelCoro(coroId: string): Promise<{
 }> {
   const supabase = await createClient()
   const [{ data: catalogo, error: e1 }, { data: marcas, error: e2 }] = await Promise.all([
-    supabase.from('celebraciones').select('codigo, nombre').order('orden'),
+    supabase.from('celebraciones').select('codigo, nombre, libre').order('orden'),
     supabase.from('canto_celebracion').select('canto_id, celebracion').eq('coro_id', coroId),
   ])
   if (e1) throw e1
@@ -40,7 +40,7 @@ export async function celebracionesDelCanto(
 ): Promise<{ catalogo: Celebracion[]; marcadas: string[]; sugeridas: string[] }> {
   const supabase = await createClient()
   const [{ data: catalogo }, { data: marcas }, { data: mias }] = await Promise.all([
-    supabase.from('celebraciones').select('codigo, nombre').order('orden'),
+    supabase.from('celebraciones').select('codigo, nombre').eq('libre', false).order('orden'),
     supabase.from('canto_celebracion').select('celebracion').eq('canto_id', cantoId),
     supabase.from('sugerencia_celebracion').select('celebracion').eq('canto_id', cantoId).eq('perfil_id', usuarioId),
   ])

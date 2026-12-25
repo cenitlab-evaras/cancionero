@@ -40,7 +40,7 @@ describe('pendientesDelDirector', () => {
     const p = pendientesDelDirector({ ...base, misa: misa('a', '2026-10-18', 0), faltan: 3 })
     expect(p[0]).toEqual({
       clave: 'sin-cantos',
-      texto: 'La misa todavía no tiene cantos',
+      texto: 'La celebración todavía no tiene cantos',
       href: '/misas/a/editar',
     })
   })
@@ -60,7 +60,7 @@ describe('pendientesDelDirector', () => {
   test('los pedidos para la misa llevan a la misa; las propuestas, a Sugerencias', () => {
     const p = pendientesDelDirector({ ...base, pedidos: 2, propuestas: 1 })
     expect(p).toEqual([
-      { clave: 'pedidos', texto: '2 pedidos de cantos para esta misa', href: '/misas/a' },
+      { clave: 'pedidos', texto: '2 pedidos de cantos para esta celebración', href: '/misas/a' },
       { clave: 'propuestas', texto: '1 canto propuesto para el repertorio', href: '/sugerencias' },
     ])
   })

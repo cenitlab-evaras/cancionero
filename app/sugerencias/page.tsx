@@ -75,8 +75,8 @@ export default async function SugerenciasPage() {
         ) : (
           <>
             <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-              Lo que el coro propone, del más pedido al menos. Lo que se pidió para una misa
-              concreta se ve en esa misa.
+              Lo que el coro propone, del más pedido al menos. Lo que se pidió para una celebración
+              concreta se ve en esa celebración.
             </p>
 
             {/* El recuento va a la derecha, en tenue y con su unidad: no es un

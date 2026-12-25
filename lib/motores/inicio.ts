@@ -53,7 +53,7 @@ export function pendientesDelDirector(e: {
   if (e.misa) {
     const enLaMisa = `/misas/${e.misa.id}`
     if (e.misa.cantidadCantos === 0) {
-      p.push({ clave: 'sin-cantos', texto: 'La misa todavía no tiene cantos', href: `${enLaMisa}/editar` })
+      p.push({ clave: 'sin-cantos', texto: 'La celebración todavía no tiene cantos', href: `${enLaMisa}/editar` })
     }
     if (abierta && !e.inscritos.some((i) => i.aporte === 'instrumental')) {
       p.push({ clave: 'sin-musicos', texto: 'Nadie se anotó a tocar todavía', href: enLaMisa })
@@ -71,7 +71,7 @@ export function pendientesDelDirector(e: {
     if (e.pedidos > 0) {
       p.push({
         clave: 'pedidos',
-        texto: `${plural(e.pedidos, 'pedido', 'pedidos')} de cantos para esta misa`,
+        texto: `${plural(e.pedidos, 'pedido', 'pedidos')} de cantos para esta celebración`,
         href: enLaMisa,
       })
     }

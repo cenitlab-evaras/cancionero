@@ -25,7 +25,7 @@ import DestinosNav, { type DestinoNav } from './destinos-nav'
 const DESTINOS: Record<DestinoNavId, DestinoNav> = {
   'mi-misa': {
     href: '/',
-    texto: 'Mi misa',
+    texto: 'Mi celebración',
     icono: <IconoInicio />,
     exacto: true,
     // La misa, su recorrido y la ejecución se alcanzan desde Mi misa.
@@ -35,7 +35,7 @@ const DESTINOS: Record<DestinoNavId, DestinoNav> = {
   // Las canciones del coro, a un toque (pedido del dueño, 2026-12-21).
   cantar: { href: '/repertorio', texto: 'Cantar', icono: <IconoRepertorio /> },
   buscar: { href: '/buscar', texto: 'Buscar', icono: <IconoBuscar /> },
-  misas: { href: '/misas', texto: 'Misas', icono: <IconoMisas /> },
+  misas: { href: '/misas', texto: 'Celebraciones', icono: <IconoMisas /> },
   perfil: {
     href: '/mi-perfil',
     texto: 'Perfil',

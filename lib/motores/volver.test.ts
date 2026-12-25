@@ -27,7 +27,7 @@ describe('volverDeLectura', () => {
   test('en Fácil, un miembro sin origen vuelve a Mi misa', () => {
     expect(volverDeLectura(undefined, 'facil', 'miembro')).toEqual({
       href: '/',
-      etiqueta: 'Volver a Mi misa',
+      etiqueta: 'Volver a Mi celebración',
     })
   })
 

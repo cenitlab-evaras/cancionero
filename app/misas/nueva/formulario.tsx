@@ -10,7 +10,7 @@ const CAMPO =
 export default function FormularioMisa() {
   const [nombre, setNombre] = useState('')
   const [fecha, setFecha] = useState('')
-  const [tipo, setTipo] = useState<'' | 'matrimonio' | 'bautizo'>('')
+  const [tipo, setTipo] = useState<'' | 'matrimonio' | 'bautizo' | 'ensayo'>('')
   const [error, setError] = useState<string | null>(null)
   const [pendiente, empezar] = useTransition()
 
@@ -39,12 +39,13 @@ export default function FormularioMisa() {
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="text-sm text-texto-tenue">Tipo</legend>
-        <div className="mt-1.5 grid grid-cols-3 gap-2">
+        <div className="mt-1.5 grid grid-cols-2 gap-2 min-[400px]:grid-cols-4">
           {(
             [
               ['', 'Misa'],
               ['matrimonio', 'Matrimonio'],
               ['bautizo', 'Bautizo'],
+              ['ensayo', 'Ensayo'],
             ] as const
           ).map(([valor, texto]) => (
             <button
@@ -64,7 +65,9 @@ export default function FormularioMisa() {
           <span className="text-sm text-texto-tenue">
             {tipo === 'matrimonio'
               ? 'Suma Entrada, Firma y Salida de los novios, y sugiere primero los cantos para matrimonio.'
-              : 'Suma el Rito del agua y la Entrega de la luz, y sugiere primero los cantos para bautizo.'}
+              : tipo === 'bautizo'
+                ? 'Suma el Rito del agua y la Entrega de la luz, y sugiere primero los cantos para bautizo.'
+                : 'Sin momentos fijos: una lista libre con los cantos que quieras ensayar.'}
           </span>
         )}
       </fieldset>
@@ -95,7 +98,7 @@ export default function FormularioMisa() {
         disabled={pendiente || nombre.trim() === ''}
         className={clasesBotonIcono('lleno', 'mt-2 text-base')}
       >
-        {pendiente ? 'Creando…' : 'Crear la misa'}
+        {pendiente ? 'Creando…' : 'Crear la celebración'}
       </button>
     </form>
   )

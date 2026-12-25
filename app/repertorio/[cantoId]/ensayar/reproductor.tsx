@@ -904,7 +904,7 @@ export default function Reproductor({
                 detalle={
                   tono.fijado
                     ? transposicion === tono.semitonos
-                      ? 'el de la misa'
+                      ? 'el de la celebración'
                       : 'solo para este ensayo'
                     : transposicion === 0
                       ? 'el original'
@@ -931,7 +931,7 @@ export default function Reproductor({
                 {tono.fijado
                   ? transposicion !== tono.semitonos && (
                       <button type="button" onClick={() => cambiarTono(tono.semitonos)} className={chip(false)}>
-                        Volver al de la misa
+                        Volver al de la celebración
                       </button>
                     )
                   : transposicion !== 0 && (

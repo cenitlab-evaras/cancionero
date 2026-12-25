@@ -49,12 +49,12 @@ export default function ArchivarMisa({ misaId }: { misaId: string }) {
 
   return (
     <section className="mt-10 border-t border-borde pt-6">
-      <TituloSeccion>Esta misa ya pasó</TituloSeccion>
+      <TituloSeccion>Esta celebración ya pasó</TituloSeccion>
 
       {!confirmando ? (
         <>
           <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-            Al archivarla sale del calendario de Misas y queda guardada como respaldo.
+            Al archivarla sale del calendario de Celebraciones y queda guardada como respaldo.
           </p>
           <button
             type="button"
@@ -62,7 +62,7 @@ export default function ArchivarMisa({ misaId }: { misaId: string }) {
             className={clasesBotonIcono('borde', 'mt-3 px-4')}
           >
             <IconoArchivo tamano={18} />
-            <span className="text-sm">Archivar misa</span>
+            <span className="text-sm">Archivar celebración</span>
           </button>
         </>
       ) : (
@@ -77,10 +77,10 @@ export default function ArchivarMisa({ misaId }: { misaId: string }) {
             tabIndex={-1}
             className="text-base font-semibold"
           >
-            ¿Archivar esta misa?
+            ¿Archivar esta celebración?
           </h3>
           <p className="mt-1 max-w-prose text-sm text-texto-tenue">
-            Sale del calendario y del Inicio. La misa y sus cantos no se borran: quedan
+            Sale del calendario y del Inicio. La celebración y sus cantos no se borran: quedan
             guardados como respaldo.
           </p>
           <div className="mt-3 flex gap-2">

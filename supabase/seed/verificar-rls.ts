@@ -124,8 +124,8 @@ async function main() {
   // 2026-12-24: 12 de toda misa + 5 propios de Matrimonio y Bautizo = 17.
   const { data: momentosMusico } = await musico.from('momentos_liturgicos').select('id')
   comprobar(
-    'musico@ ve los 17 momentos (catálogo global, clase D)',
-    momentosMusico?.length === 17,
+    'musico@ ve los 18 momentos (catálogo global, clase D)',
+    momentosMusico?.length === 18,
     `${momentosMusico?.length ?? 0} momentos`
   )
 
@@ -2649,6 +2649,12 @@ async function main() {
 
     const { error: errSug } = await musico.from('sugerencia_celebracion').insert({ canto_id: cantoId, celebracion: 'matrimonio', coro_id: coroC })
     comprobar('musico@ sugiere un canto para matrimonio', !errSug, errSug?.message ?? 'sugerido')
+
+    // 2026-12-25 · El ensayo es libre: no se marca ni se sugiere.
+    const { error: errMarcaEnsayo } = await director.from('canto_celebracion').insert({ canto_id: cantoId, celebracion: 'ensayo', coro_id: coroC })
+    comprobar('director@ no marca un canto «para ensayo»', !!errMarcaEnsayo, errMarcaEnsayo ? 'rechazado' : 'SE ESCRIBIÓ')
+    const { error: errSugEnsayo } = await musico.from('sugerencia_celebracion').insert({ canto_id: cantoId, celebracion: 'ensayo', coro_id: coroC })
+    comprobar('musico@ no sugiere un canto «para ensayo»', !!errSugEnsayo, errSugEnsayo ? 'rechazado' : 'SE ESCRIBIÓ')
 
     const idMusicoC = (await musico.auth.getUser()).data.user!.id
     const { error: errSugAjena } = await musico

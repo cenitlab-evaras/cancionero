@@ -41,7 +41,7 @@ export default function InterruptorLecturas({ prendido }: { prendido: boolean })
         <span className="min-w-0 flex-1">
           <span className="block truncate">Lecturas del domingo</span>
           <span className="block text-sm text-texto-tenue">
-            Muéstralas en Mi misa
+            Muéstralas en Mi celebración
           </span>
         </span>
         <span

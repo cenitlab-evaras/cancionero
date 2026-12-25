@@ -14,7 +14,7 @@ export default function VistaInscripcion({
 }: {
   misas: { id: string; nombre: string; fecha: string; anotado: boolean }[]
 }) {
-  if (misas.length === 0) return <p className="mt-2 text-[14px] text-texto-tenue">No hay misas por delante.</p>
+  if (misas.length === 0) return <p className="mt-2 text-[14px] text-texto-tenue">No hay celebraciones por delante.</p>
   return (
     <ul className="mt-1">
       {misas.map((m) => (

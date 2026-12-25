@@ -136,7 +136,7 @@ export default function BarraLecturaEscenario({
               <button
                 type="button"
                 onClick={() => transponer(normalizarSemitonos(tonoOptimista - 1))}
-                aria-label={misa?.puedeFijar ? 'Bajar el tono de la misa' : 'Bajar un semitono'}
+                aria-label={misa?.puedeFijar ? 'Bajar el tono de la celebración' : 'Bajar un semitono'}
                 className="tactil flex size-11 shrink-0 items-center justify-center rounded-lg border border-borde-fuerte bg-superficie text-texto hover:bg-superficie-alta active:bg-borde"
               >
                 <IconoQuitar />
@@ -151,7 +151,7 @@ export default function BarraLecturaEscenario({
               disabled={soloVer || (enOriginal && !quitaElDeLaMisa)}
               aria-label={
                 misa?.fijado
-                  ? `Tono de la misa, ${tonalidad ?? signo}${
+                  ? `Tono de la celebración, ${tonalidad ?? signo}${
                       quitaElDeLaMisa ? '. Quitarlo para que cada uno vea el suyo' : ''
                     }`
                   : enOriginal
@@ -170,7 +170,7 @@ export default function BarraLecturaEscenario({
               <button
                 type="button"
                 onClick={() => transponer(normalizarSemitonos(tonoOptimista + 1))}
-                aria-label={misa?.puedeFijar ? 'Subir el tono de la misa' : 'Subir un semitono'}
+                aria-label={misa?.puedeFijar ? 'Subir el tono de la celebración' : 'Subir un semitono'}
                 className="tactil flex size-11 shrink-0 items-center justify-center rounded-lg border border-borde-fuerte bg-superficie text-texto hover:bg-superficie-alta active:bg-borde"
               >
                 <IconoAgregar />
@@ -272,7 +272,7 @@ export default function BarraLecturaEscenario({
             </>
           ) : (
             <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-texto">
-              Terminar la misa
+              Terminar la celebración
             </span>
           )}
           <IconoSeguir className="shrink-0 text-texto-tenue" />

@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   // La misma ruta es la portada de dos personas: el miembro ve «Mi misa» y el
   // director, la bandeja de «Hoy». El título lo dice (2026-12-05).
   return {
-    title: sesion?.sujeto.rolLocal === 'miembro' ? tituloDe('Mi misa') : tituloDe('Hoy'),
+    title: sesion?.sujeto.rolLocal === 'miembro' ? tituloDe('Mi celebración') : tituloDe('Hoy'),
   }
 }
 
@@ -85,7 +85,7 @@ export default async function Hoy() {
         <h1 className="titulo-pantalla leading-tight">Hoy</h1>
         {porDelante > 0 && (
           <p className="mt-1 text-sm text-texto-tenue">
-            {porDelante === 1 ? '1 misa por delante' : `${porDelante} misas por delante`}
+            {porDelante === 1 ? '1 celebración por delante' : `${porDelante} celebraciones por delante`}
           </p>
         )}
 
@@ -122,7 +122,7 @@ export default async function Hoy() {
                   </span>
                   <span className="mt-1 block text-[13px] leading-snug text-texto-tenue">
                     {[
-                      misa.celebracion ?? misa.lugar,
+                      misa.lugar,
                       misa.cantos.length === 1
                         ? '1 canto'
                         : `${misa.cantos.length} cantos`,
@@ -154,7 +154,7 @@ export default async function Hoy() {
                   className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
                 >
                   <IconoLista tamano={16} />
-                  La misa
+                  La celebración
                 </Link>
                 {puedeEditarMisa && misa.cantos.length === 0 && (
                   <Link
@@ -190,7 +190,7 @@ export default async function Hoy() {
               />
               <FilaAtencion
                 href={`/misas/${misa.id}`}
-                titulo="Lecturas de la misa"
+                titulo="Lecturas de la celebración"
                 meta={
                   lecturas.length === 0
                     ? 'Sin lecturas cargadas'
@@ -227,9 +227,9 @@ export default async function Hoy() {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] leading-tight font-bold text-texto">
-                      {pasadasEsteAnio === 1 ? '1 misa' : `${pasadasEsteAnio} misas`}
+                      {pasadasEsteAnio === 1 ? '1 celebración' : `${pasadasEsteAnio} celebraciones`}
                     </span>
-                    <span className="block text-[13px] text-texto-tenue">Ver en Misas</span>
+                    <span className="block text-[13px] text-texto-tenue">Ver en Celebraciones</span>
                   </span>
                   <span className="text-[14px] font-bold text-acento">Ver</span>
                 </Link>
@@ -245,7 +245,7 @@ export default async function Hoy() {
             </h2>
             <p className="mt-2 max-w-prose text-texto-tenue prosa-equilibrada">
               Toca «+ Widget» y pide en palabras lo que quieres ver: las lecturas del día, las
-              canciones más cantadas o las próximas misas.
+              canciones más cantadas o las próximas celebraciones.
             </p>
           </section>
         )}

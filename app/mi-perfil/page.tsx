@@ -141,7 +141,7 @@ export default async function PerfilPage() {
           <>
             <Seccion>Dirección</Seccion>
             <div className="mt-1 divide-y divide-borde border-b border-borde">
-              <FilaEnlace href="/misas" icono={<IconoMisas />} texto="Misas" />
+              <FilaEnlace href="/misas" icono={<IconoMisas />} texto="Celebraciones" />
               <FilaEnlace
                 href="/repertorio"
                 icono={<IconoRepertorio />}

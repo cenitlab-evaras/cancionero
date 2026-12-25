@@ -40,7 +40,7 @@ import {
 import PuertaLecturas from './puerta-lecturas'
 import { tituloDe } from '@/lib/marca'
 
-export const metadata = { title: tituloDe('Misa') }
+export const metadata = { title: tituloDe('Celebración') }
 
 /**
  * **Vista de ejecución** (H6): el canto que toca ahora, dentro de la misa.
@@ -77,12 +77,12 @@ export default async function EjecucionPage({
       <>
         <Cabecera sesion={sesion} />
         <main className="mx-auto w-full max-w-2xl px-4 py-10">
-          <h1 className="text-lg font-bold text-peligro">No tienes acceso a esta misa</h1>
+          <h1 className="text-lg font-bold text-peligro">No tienes acceso a esta celebración</h1>
           <p className="mt-2 max-w-prose text-texto-tenue">
             Pertenece a un coro del que no eres parte, o ya no existe.
           </p>
           <Link href="/misas" className={clasesBotonIcono('borde', 'mt-6 px-4')}>
-            Volver a las misas
+            Volver a las celebraciones
           </Link>
         </main>
       </>
@@ -180,20 +180,20 @@ export default async function EjecucionPage({
           data-feedback-letra={tamanoLetra}
           data-feedback-acordes={String(mostrarAcordes)}
         >
-          {/* La barra de arriba del lector (H31): volver, el nombre de la misa y
+          {/* La barra de arriba del lector (H31): volver, el nombre de la celebración y
               tres íconos —lecturas, cantos y ayuda—. El interruptor de acordes
               y el «N de M» bajaron a la barra Escenario y a la línea de
               contexto. Todo lo tocable mide 44 px y el título trunca antes que
               desbordar: a 360 px no hay scroll horizontal. */}
           <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-1 pl-1">
-            <EnlaceIcono href={`/misas/${misa.id}`} etiqueta="Volver a la misa">
+            <EnlaceIcono href={`/misas/${misa.id}`} etiqueta="Volver a la celebración">
               <IconoVolver />
             </EnlaceIcono>
             <div className="min-w-0 flex-1 px-1">
               <span className="block truncate text-sm text-texto-tenue">{misa.nombre}</span>
             </div>
             {/* La puerta de lecturas se reutiliza tal cual (abre el MISMO
-                `Lector` de la misa). En la barra va solo su libro, plano como
+                `Lector` de la celebración). En la barra va solo su libro, plano como
                 los otros íconos; el nombre accesible sigue siendo «Lecturas». */}
             <PuertaLecturas
               apariencia="plano"
@@ -230,8 +230,8 @@ export default async function EjecucionPage({
                 )}
               </p>
             )}
-            {/* H23 · Para repasar la cuerda antes de la misa. Es un enlace y no
-                una pestaña: acá se toca, y la misa sigue siendo lo primero. */}
+            {/* H23 · Para repasar la cuerda antes de la celebración. Es un enlace y no
+                una pestaña: acá se toca, y la celebración sigue siendo lo primero. */}
             {partitura && !facil && (
               <Link
                 href={`/repertorio/${canto.id}/ensayar?misa=${id}&fila=${filaId}`}

@@ -107,7 +107,7 @@ export default async function EnsayarPage({
     <>
       <PantallaEncendida />
       {/* Contexto de un comentario (2026-12-22): canto, misa y tono del ensayo.
-          La misa con el mismo formato que la lectura de la misa: «nombre · fecha». */}
+          La celebración con el mismo formato que la lectura de la celebración: «nombre · fecha». */}
       <main
         className="mx-auto w-full max-w-2xl flex-1"
         data-feedback-titulo={canto.titulo}
@@ -126,7 +126,7 @@ export default async function EnsayarPage({
       >
         {/* La misma cabecera de lectura que el cifrado: volver y el nombre. */}
         <div className="sticky top-0 z-(--z-cabecera) flex items-center gap-1 border-b border-borde bg-fondo py-1 pr-2 pl-1">
-          <EnlaceIcono href={volver} etiqueta={fila ? 'Volver a la misa' : 'Volver a las canciones'}>
+          <EnlaceIcono href={volver} etiqueta={fila ? 'Volver a la celebración' : 'Volver a las canciones'}>
             <IconoVolver />
           </EnlaceIcono>
           <h1 className="titulo-libro min-w-0 flex-1 text-[1.375rem] leading-tight">
