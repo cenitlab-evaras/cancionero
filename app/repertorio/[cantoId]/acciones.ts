@@ -9,6 +9,8 @@ import { normalizarSemitonos, transponer, transponerAcorde } from '@/lib/motores
 import { aplicarCorreccion, normalizarAcorde } from '@/lib/motores/corregir-acorde'
 import { esTamanoValido } from '@/lib/motores/tamano-letra'
 import { esColumnas } from '@/lib/motores/hoja-lectura'
+import { soloCambianPosiciones } from '@/lib/motores/editar-acordes'
+import { validarCanto } from '@/lib/motores/validar-canto'
 import { QUIENES, huellaDeEstrofa, marcarEstrofa } from '@/lib/motores/quien-canta'
 
 /**
@@ -354,6 +356,101 @@ export async function corregirAcorde(raw: unknown): Promise<ResultadoCorreccionA
   revalidatePath(`/repertorio/${cantoId}`)
   revalidatePath(`/repertorio/${cantoId}/versiones`)
   return { ok: true, indice: r.indice }
+}
+
+/**
+ * Guarda el modo «Editar acordes» de una vez
+ * (docs/superpowers/specs/2026-12-25-editar-acordes-design.md).
+ *
+ * Una sola escritura de `cantos.cifrado` → una sola versión en el historial
+ * (la deja el trigger de H19-A). Misma capacidad y misma RLS que «Corregir»
+ * (`editar_canto`, `cantos_write`): cero cambios de permisos.
+ *
+ * El cliente manda el cifrado sobre el que editó (`base`, el ORIGINAL: el modo
+ * no transpone), el cifrado nuevo y los ordinales de los acordes que movió.
+ * Antes de escribir:
+ *
+ *   1. **Que el canto no cambió desde que se abrió el modo**: la base tiene que
+ *      ser exactamente lo guardado. Si no, se pisaría el trabajo de otro.
+ *   2. **Que solo cambiaron posiciones de acordes** (`soloCambianPosiciones`):
+ *      misma letra, mismos acordes por línea, y los no tocados en su lugar. Una
+ *      action es alcanzable por POST directo: esto impide usarla para reescribir
+ *      el canto entero.
+ *   3. **`validarCanto`**, la misma regla del formulario.
+ *   4. El `update` lleva el `updated_at` leído: si alguien escribió entre la
+ *      lectura y la escritura, afecta cero filas en vez de pisar.
+ */
+const EntradaEdicion = z.object({
+  cantoId: z.string().uuid(),
+  base: z.string().max(50000),
+  cifrado: z.string().max(50000),
+  tocados: z.array(z.number().int().min(0).max(5000)).max(5000),
+})
+
+const CAMBIO_MIENTRAS_EDITABAS =
+  'Alguien cambió este canto mientras editabas. Recarga para ver la versión nueva.'
+
+export async function guardarAcordesEditados(raw: unknown): Promise<ResultadoPreferencia> {
+  const entrada = EntradaEdicion.safeParse(raw)
+  if (!entrada.success) return { ok: false, error: 'Esos cambios no se entienden.' }
+  const { cantoId, base, cifrado, tocados } = entrada.data
+
+  const sesion = await obtenerSesion()
+  if (!sesion) return { ok: false, error: 'Sesión expirada. Vuelve a entrar.' }
+  if (!sesion.coroActivo) return { ok: false, error: 'No perteneces a ningún coro.' }
+  if (!puede(sesion.sujeto, 'editar_canto')) return { ok: false, error: NO_PUEDE_CORREGIR }
+
+  const supabase = await createClient()
+  const { data: canto, error: errorLectura } = await supabase
+    .from('cantos')
+    .select('titulo, cifrado, updated_at')
+    .eq('id', cantoId)
+    .maybeSingle()
+  if (errorLectura) return { ok: false, error: 'No pudimos leer el canto.' }
+  if (!canto) return { ok: false, error: 'Ese canto no está acá.' }
+
+  // 1 · ¿Es el canto sobre el que se editó?
+  if (canto.cifrado !== base) return { ok: false, error: CAMBIO_MIENTRAS_EDITABAS }
+
+  // 2 · Solo posiciones.
+  if (!soloCambianPosiciones(base, cifrado, tocados)) {
+    return { ok: false, error: 'Solo se pueden mover acordes: la letra y los acordes no cambian.' }
+  }
+
+  // 3 · La regla de siempre.
+  const validado = validarCanto({ titulo: canto.titulo, cifrado })
+  if (!validado.ok) {
+    return { ok: false, error: Object.values(validado.errores)[0] ?? 'El canto no es válido.' }
+  }
+
+  if (cifrado === base) return { ok: true }
+
+  // 4 · Una sola escritura, solo si nadie escribió desde la lectura.
+  const { data, error } = await supabase
+    .from('cantos')
+    .update({ cifrado, updated_at: new Date().toISOString() })
+    .eq('id', cantoId)
+    .eq('updated_at', canto.updated_at)
+    .select('id')
+    .maybeSingle()
+  if (error) return { ok: false, error: 'No pudimos guardar los cambios.' }
+  if (!data) {
+    const { data: ahora } = await supabase
+      .from('cantos')
+      .select('updated_at')
+      .eq('id', cantoId)
+      .maybeSingle()
+    return {
+      ok: false,
+      error:
+        ahora && ahora.updated_at !== canto.updated_at ? CAMBIO_MIENTRAS_EDITABAS : NO_PUEDE_CORREGIR,
+    }
+  }
+
+  revalidatePath(`/repertorio/${cantoId}`)
+  revalidatePath(`/repertorio/${cantoId}/versiones`)
+  revalidatePath('/misas', 'layout')
+  return { ok: true }
 }
 
 /**
