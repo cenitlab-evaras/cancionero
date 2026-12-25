@@ -42,6 +42,11 @@ export function volverDeLectura(
       return { href: '/historial', etiqueta: 'Volver al historial' }
     case 'sugerencias':
       return { href: '/sugerencias', etiqueta: 'Volver a sugerencias' }
+    case 'hoy':
+      // 2026-12-25 · El buscador de Hoy: vuelve a la portada, sea cual sea el nivel.
+      return rolLocal === 'miembro'
+        ? { href: '/', etiqueta: 'Volver a Mi celebración' }
+        : { href: '/', etiqueta: 'Volver a Hoy' }
     default:
       if (nivel === 'facil') {
         return rolLocal === 'miembro'

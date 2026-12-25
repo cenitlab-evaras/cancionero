@@ -13,7 +13,6 @@ import { accionPrincipal } from '@/lib/motores/portada-misa'
 import { tonalidadDeLaFila } from '@/lib/motores/tono-en-la-misa'
 import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
 import {
-  IconoBuscar,
   IconoFavorito,
   IconoLista,
   IconoReproducir,
@@ -21,6 +20,7 @@ import {
 } from '@/app/componentes/iconos'
 import TableroWidgets from '@/app/widgets/tablero'
 import Inscripcion from './misas/[id]/inscripcion'
+import BuscadorHoy from './buscador-hoy'
 
 /**
  * «Mi misa» — la portada del miembro (dirección Escenario, 2026-12-16).
@@ -68,6 +68,9 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
       <CabeceraEscenario sesion={sesion} />
 
       <main className="mx-auto w-full max-w-2xl flex-1 px-5 pt-3 pb-10">
+        {/* Buscar un canto, arriba de todo, también para el miembro (2026-12-25). */}
+        <BuscadorHoy className="mt-0 mb-5" />
+
         {misa && accion ? (
           <>
             <p className="text-[12px] font-bold tracking-[0.18em] text-acento uppercase">
@@ -166,7 +169,6 @@ export default async function MiMisa({ sesion }: { sesion: SesionCantoral }) {
             <p className="mt-1 max-w-prose text-texto-tenue prosa-equilibrada">
               Cuando el director agende la próxima, aparece acá.
             </p>
-            <EnlaceFila href="/buscar" icono={<IconoBuscar />} texto="Buscar un canto" />
             <EnlaceFila href="/favoritas" icono={<IconoFavorito />} texto="Tus favoritas" />
           </>
         )}

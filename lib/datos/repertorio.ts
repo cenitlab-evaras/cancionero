@@ -430,6 +430,8 @@ export type CantoEncontrado = {
   autor: string | null
   fuenteNumero: number | null
   tonalidadOriginal: string | null
+  /** El primer momento litúrgico del canto (por orden de la misa), o nulo. */
+  momento: string | null
 }
 
 /**
@@ -447,7 +449,7 @@ export async function buscarCantos(coroId: string, termino: string, limite = 8):
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('cantos')
-    .select('id, titulo, tonalidad_original, fuente_numero, autores(nombre)')
+    .select('id, titulo, tonalidad_original, fuente_numero, autores(nombre), canto_momentos(momentos_liturgicos(nombre, orden))')
     .eq('coro_id', coroId)
     .neq('estado', 'archivado')
     .order('titulo', { ascending: true })
@@ -459,6 +461,7 @@ export async function buscarCantos(coroId: string, termino: string, limite = 8):
     tonalidad_original: string | null
     fuente_numero: number | null
     autores: { nombre: string } | null
+    canto_momentos: { momentos_liturgicos: { nombre: string; orden: number } | null }[] | null
   }
   const encontrados = ((data ?? []) as unknown as Fila[])
     .filter((f) =>
@@ -470,6 +473,11 @@ export async function buscarCantos(coroId: string, termino: string, limite = 8):
       autor: f.autores?.nombre ?? null,
       fuenteNumero: f.fuente_numero,
       tonalidadOriginal: f.tonalidad_original,
+      momento:
+        (f.canto_momentos ?? [])
+          .map((v) => v.momentos_liturgicos)
+          .filter((m): m is { nombre: string; orden: number } => m !== null)
+          .sort((a, b) => a.orden - b.orden)[0]?.nombre ?? null,
       empieza: normalizarBusqueda(f.titulo).startsWith(aguja) || String(f.fuente_numero) === aguja,
     }))
 
@@ -481,6 +489,7 @@ export async function buscarCantos(coroId: string, termino: string, limite = 8):
       autor: e.autor,
       fuenteNumero: e.fuenteNumero,
       tonalidadOriginal: e.tonalidadOriginal,
+      momento: e.momento,
     }))
 }
 

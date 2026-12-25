@@ -110,4 +110,14 @@ describe('volverDeLectura', () => {
     }
     expect(volverDeLectura('repertorio', 'facil', 'miembro').href).toBe('/repertorio')
   })
+
+  test('desde el buscador de Hoy vuelve a Hoy, en cualquier nivel', () => {
+    expect(volverDeLectura('hoy', 'alta', 'director')).toEqual({ href: '/', etiqueta: 'Volver a Hoy' })
+    expect(volverDeLectura('hoy', 'media', 'miembro')).toEqual({
+      href: '/',
+      etiqueta: 'Volver a Mi celebración',
+    })
+    // El término no viaja: Hoy no guarda la búsqueda.
+    expect(volverDeLectura('hoy', 'facil', 'director', 'ven').href).toBe('/')
+  })
 })

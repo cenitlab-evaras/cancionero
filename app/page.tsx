@@ -16,6 +16,7 @@ import Ayuda from '@/app/componentes/ayuda'
 import { IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
 import { tituloDe } from '@/lib/marca'
 import TableroWidgets from '@/app/widgets/tablero'
+import BuscadorHoy from './buscador-hoy'
 
 export async function generateMetadata(): Promise<Metadata> {
   const sesion = await obtenerSesion()
@@ -88,6 +89,10 @@ export default async function Hoy() {
             {porDelante === 1 ? '1 celebración por delante' : `${porDelante} celebraciones por delante`}
           </p>
         )}
+
+        {/* El buscador va arriba de todo (el dueño, 2026-12-25): la gente
+            buscaba cantos en «¿Qué quieres ver?» del widget. */}
+        <BuscadorHoy />
 
         {resumen && misa ? (
           <>
