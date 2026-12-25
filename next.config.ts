@@ -18,6 +18,9 @@ const nextConfig: NextConfig = {
   // todo `node_modules` encima. No afecta a `next dev` ni al deploy en Vercel.
   output: "standalone",
 
+  // No anunciar el framework en cada respuesta (apertura pública, 2026-12-25).
+  poweredByHeader: false,
+
   // Los comentarios llevan una captura de hasta 1 MB (más lo que suma el
   // multipart): el tope por defecto de las server actions es 1 MB.
   experimental: {
@@ -30,6 +33,21 @@ const nextConfig: NextConfig = {
   // navegador nunca lo tome de su caché, para que un despliegue lo actualice.
   async headers() {
     return [
+      // Cabeceras de seguridad para todo el sitio (apertura pública, 2026-12-25).
+      // Sin CSP de scripts todavía: Next inyecta scripts en línea y una política
+      // mal puesta deja la app en blanco. Solo `frame-ancestors`, que no toca
+      // scripts y evita que otro sitio la incruste (clickjacking).
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()" },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [
