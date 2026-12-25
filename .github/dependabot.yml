@@ -1,0 +1,20 @@
+# Dependabot: un PR semanal con las actualizaciones menores agrupadas, y uno
+# mensual para las acciones de GitHub. Las versiones mayores llegan por separado.
+# Nada se despliega solo: el autoDeploy de Dokploy mira main, no los PR.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+      timezone: America/Santiago
+    open-pull-requests-limit: 5
+    groups:
+      menores:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

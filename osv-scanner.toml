@@ -1,0 +1,59 @@
+# Avisos de seguridad de librerías aceptados por ahora (OSV-Scanner).
+# Línea base del 2026-12-25: el escaneo arranca en verde y se pone en rojo solo con un aviso nuevo.
+# Cada aceptación vence (effectiveUntil): al vencer el aviso vuelve a aparecer y hay que revisarlo de nuevo.
+# Docs: https://google.github.io/osv-scanner/configuration/
+
+# Cadena de cheerio 1.2.0 (última versión, sin parche): css-what 6.2.2, domutils 3.2.2, parse5 7.3.0.
+# Solo se usa en lib/motores/lecturas-iglesia.ts para leer el HTML de una URL fija
+# (eucaristiadiaria.cl, lib/datos/lecturas-iglesia.ts). Ningún usuario puede hacerle procesar
+# contenido propio; el peor caso es una caída del lector si ese sitio publicara HTML malicioso.
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."
+
+[[IgnoredVulns]]
+id = "GHSA-wp8c-jm64-5g84"
+effectiveUntil = 2027-02-25
+reason = "Cadena de cheerio 1.2.0 sin parche; solo procesa el HTML de eucaristiadiaria.cl (revisión 2026-12-25)."

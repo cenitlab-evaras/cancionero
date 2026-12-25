@@ -1,0 +1,32 @@
+# Escaneo de librerías con fallas conocidas (OSV-Scanner de Google).
+# Corre en cada push a main, en cada PR y los lunes: los lunes detecta avisos nuevos
+# aunque nadie haya subido código. Se pone en rojo solo con un aviso que no esté
+# aceptado en osv-scanner.toml. No bloquea el despliegue (Dokploy no depende de esto).
+name: Escaneo de librerías
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "30 11 * * 1" # lunes 11:30 UTC (08:30 en Chile en verano)
+  workflow_dispatch:
+
+permissions:
+  # Los que pide el flujo reutilizable; no sube nada a Code Scanning (upload-sarif: false).
+  actions: read
+  contents: read
+  security-events: write
+
+jobs:
+  osv:
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b063649de1d90608953d3544d68935524358a428 # v2.8.1
+    with:
+      # El resultado queda como artefacto de la corrida (como en el ERP).
+      upload-sarif: false
+      fail-on-vuln: true
+      scan-args: |-
+        --config=./osv-scanner.toml
+        -r
+        ./
