@@ -6,8 +6,8 @@ import { buscarCantos, repertorioPorMomento } from '@/lib/datos/repertorio'
 import { coincideBusqueda } from '@/lib/motores/busqueda'
 import { gruposEnOrdenLiturgico } from '@/lib/motores/momentos'
 import CabeceraEscenario from '@/app/componentes/cabecera-escenario'
-import { IconoBuscar, IconoSeguir } from '@/app/componentes/iconos'
-import BotonFavorito from '@/app/favoritas/boton-favorito'
+import { IconoBuscar } from '@/app/componentes/iconos'
+import ListaCantos, { type BloqueBuscar } from './lista-cantos'
 import { tituloDe } from '@/lib/marca'
 
 export const metadata = { title: tituloDe('Buscar') }
@@ -137,15 +137,23 @@ export default async function BuscarPage({
   // Con texto: lista plana salvo «Por momento». Sin texto: agrupado por momento
   // salvo «Guardadas», que es una lista plana de lo guardado.
   const agrupar = q ? filtro === 'momento' : filtro !== 'guardadas'
-  const bloques: { momento: string | null; filas: Fila[] }[] = []
+  // Solo los datos que pinta la fila: la lista se arma en el cliente por tramos.
+  const compacta = (f: Fila) => ({
+    id: f.id,
+    titulo: f.titulo,
+    momento: f.momento,
+    tonalidad: f.tonalidad,
+    anclado: f.anclado,
+  })
+  const bloques: BloqueBuscar[] = []
   if (agrupar) {
     for (const f of visibles) {
       const ultimo = bloques[bloques.length - 1]
-      if (ultimo && ultimo.momento === f.momento) ultimo.filas.push(f)
-      else bloques.push({ momento: f.momento, filas: [f] })
+      if (ultimo && ultimo.momento === f.momento) ultimo.filas.push(compacta(f))
+      else bloques.push({ momento: f.momento, filas: [compacta(f)] })
     }
   } else {
-    bloques.push({ momento: null, filas: visibles })
+    bloques.push({ momento: null, filas: visibles.map(compacta) })
   }
 
   const tituloLista =
@@ -213,50 +221,10 @@ export default async function BuscarPage({
         {visibles.length === 0 ? (
           <Vacio consulta={q} filtro={filtro} />
         ) : (
-          bloques.map((bloque) => (
-            <section key={bloque.momento ?? 'todos'}>
-              {bloque.momento && agrupar && (
-                <h3 className="mt-2 text-[12px] font-bold tracking-[0.1em] text-texto-tenue uppercase">
-                  {bloque.momento}
-                </h3>
-              )}
-              <ul className={bloque.momento ? '' : 'mt-1'}>
-                {bloque.filas.map((f) => (
-                  <FilaCanto key={f.id} fila={f} q={q} mostrarMomento={!agrupar} />
-                ))}
-              </ul>
-            </section>
-          ))
+          <ListaCantos bloques={bloques} q={q} agrupar={agrupar} clave={`${filtro}|${q}`} />
         )}
       </main>
     </>
-  )
-}
-
-function FilaCanto({ fila, q, mostrarMomento }: { fila: Fila; q: string; mostrarMomento: boolean }) {
-  const href = `/repertorio/${fila.id}?desde=buscar${q ? `&q=${encodeURIComponent(q)}` : ''}`
-  return (
-    <li className="border-b border-borde last:border-0">
-      <div className="flex items-center gap-2">
-        <Link href={href} className="tactil flex min-w-0 flex-1 items-center gap-3 py-2.5 text-left">
-          <span className="min-w-0 flex-1">
-            {mostrarMomento && fila.momento && (
-              <span className="block text-[12px] font-bold tracking-[0.1em] text-texto-tenue uppercase">
-                {fila.momento}
-              </span>
-            )}
-            <span className="block truncate text-[16.5px] leading-tight font-bold tracking-[-0.01em] text-texto">
-              {fila.titulo}
-            </span>
-          </span>
-          <span className="shrink-0 font-mono text-[13.5px] font-semibold text-acorde">
-            {fila.tonalidad ?? '—'}
-          </span>
-          <IconoSeguir tamano={16} className="shrink-0 text-texto-tenue" />
-        </Link>
-        <BotonFavorito cantoId={fila.id} anclado={fila.anclado} />
-      </div>
-    </li>
   )
 }
 
