@@ -13,7 +13,7 @@ import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
 import Cabecera from '@/app/componentes/cabecera'
 import MiMisa from './mi-misa'
 import Ayuda from '@/app/componentes/ayuda'
-import { IconoAlerta, IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
+import { IconoAgregar, IconoAlerta, IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
 import { tituloDe } from '@/lib/marca'
 import TableroWidgets from '@/app/widgets/tablero'
 import BuscadorHoy from './buscador-hoy'
@@ -261,9 +261,17 @@ export default async function Hoy() {
               </>
             )}
           </>
+        ) : puedeEditarMisa ? (
+          // Sin misa por delante, un solo camino y sin texto (el dueño,
+          // 2026-12-25: «lo más sencillo posible»): armar la próxima.
+          <Link
+            href="/misas/nueva"
+            className="tactil mt-4 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-acento px-4 text-[18px] font-extrabold tracking-[-0.01em] text-sobre-acento transition-colors hover:brightness-110"
+          >
+            <IconoAgregar tamano={18} />
+            Nueva celebración
+          </Link>
         ) : null}
-        {/* Sin misa por delante no hay texto de invitación (el dueño, 2026-12-25:
-            «lo más sencillo posible»): el botón «+ Widget» se explica solo. */}
 
         <TableroWidgets sesion={sesion} />
       </main>
