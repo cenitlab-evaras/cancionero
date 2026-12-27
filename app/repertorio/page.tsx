@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { mostrarSeleccionMultiple } from '@/lib/motores/repertorio-vista'
+import { hrefDeVista, type VistaRepertorio } from '@/lib/motores/cabecera-repertorio'
+import { BOTON_CONTORNO, ENLACE_TEXTO } from '@/app/misas/[id]/botones'
 import { repertorioPorMomento } from '@/lib/datos/repertorio'
 import { cantosConPartitura } from '@/lib/datos/partitura'
 import { repertorioConHistorial } from '@/lib/datos/historial'
@@ -18,6 +20,7 @@ import { ProveedorSeleccion } from './seleccion'
 import GestosDeLista from './gestos-lista'
 import VistaTodas from './vista-todas'
 import { tituloDe } from '@/lib/marca'
+import { cn } from '@/lib/utils'
 
 export const metadata = { title: tituloDe('Canciones') }
 
@@ -32,46 +35,35 @@ export const metadata = { title: tituloDe('Canciones') }
  * viven en «Más», donde se encuentran sin tener que recorrerla entera.
  */
 
-/** El destino de cada lado del conmutador, conservando la búsqueda. */
-function hrefDeVista(vista: 'todas' | null, q: string) {
-  const p = new URLSearchParams()
-  if (vista === 'todas') p.set('vista', 'todas')
-  if (q) p.set('q', q)
-  const qs = p.toString()
-  return qs ? `/repertorio?${qs}` : '/repertorio'
-}
-
 /**
- * «Momentos / Todas»: el segmento Escenario (2026-12-18). Desde el 2026-12-24
- * abre la fila de los momentos, sin título grande encima (feedback del dueño).
- * «Seleccionar» se fue junto al buscador: es una acción, no una vista.
+ * «Por momento · Todas» (rediseño 2026-12-27): pestañas de línea como las de
+ * la celebración (`app/misas/[id]/pestanas.tsx`), no un segmento relleno de
+ * ámbar. Son ENLACES, no `Tabs` de base-ui: cada vista es otra consulta en el
+ * servidor y sin JS tienen que seguir funcionando. Conservan la búsqueda.
  */
-function SegmentoVista({ vista, q, modoSeleccion }: { vista: 'todas' | undefined; q: string; modoSeleccion: boolean }) {
-  const base =
-    'tactil inline-flex min-h-10 items-center justify-center rounded-full px-3 text-[12.5px] font-bold transition-colors'
-  const activo = 'bg-acento text-sobre-acento'
-  const inactivo = 'text-texto-tenue hover:text-texto'
-  const enMomentos = vista !== 'todas' && !modoSeleccion
+const PESTANA =
+  'relative inline-flex h-10 items-center px-3 text-sm transition-colors first:pl-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento'
+const PESTANA_ACTIVA =
+  "font-bold text-texto after:absolute after:inset-x-3 after:bottom-[-1px] after:h-[3px] after:rounded-full after:bg-texto after:content-[''] first:after:left-0"
+const PESTANA_INACTIVA = 'font-medium text-texto-tenue hover:text-texto'
+
+function PestanasVista({ vista, q }: { vista: VistaRepertorio; q: string }) {
+  const pestanas: { valor: VistaRepertorio; texto: string }[] = [
+    { valor: 'momentos', texto: 'Por momento' },
+    { valor: 'todas', texto: 'Todas' },
+  ]
   return (
-    <nav
-      aria-label="Cómo ver las canciones"
-      className="flex shrink-0 gap-0.5 rounded-full border border-borde-fuerte bg-superficie p-0.5"
-    >
-      <Link
-        href={hrefDeVista(null, q)}
-        aria-current={enMomentos ? 'page' : undefined}
-        aria-label="Por momento"
-        className={`${base} ${enMomentos ? activo : inactivo}`}
-      >
-        Momentos
-      </Link>
-      <Link
-        href={hrefDeVista('todas', q)}
-        aria-current={vista === 'todas' ? 'page' : undefined}
-        className={`${base} ${vista === 'todas' ? activo : inactivo}`}
-      >
-        Todas
-      </Link>
+    <nav aria-label="Cómo ver las canciones" className="flex min-w-0">
+      {pestanas.map((p) => (
+        <Link
+          key={p.valor}
+          href={hrefDeVista(p.valor, q)}
+          aria-current={vista === p.valor ? 'page' : undefined}
+          className={`${PESTANA} ${vista === p.valor ? PESTANA_ACTIVA : PESTANA_INACTIVA}`}
+        >
+          {p.texto}
+        </Link>
+      ))}
     </nav>
   )
 }
@@ -242,35 +234,36 @@ export default async function RepertorioPage({
         {/* La `key` remonta el proveedor al entrar o salir del modo: la
             selección no sobrevive a un cambio de modo ni de vista. */}
         <ProveedorSeleccion key={modoSeleccion ? 'seleccion' : 'normal'} habilitado={modoSeleccion}>
-        <div className="sticky top-0 z-(--z-barra) -mx-4 -mt-3 bg-fondo px-4 py-2">
-          {/* Encabezado en dos filas (feedback del dueño, 2026-12-24: «los
-              botones de arriba usan mucho espacio»): sin el título grande —la
-              pestaña Cantar de abajo ya dice dónde estás; queda para lectores
-              de pantalla—, el buscador manda arriba y «Momentos / Todas» va
-              como primer control de la fila de momentos. */}
+        {/* La cabecera de Canciones (rediseño 2026-12-27; el dueño: «no está
+            bien resuelto»). Tres capas, cada una con un trabajo y de menos a
+            más fina: el buscador, que manda; las pestañas de vista con
+            «Seleccionar» (acción del director, 36 px) al extremo; y, solo en
+            «Por momento», las fichas que saltan a cada momento. Nada en ámbar:
+            el único de la pantalla es la pestaña Cantar de la barra de abajo.
+            `data-cabecera-repertorio` es lo que mide la fila de momentos para
+            saber dónde termina este bloque. */}
+        <div
+          data-cabecera-repertorio
+          className="sticky top-0 z-(--z-barra) -mx-4 -mt-3 bg-fondo px-4 pt-2"
+        >
+          {/* Sin título grande (feedback del dueño, 2026-12-24): la pestaña
+              Cantar de abajo ya dice dónde estás; queda para lectores de
+              pantalla. */}
           <h1 className="sr-only">Canciones</h1>
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <Buscador valorInicial={q} vista={vista} filtros={sp} className="" />
-            </div>
+          <Buscador valorInicial={q} vista={vista} filtros={sp} className="" />
+          <div className="mt-1 flex items-center justify-between gap-2 border-b border-borde">
+            <PestanasVista vista={vista === 'todas' ? 'todas' : 'momentos'} q={q} />
             {mostrarSeleccionMultiple(puedeEditar, vista) && (
               <Link
                 href={hrefConSeleccion(!modoSeleccion)}
                 aria-current={modoSeleccion ? 'page' : undefined}
-                className={`tactil inline-flex h-12 shrink-0 items-center rounded-2xl border px-3 text-sm font-bold transition-colors ${
-                  modoSeleccion
-                    ? 'border-acento bg-acento text-sobre-acento'
-                    : 'border-borde-fuerte text-texto-tenue hover:text-texto'
-                }`}
+                className={cn(BOTON_CONTORNO, 'shrink-0', modoSeleccion && 'bg-superficie-alta dark:bg-superficie-alta')}
               >
                 {modoSeleccion ? 'Cancelar' : 'Seleccionar'}
               </Link>
             )}
           </div>
-          <div className="mt-2 flex min-w-0 items-center gap-2">
-            <SegmentoVista vista={vista} q={q} modoSeleccion={modoSeleccion} />
-            {vista !== 'todas' && <Atajos momentos={momentos} className="min-w-0 flex-1" />}
-          </div>
+          {vista !== 'todas' && <Atajos momentos={momentos} />}
         </div>
 
         {vista === 'todas' ? (
@@ -309,7 +302,7 @@ export default async function RepertorioPage({
                 sin tropezar con un marco por canto.
                 El `id` y el `scroll-mt` son el destino de los chips: el título
                 aterriza bajo el bloque pegajoso (cabecera 56 px + buscador +
-                conmutador + chips), no escondido detrás. */}
+                pestañas + fichas), no escondido detrás. */}
             <GestosDeLista>
             {momentos.map((m) => {
               const mostrados = expandidos.has(m.codigo) ? m.cantos : m.cantos.slice(0, TRAMO)
@@ -318,7 +311,7 @@ export default async function RepertorioPage({
               <section
                 key={m.codigo}
                 id={`momento-${m.codigo}`}
-                className="scroll-mt-48 pt-6"
+                className="scroll-mt-40 pt-5"
               >
                 {/* El título de sección único de la app (sin mayúsculas
                     espaciadas, que a 13 px y en tenue se leían lento). Sin
@@ -339,7 +332,7 @@ export default async function RepertorioPage({
                 {restantes > 0 && (
                   <Link
                     href={hrefConMas(m.codigo)}
-                    className="tactil mt-2 inline-flex min-h-11 items-center rounded-lg px-1 text-sm text-acento underline underline-offset-2"
+                    className={`${ENLACE_TEXTO} mt-2`}
                   >
                     Ver el resto ({restantes})
                   </Link>

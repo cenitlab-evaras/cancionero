@@ -14,6 +14,8 @@ import {
 } from '@/app/componentes/marcas'
 import { IconoDesplegar } from '@/app/componentes/iconos'
 import Filtros from '@/app/canciones/filtros'
+import { BOTON_CONTORNO, ENLACE_TEXTO } from '@/app/misas/[id]/botones'
+import { cn } from '@/lib/utils'
 
 export type ParametrosDeVista = {
   q?: string
@@ -125,50 +127,60 @@ export default async function VistaTodas({
 
   return (
     <>
-      {/* La cuenta es lo que se vino a buscar: va primero y grande. */}
-      <p className="mt-1 text-base text-texto-tenue">
-        <span className="font-semibold text-texto tabular-nums">{canciones.length}</span>{' '}
-        {canciones.length === 1 ? 'canción' : 'canciones'}
-        {cuantasRepetidas > 0 && (
-          <>
-            {', '}
-            <span className="font-semibold text-texto tabular-nums">{cuantasRepetidas}</span>{' '}
-            {cuantasRepetidas === 1 ? 'entró más de una vez' : 'entraron más de una vez'}
-          </>
-        )}
-      </p>
-
-      {/* Filtros plegados (el dueño, 2026-11-20: «simplificado, está pésimo»).
-          El buscador del bloque pegajoso sigue siempre a la vista; esto se abre
-          solo cuando hace falta. */}
-      <details className="group mt-4 rounded-xl border border-borde bg-superficie">
-        <summary className="tactil flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 [&::-webkit-details-marker]:hidden">
-          <span className="text-sm font-semibold text-texto">Filtros</span>
-          {filtrosActivos > 0 && (
-            <span className="inline-flex min-w-6 justify-center rounded-full bg-acento px-1.5 text-sm font-bold text-sobre-acento tabular-nums">
-              {filtrosActivos}
-            </span>
+      {/* La cuenta y «Filtros» en una sola línea (rediseño de la cabecera,
+          2026-12-27): antes eran tres —cuenta, una caja de filtros a todo el
+          ancho y «Una fila por canción.»—. Al abrirse, los filtros bajan a
+          ocupar todo el ancho y el botón queda a la derecha. */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+        <p className="text-sm text-texto-tenue">
+          <span className="font-semibold text-texto tabular-nums">{canciones.length}</span>{' '}
+          {canciones.length === 1 ? 'canción' : 'canciones'}
+          {cuantasRepetidas > 0 && (
+            <>
+              {', '}
+              <span className="font-semibold text-texto tabular-nums">{cuantasRepetidas}</span>{' '}
+              {cuantasRepetidas === 1 ? 'entró más de una vez' : 'entraron más de una vez'}
+            </>
           )}
-          <IconoDesplegar className="ml-auto shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-        </summary>
-        <div className="border-t border-borde p-3">
-          <Filtros valores={valores} momentos={momentos} celebraciones={celebraciones} />
-        </div>
-      </details>
+        </p>
+        {/* Filtros plegados (el dueño, 2026-11-20: «simplificado, está
+            pésimo»). El contador va neutro, como el de las pestañas de la
+            celebración: el ámbar de la pantalla es de la barra de abajo. */}
+        <details className="group open:w-full">
+          <summary className={cn(BOTON_CONTORNO, 'ml-auto flex w-fit cursor-pointer list-none [&::-webkit-details-marker]:hidden')}>
+            Filtros
+            {filtrosActivos > 0 && (
+              <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-superficie-alta px-1.5 text-xs font-medium text-texto-tenue tabular-nums">
+                <span aria-hidden>{filtrosActivos}</span>
+                <span className="sr-only">{`, ${filtrosActivos} puestos`}</span>
+              </span>
+            )}
+            <IconoDesplegar
+              tamano={16}
+              className="shrink-0 text-texto-tenue transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="mt-2 rounded-xl border border-borde bg-superficie p-3">
+            <Filtros valores={valores} momentos={momentos} celebraciones={celebraciones} />
+          </div>
+        </details>
+      </div>
 
-      <p role="status" className="mt-3 text-sm text-texto-tenue">
-        {filtrando ? `${visibles.length} de ${canciones.length}` : 'Una fila por canción.'}
-      </p>
+      {filtrando && (
+        <p role="status" className="mt-2 text-sm text-texto-tenue">
+          {`${visibles.length} de ${canciones.length}`}
+        </p>
+      )}
 
       {visibles.length === 0 ? (
         <p className="mt-4 text-base text-texto-tenue">
           Ninguna canción con estos filtros.{' '}
-          <Link href="/repertorio?vista=todas" className="text-acento underline underline-offset-2">
+          <Link href="/repertorio?vista=todas" className={ENLACE_TEXTO}>
             Quitar los filtros
           </Link>
         </p>
       ) : (
-        <ul className="mt-1 border-t border-borde">
+        <ul className="mt-2 border-t border-borde">
           {enPagina.map((c) => {
             const n = veces.get(c.id)
             const susMomentos = c.momentos.map((m) => nombreMomento.get(m) ?? m).join(', ')
@@ -209,7 +221,7 @@ export default async function VistaTodas({
           {pagina > 1 ? (
             <Link
               href={enlaceDePagina(pagina - 1)}
-              className="tactil inline-flex min-h-11 items-center rounded-lg px-2 text-sm text-acento underline underline-offset-2"
+              className={ENLACE_TEXTO}
             >
               Anterior
             </Link>
@@ -224,7 +236,7 @@ export default async function VistaTodas({
           {pagina < totalPaginas ? (
             <Link
               href={enlaceDePagina(pagina + 1)}
-              className="tactil inline-flex min-h-11 items-center rounded-lg px-2 text-sm text-acento underline underline-offset-2"
+              className={ENLACE_TEXTO}
             >
               Siguiente
             </Link>

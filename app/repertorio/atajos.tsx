@@ -1,19 +1,27 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { momentoActivo } from '@/lib/motores/cabecera-repertorio'
 
 /**
- * Los atajos a cada momento del repertorio (2026-11-19, «una sola pantalla de
- * Canciones»). Una fila de chips que salta a la sección `#momento-<codigo>`; se
- * dibujan SOLO en la vista «Por momento» y con las secciones que realmente se
- * ven (las vacías no llegan acá: `repertorioPorMomento` no las devuelve).
+ * Los atajos a cada momento del repertorio: una fila de fichas que salta a la
+ * sección `#momento-<codigo>`. Solo en «Por momento» y solo con las secciones
+ * que se ven (`repertorioPorMomento` no devuelve las vacías).
  *
- * 2026-12-21: además marca el momento que se está leyendo al hacer scroll y lo
- * trae a la vista dentro de la fila (antes era estática y no acompañaba).
- * El momento activo es la última sección cuyo título ya pasó bajo el bloque
- * pegajoso (≈ el `scroll-mt-48` de las secciones, 192 px).
+ * 2026-12-27 · Rediseño de la cabecera: dejaron de compartir fila con el
+ * conmutador de vista (se leían como más pestañas del mismo nivel) y son
+ * fichas como las de la celebración —todas iguales: 28 px, texto de 13, en
+ * tenue—. La activa se distingue por fondo y texto pleno, nunca por el ámbar,
+ * que en esta pantalla es de la barra de abajo. Sin JS siguen siendo anclas.
+ *
+ * Marca el momento que se está leyendo al hacer scroll y lo trae a la vista
+ * dentro de la fila. El borde se mide contra el bloque pegajoso real
+ * (`[data-cabecera-repertorio]`), no contra un número fijo.
  */
-const BORDE = 200
+const FICHA =
+  "relative inline-flex h-7 shrink-0 items-center rounded-full border px-2.5 text-[0.8125rem] whitespace-nowrap transition-colors after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-[''] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento"
+const INACTIVA = 'border-borde text-texto-tenue hover:border-borde-fuerte hover:text-texto'
+const ACTIVA = 'border-borde-fuerte bg-superficie-alta font-semibold text-texto'
 
 export default function Atajos({
   momentos,
@@ -29,16 +37,19 @@ export default function Atajos({
     let pendiente = false
     const medir = () => {
       pendiente = false
-      let actual = momentos[0]?.codigo ?? null
-      for (const m of momentos) {
-        const el = document.getElementById(`momento-${m.codigo}`)
-        if (el && el.getBoundingClientRect().top <= BORDE) actual = m.codigo
-      }
-      // Al fondo de la página, la última sección corta nunca llega al borde.
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {
-        actual = momentos[momentos.length - 1]?.codigo ?? actual
-      }
-      setActivo(actual)
+      const cabecera = document.querySelector('[data-cabecera-repertorio]')
+      const borde = (cabecera?.getBoundingClientRect().bottom ?? 145) + 24
+      const alFondo = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+      setActivo(
+        momentoActivo(
+          momentos.map((m) => ({
+            codigo: m.codigo,
+            top: document.getElementById(`momento-${m.codigo}`)?.getBoundingClientRect().top ?? null,
+          })),
+          borde,
+          alFondo
+        )
+      )
     }
     const alScroll = () => {
       if (!pendiente) {
@@ -55,11 +66,11 @@ export default function Atajos({
     }
   }, [momentos])
 
-  // Trae el chip activo a la vista dentro de la fila, sin mover la página.
+  // Trae la ficha activa a la vista dentro de la fila, sin mover la página.
   useEffect(() => {
     const nav = fila.current
     const chip = nav?.querySelector<HTMLElement>(`[data-momento="${activo}"]`)
-    if (!nav || !chip) return
+    if (!nav || !chip || nav.scrollWidth <= nav.clientWidth) return
     const izq = chip.offsetLeft - nav.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2
     nav.scrollTo({ left: Math.max(0, izq), behavior: 'smooth' })
   }, [activo])
@@ -70,7 +81,10 @@ export default function Atajos({
     <nav
       ref={fila}
       aria-label="Ir a un momento"
-      className={`-ml-2 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${className}`}
+      // En el teléfono, una fila que se desliza (con el borde derecho
+      // desvanecido para que se note que sigue); en el computador entran todas
+      // en dos líneas, que con el mouse deslizar de lado no se descubre.
+      className={`-mx-4 flex gap-1.5 overflow-x-auto py-2 pr-8 pl-4 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {momentos.map((m) => {
         const esActivo = m.codigo === activo
@@ -80,9 +94,7 @@ export default function Atajos({
             data-momento={m.codigo}
             href={`#momento-${m.codigo}`}
             aria-current={esActivo ? 'location' : undefined}
-            className={`tactil flex min-h-11 shrink-0 items-center px-2 text-sm transition-colors hover:text-texto ${
-              esActivo ? 'font-semibold text-texto' : 'text-texto-tenue'
-            }`}
+            className={`${FICHA} ${esActivo ? ACTIVA : INACTIVA}`}
           >
             {m.nombre}
           </a>
