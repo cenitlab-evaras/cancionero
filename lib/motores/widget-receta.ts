@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { TITULO_MAX } from './cancionero'
 
 /**
  * La receta de un widget de Hoy (2026-12-24).
@@ -72,13 +73,38 @@ export const RecetaEsquema = z
 
 export type Receta = z.infer<typeof RecetaEsquema>
 
+/**
+ * Un mensaje que cabe en `max` letras sin quedar cortado a media palabra: si no
+ * cabe, se corta en la última palabra entera y se agrega «…».
+ */
+export function recortarMotivo(texto: string, max = 200): string {
+  if (texto.length <= max) return texto
+  const corte = texto.slice(0, max - 1)
+  const espacio = corte.lastIndexOf(' ')
+  const base = espacio > 0 ? corte.slice(0, espacio) : corte
+  return `${base.replace(/[\s,;:.]+$/, '')}…`
+}
+
+/**
+ * Si la IA entendió que la persona quiere ARMAR un cancionero, responde
+ * `{"cancionero": "<título>"}`: devuelve el título recortado (1 a 80 letras), o
+ * null si la respuesta no es eso.
+ */
+export function pedidoDeCancionero(crudo: unknown): string | null {
+  if (!crudo || typeof crudo !== 'object' || !('cancionero' in crudo)) return null
+  const t = (crudo as { cancionero: unknown }).cancionero
+  if (typeof t !== 'string') return null
+  const titulo = t.trim()
+  return titulo.length >= 1 && titulo.length <= TITULO_MAX ? titulo : null
+}
+
 /** Lo que la IA devolvió, ya parseado como JSON, o un motivo para pedir reformular. */
 export function validarReceta(
   crudo: unknown
 ): { ok: true; receta: Receta } | { ok: false; motivo: string } {
   if (crudo && typeof crudo === 'object' && 'error' in crudo) {
     const m = (crudo as { error: unknown }).error
-    return { ok: false, motivo: typeof m === 'string' && m ? m.slice(0, 200) : 'No pude armarlo.' }
+    return { ok: false, motivo: typeof m === 'string' && m ? recortarMotivo(m) : 'No pude armarlo.' }
   }
   const r = RecetaEsquema.safeParse(crudo)
   if (!r.success) return { ok: false, motivo: 'No pude armarlo con lo que la app tiene.' }

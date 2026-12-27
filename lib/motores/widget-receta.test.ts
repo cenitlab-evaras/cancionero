@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acortarNombre, chipsDeReceta, validarReceta } from './widget-receta'
+import { acortarNombre, chipsDeReceta, pedidoDeCancionero, recortarMotivo, validarReceta } from './widget-receta'
 import { pintarWidget, type Fuentes } from './widget-datos'
 
 const base = { nombre: 'Más cantadas', fuente: 'cantos', filtro: { tope: 3 }, forma: 'ranking' }
@@ -156,4 +156,48 @@ describe('acortarNombre', () => {
   })
   it('deja igual lo que ya es corto', () => expect(acortarNombre('Lecturas de hoy')).toBe('Lecturas de hoy'))
   it('una palabra larguísima se corta igual', () => expect(acortarNombre('a'.repeat(40)).length).toBe(24))
+})
+
+describe('pedidoDeCancionero', () => {
+  it('devuelve el título recortado', () => {
+    expect(pedidoDeCancionero({ cancionero: '  Misa de mi abuelita ' })).toBe('Misa de mi abuelita')
+  })
+  it('vacío, largo o de otra forma → null', () => {
+    expect(pedidoDeCancionero({ cancionero: '' })).toBeNull()
+    expect(pedidoDeCancionero({ cancionero: '   ' })).toBeNull()
+    expect(pedidoDeCancionero({ cancionero: 'a'.repeat(81) })).toBeNull()
+    expect(pedidoDeCancionero({ cancionero: 'a'.repeat(80) })).toBe('a'.repeat(80))
+    expect(pedidoDeCancionero({ fuente: 'cantos' })).toBeNull()
+    expect(pedidoDeCancionero({ cancionero: 3 })).toBeNull()
+    expect(pedidoDeCancionero(null)).toBeNull()
+    expect(pedidoDeCancionero('hola')).toBeNull()
+  })
+})
+
+describe('recortarMotivo', () => {
+  it('si cabe, igual', () => {
+    expect(recortarMotivo('a'.repeat(10))).toBe('a'.repeat(10))
+    expect(recortarMotivo('a'.repeat(200))).toBe('a'.repeat(200))
+  })
+  it('si no cabe, corta en palabra entera y agrega «…»', () => {
+    const texto = Array.from({ length: 50 }, (_, i) => `pal${i}`).join(' ')
+    expect(texto.length).toBeGreaterThan(200)
+    const r = recortarMotivo(texto)
+    expect(r.endsWith('…')).toBe(true)
+    expect(r.length).toBeLessThanOrEqual(200)
+    const sin = r.slice(0, -1)
+    expect(texto.startsWith(sin)).toBe(true)
+    expect(texto[sin.length]).toBe(' ')
+  })
+  it('una sola palabra larga se corta igual, sin pasarse', () => {
+    const r = recortarMotivo('a'.repeat(250))
+    expect(r.length).toBeLessThanOrEqual(200)
+    expect(r.endsWith('…')).toBe(true)
+  })
+  it('validarReceta usa el recorte', () => {
+    const texto = Array.from({ length: 50 }, (_, i) => `pal${i}`).join(' ')
+    const r = validarReceta({ error: texto })
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.motivo.endsWith('…')).toBe(true)
+  })
 })
