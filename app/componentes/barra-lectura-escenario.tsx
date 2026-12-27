@@ -26,6 +26,7 @@ import {
 import { useAutoScroll } from '@/app/repertorio/[cantoId]/auto-scroll'
 import { guardarHerramienta } from '@/app/herramientas/acciones'
 import { cambiarTono } from '@/app/misas/acciones'
+import { fijarTonoEnCancionero } from '@/app/cancioneros/acciones'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Separator } from '@/components/ui/separator'
@@ -100,6 +101,7 @@ export default function BarraLecturaEscenario({
   mostrarTono,
   cejilla,
   misa,
+  cancionero,
   tamanoLetra,
   columnas = 1,
   mostrarAcordes,
@@ -132,6 +134,11 @@ export default function BarraLecturaEscenario({
   cejilla?: string | null
   /** H27 · Dentro de una celebración, el tono fijado por el director manda. */
   misa?: { misaId: string; filaId: string; fijado: boolean; puedeFijar: boolean }
+  /**
+   * Cancioneros personales (2026-12-25): el tono lo fija el dueño para cada
+   * fila; quien lo recibe compartido lo ve fijado y no lo cambia.
+   */
+  cancionero?: { cancioneroId: string; filaId: string; fijado: boolean; puedeFijar: boolean }
   /** El tamaño de letra vigente, en px. */
   tamanoLetra: number
   /** 2026-12-25 · Una o dos columnas (`preferencias_perfil.columnas`). */
@@ -204,18 +211,23 @@ export default function BarraLecturaEscenario({
 
   // H27 · El tono lo fijó el director y quien mira no puede cambiarlo: se
   // muestra, pero sin botones que harían creer que sí.
-  const soloVer = !!misa?.fijado && !misa.puedeFijar
+  const fijo = misa ?? cancionero
+  // Cómo se nombra lo que fija el tono, en los textos del desplegable.
+  const deQuien = cancionero ? 'del cancionero' : 'de la celebración'
+  const soloVer = !!fijo?.fijado && !fijo.puedeFijar
   // El director, con el tono fijado: puede quitarlo (vuelve a «cada uno con el suyo»).
-  const quitaElDeLaMisa = !!misa?.fijado && misa.puedeFijar
+  const quitaElDeLaMisa = !!fijo?.fijado && fijo.puedeFijar
   const enOriginal = tonoOptimista === 0
   const signo = tonoOptimista > 0 ? `+${tonoOptimista}` : `${tonoOptimista}`
-  const nombreTono = tonalidad ?? (misa?.fijado ? signo : '—')
+  const nombreTono = tonalidad ?? (fijo?.fijado ? signo : '—')
 
   function transponer(nueva: number | null) {
     iniciarTransicion(async () => {
       if (nueva !== null) aplicarTono(nueva)
       const r = misa?.puedeFijar
         ? await cambiarTono({ misaId: misa.misaId, filaId: misa.filaId, transposicion: nueva })
+        : cancionero?.puedeFijar
+          ? await fijarTonoEnCancionero({ id: cancionero.cancioneroId, filaId: cancionero.filaId, transposicion: nueva })
         : await guardarTransposicion({ cantoId, coroId, transposicion: nueva ?? 0 })
       if (!r.ok) setAviso(r.error)
       router.refresh()
@@ -324,8 +336,8 @@ export default function BarraLecturaEscenario({
             <PopoverTrigger
               render={<Button variant="outline" size="lg" className="min-w-14 gap-1 px-2" />}
               aria-label={
-                (misa?.fijado
-                  ? `Tono de la celebración, ${tonalidad ?? `${signo} semitonos`}`
+                (fijo?.fijado
+                  ? `Tono ${deQuien}, ${tonalidad ?? `${signo} semitonos`}`
                   : enOriginal
                     ? `Tono, ${tonalidad ?? 'sin tonalidad'}, el original`
                     : `Tono, ${tonalidad ?? ''} ${signo} semitonos`) + (cejilla ? `. ${cejilla}` : '')
@@ -342,7 +354,7 @@ export default function BarraLecturaEscenario({
                     variant="outline"
                     size="lg"
                     className="gap-0.5 px-2.5"
-                    aria-label={misa?.puedeFijar ? 'Bajar el tono de la celebración' : 'Bajar un semitono'}
+                    aria-label={fijo?.puedeFijar ? `Bajar el tono ${deQuien}` : 'Bajar un semitono'}
                     onClick={() => transponer(normalizarSemitonos(tonoOptimista - 1))}
                   >
                     <IconoQuitar tamano={18} />
@@ -363,7 +375,7 @@ export default function BarraLecturaEscenario({
                     variant="outline"
                     size="lg"
                     className="gap-0.5 px-2.5"
-                    aria-label={misa?.puedeFijar ? 'Subir el tono de la celebración' : 'Subir un semitono'}
+                    aria-label={fijo?.puedeFijar ? `Subir el tono ${deQuien}` : 'Subir un semitono'}
                     onClick={() => transponer(normalizarSemitonos(tonoOptimista + 1))}
                   >
                     <IconoAgregar tamano={18} />
@@ -384,7 +396,7 @@ export default function BarraLecturaEscenario({
               {quitaElDeLaMisa ? (
                 <Button variant="ghost" size="lg" className="self-center" onClick={() => transponer(null)}>
                   <IconoOriginal tamano={18} data-icon="inline-start" />
-                  Quitar el tono de la celebración
+                  Quitar el tono {deQuien}
                 </Button>
               ) : (
                 !enOriginal &&
@@ -396,7 +408,7 @@ export default function BarraLecturaEscenario({
                 )
               )}
               {soloVer && (
-                <p className="text-center text-xs text-muted-foreground">Lo fijó quien dirige la celebración.</p>
+                <p className="text-center text-xs text-muted-foreground">{cancionero ? 'Lo fijó quien armó el cancionero.' : 'Lo fijó quien dirige la celebración.'}</p>
               )}
               <Separator />
               {/* Acordes básicos: va con el tono porque los dos cambian los
@@ -658,7 +670,7 @@ export default function BarraLecturaEscenario({
               </>
             ) : (
               <span className="min-w-0 flex-1 truncate text-base font-semibold text-texto">
-                Terminar la celebración
+                {cancionero ? 'Volver al cancionero' : 'Terminar la celebración'}
               </span>
             )}
             <IconoSeguir className="shrink-0 text-texto-tenue" />

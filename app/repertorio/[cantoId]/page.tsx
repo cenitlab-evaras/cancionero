@@ -4,6 +4,8 @@ import { obtenerSesion } from '@/lib/sesion'
 import { celebracionesDelCanto } from '@/lib/datos/celebraciones'
 import ChipsCelebracion from '@/app/celebraciones/chips-canto'
 import CorazonLectura from '@/app/favoritas/corazon-lectura'
+import AgregarACancionero from '@/app/cancioneros/agregar-a-cancionero'
+import { misCancionerosParaAgregar } from '@/lib/datos/cancioneros'
 import { esFavorito } from '@/lib/datos/favoritos'
 import { puede } from '@/lib/permisos'
 import { obtenerCanto, obtenerPreferenciaLectura, preferenciasDelPerfil } from '@/lib/datos/repertorio'
@@ -113,7 +115,7 @@ export default async function CantoPage({
   conservar.set('editar', '1')
   const editarAcordesHref = `/repertorio/${cantoId}?${conservar}`
 
-  const [canto, { transposicion, basico: basicoActivo }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito] = await Promise.all([
+  const [canto, { transposicion, basico: basicoActivo }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito, misCancioneros] = await Promise.all([
     obtenerCanto(cantoId),
     obtenerPreferenciaLectura(cantoId),
     // H11 y 2026-10-17 · Acordes sí/no y tamaño de letra son de la PERSONA, no
@@ -135,6 +137,10 @@ export default async function CantoPage({
       : Promise.resolve(null),
     // 2026-12-25 · El ♡ de la cinta. Aditivo: si falla, se muestra vacío.
     esFavorito(cantoId).catch(() => false),
+    // 2026-12-25 · «Agregar a un cancionero». Aditivo como el ♡.
+    puede(sesion.sujeto, 'armar_cancionero')
+      ? misCancionerosParaAgregar(sesion.usuarioId, coroId, cantoId).catch(() => null)
+      : Promise.resolve(null),
   ])
 
   // Proponer para una misa que ya pasó no tiene sentido; la lista sin fecha sí,
@@ -373,6 +379,9 @@ export default async function CantoPage({
           <h1 className="min-w-0 flex-1 truncate text-sm font-semibold text-texto-tenue">
             {canto.titulo}
           </h1>
+          {misCancioneros && (
+            <AgregarACancionero cantoId={canto.id} tituloCanto={canto.titulo} cancioneros={misCancioneros} />
+          )}
           <CorazonLectura cantoId={canto.id} anclado={favorito} />
         </div>
 

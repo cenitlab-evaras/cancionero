@@ -49,7 +49,7 @@ export type CantoDeLaHoja = {
  * El cascarón de una hoja inferior. Controlado: la pantalla decide si está
  * abierta y qué pasa al cerrarla; acá solo se sincroniza con el `<dialog>`.
  */
-function Hoja({
+export function Hoja({
   abierto,
   onCerrar,
   titulo,
@@ -220,9 +220,14 @@ export function HojaPartes({
   misaId,
   cantos,
   actualId,
+  hrefBase,
+  titulo = 'Cantos de la celebración',
 }: {
   misaId: string
   cantos: CantoDeLaHoja[]
+  /** Cancioneros personales: la ruta de lectura de otra lista (por defecto, la misa). */
+  hrefBase?: string
+  titulo?: string
   /** El id de la fila que se está leyendo. */
   actualId: string
 }) {
@@ -231,21 +236,21 @@ export function HojaPartes({
   return (
     <>
       <BotonIcono
-        etiqueta="Cantos de la celebración"
+        etiqueta={titulo}
         aria-expanded={abierto}
         onClick={() => setAbierto(true)}
       >
         <IconoLista />
       </BotonIcono>
 
-      <Hoja abierto={abierto} onCerrar={() => setAbierto(false)} titulo="Cantos de la celebración">
+      <Hoja abierto={abierto} onCerrar={() => setAbierto(false)} titulo={titulo}>
         <ol className="mt-1">
           {cantos.map((canto, i) => {
             const actual = canto.id === actualId
             return (
               <li key={canto.id}>
                 <Link
-                  href={`/misas/${misaId}/${canto.id}`}
+                  href={`${hrefBase ?? `/misas/${misaId}`}/${canto.id}`}
                   onClick={() => setAbierto(false)}
                   aria-current={actual ? 'page' : undefined}
                   className={`tactil -mx-2 flex min-h-[54px] items-center gap-3 rounded-lg border-b border-borde px-2 py-2 ${

@@ -44,7 +44,7 @@ export async function cancionerosParaMi(
   const [{ data, error }, { data: compartidos }] = await Promise.all([
     supabase
       .from('cancioneros')
-      .select('id, titulo, perfil_id, compartido_coro, token_publico, updated_at, cancionero_cantos(count), perfiles(nombre, email)')
+      .select('id, titulo, perfil_id, compartido_coro, token_publico, updated_at, cancionero_cantos(count), perfiles!cancioneros_perfil_id_fkey(nombre, email)')
       .eq('coro_id', coroId)
       .order('updated_at', { ascending: false }),
     supabase.from('cancionero_compartido').select('cancionero_id').eq('perfil_id', usuarioId),
@@ -126,7 +126,7 @@ export async function obtenerCancionero(id: string, usuarioId?: string): Promise
   const { data, error } = await supabase
     .from('cancioneros')
     .select(
-      'id, titulo, perfil_id, coro_id, compartido_coro, token_publico, perfiles(nombre, email), cancionero_cantos(id, canto_id, orden, transposicion, rotulo, cantos(titulo, estado, tonalidad_original))'
+      'id, titulo, perfil_id, coro_id, compartido_coro, token_publico, perfiles!cancioneros_perfil_id_fkey(nombre, email), cancionero_cantos(id, canto_id, orden, transposicion, rotulo, cantos(titulo, estado, tonalidad_original))'
     )
     .eq('id', id)
     .maybeSingle()
@@ -217,4 +217,28 @@ function nombreVisible(p: { nombre: string | null; email: string | null } | null
   if (nombre) return nombre
   // Sin nombre: la parte del correo antes de la arroba, nunca el correo entero.
   return p?.email ? p.email.split('@')[0] : null
+}
+
+export type CantoParaAgregar = { id: string; titulo: string; autor: string | null; numero: number | null }
+
+/** Los cantos del coro que se pueden agregar a un cancionero (sin los archivados). */
+export async function cantosParaCancionero(coroId: string): Promise<CantoParaAgregar[]> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('cantos')
+    .select('id, titulo, fuente_numero, autores(nombre)')
+    .eq('coro_id', coroId)
+    .neq('estado', 'archivado')
+    .order('titulo')
+  if (error) throw error
+  return ((data ?? []) as unknown as { id: string; titulo: string; fuente_numero: number | null; autores: { nombre: string } | null }[]).map(
+    (c) => ({ id: c.id, titulo: c.titulo, autor: c.autores?.nombre ?? null, numero: c.fuente_numero })
+  )
+}
+
+/** Si el canto muestra su letra en los enlaces públicos (la marca del director). */
+export async function letraPublicaDe(cantoId: string): Promise<boolean> {
+  const supabase = await createClient()
+  const { data } = await supabase.from('cantos').select('letra_publica').eq('id', cantoId).maybeSingle()
+  return (data as { letra_publica?: boolean } | null)?.letra_publica === true
 }

@@ -8,6 +8,8 @@ import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoVolver } from '@/app/componentes/iconos'
 import FormularioCanto from '../../formulario-canto'
 import Archivar from './archivar'
+import LetraPublica from './letra-publica'
+import { letraPublicaDe } from '@/lib/datos/cancioneros'
 import { tituloDe } from '@/lib/marca'
 
 export const metadata = { title: tituloDe('Editar canto') }
@@ -43,10 +45,12 @@ export default async function EditarCantoPage({
     )
   }
 
-  const [canto, { momentos, autores }, enMisas] = await Promise.all([
+  const puedeMarcarLetra = puede(sesion.sujeto, 'marcar_letra_publica')
+  const [canto, { momentos, autores }, enMisas, letraPublica] = await Promise.all([
     cantoParaEditar(cantoId),
     catalogosParaEditar(),
     vecesEnMisas(cantoId),
+    puedeMarcarLetra ? letraPublicaDe(cantoId) : Promise.resolve(false),
   ])
 
   // Cero filas por RLS no es un canto vacío: es falta de acceso (§14).
@@ -104,6 +108,8 @@ export default async function EditarCantoPage({
             canto del repertorio es una decisión que se toma mirándolo entero,
             sentado, no mientras se toca. Y no se ofrece sobre uno que ya está
             archivado — para eso está /repertorio/archivados. */}
+        {puedeMarcarLetra && <LetraPublica cantoId={canto.id} publica={letraPublica} />}
+
         {puede(sesion.sujeto, 'archivar_canto') && canto.estado !== 'archivado' && (
           <Archivar cantoId={canto.id} enMisas={enMisas} />
         )}

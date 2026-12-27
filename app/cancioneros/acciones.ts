@@ -70,7 +70,8 @@ async function tocar(id: string) {
 // -----------------------------------------------------------------------------
 
 export async function crearCancionero(raw: unknown): Promise<Resultado> {
-  const datos = z.object({ titulo: Titulo }).safeParse(raw)
+  // `cantoId`: «Nuevo cancionero» desde la lectura de un canto lo crea ya con él.
+  const datos = z.object({ titulo: Titulo, cantoId: Id.optional() }).safeParse(raw)
   if (!datos.success) return { ok: false, error: primerError(datos.error) }
 
   const ctx = await exigir('armar_cancionero')
@@ -83,6 +84,13 @@ export async function crearCancionero(raw: unknown): Promise<Resultado> {
     .select('id')
     .single()
   if (error || !data) return { ok: false, error: 'No pudimos crear el cancionero.' }
+
+  if (datos.data.cantoId) {
+    // La foránea compuesta exige que el canto sea del mismo coro; si no, no entra.
+    await supabase
+      .from('cancionero_cantos')
+      .insert({ cancionero_id: data.id, coro_id: ctx.coroId, canto_id: datos.data.cantoId, orden: 0 })
+  }
 
   revalidar()
   redirect(`/cancioneros/${data.id}/editar`)
