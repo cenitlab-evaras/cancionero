@@ -98,6 +98,7 @@ language sql stable security definer set search_path = public as $$
     select 1
       from public.cancioneros c
       join public.coro_acceso a on a.coro_id = c.coro_id and a.perfil_id = p_perfil
+      join public.perfiles d on d.id = p_perfil and d.aprobado
      where c.id = p_cancionero
        and c.perfil_id = auth.uid()
        and public.puede_ver_coro(c.coro_id)
@@ -194,12 +195,36 @@ begin
   if v_coro is null or not public.es_director_de(v_coro) then
     raise exception 'Solo el director de este coro puede dejar de compartir un cancionero';
   end if;
-  update public.cancioneros set compartido_coro = false where id = p;
+  update public.cancioneros set compartido_coro = false, updated_at = now() where id = p;
 end;
 $$;
 
 revoke all on function public.dejar_de_compartir_cancionero(uuid) from public, anon;
 grant execute on function public.dejar_de_compartir_cancionero(uuid) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- Con quién se puede compartir por nombre: las personas aprobadas del coro del
+-- cancionero, menos el dueño. Solo responde al dueño de un cancionero propio
+-- (un miembro no puede listar `coro_acceso` de otros por la RLS). Devuelve el
+-- nombre o, si no tiene, la parte del correo antes de la arroba (nunca el
+-- correo entero).
+-- -----------------------------------------------------------------------------
+create or replace function public.miembros_para_compartir(p_cancionero uuid)
+returns table (perfil_id uuid, nombre text)
+language sql stable security definer set search_path = public as $$
+  select d.id, coalesce(nullif(btrim(d.nombre), ''), split_part(d.email, '@', 1))
+    from public.cancioneros c
+    join public.coro_acceso a on a.coro_id = c.coro_id
+    join public.perfiles d on d.id = a.perfil_id and d.aprobado and d.rol <> 'externo'
+   where c.id = p_cancionero
+     and c.perfil_id = auth.uid()
+     and public.puede_ver_coro(c.coro_id)
+     and d.id <> auth.uid()
+   order by 2
+$$;
+
+revoke all on function public.miembros_para_compartir(uuid) from public, anon;
+grant execute on function public.miembros_para_compartir(uuid) to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- La letra sola de un cifrado ChordPro: sin acordes `[...]`, sin líneas que son

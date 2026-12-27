@@ -3225,6 +3225,22 @@ async function main() {
       const { error: errCompAjeno } = await musico.from('cancionero_compartido').insert({ cancionero_id: idK, perfil_id: idAjenoK })
       comprobar('musico@ no lo comparte con alguien de otro coro', !!errCompAjeno, errCompAjeno ? 'rechazado' : 'SE ESCRIBIÓ')
 
+      // Con quién se puede compartir: los del coro del cancionero, solo para su dueño.
+      const { data: candidatos, error: errCand } = await musico.rpc('miembros_para_compartir', { p_cancionero: idK })
+      const idsCand = ((candidatos ?? []) as { perfil_id: string }[]).map((c) => c.perfil_id)
+      comprobar(
+        'musico@ ve a director@ entre los candidatos, sin sí mismo ni ajeno@',
+        !errCand && idsCand.includes(idDirectorK) && !idsCand.includes(idMusicoK) && !idsCand.includes(idAjenoK),
+        errCand?.message ?? `${idsCand.length} candidatos`
+      )
+      const { data: candDir } = await director.rpc('miembros_para_compartir', { p_cancionero: idK })
+      const { data: candAnon, error: errCandAnon } = await anonK.rpc('miembros_para_compartir', { p_cancionero: idK })
+      comprobar(
+        'quien no es dueño (director@, anónimo) no lista candidatos',
+        ((candDir ?? []) as unknown[]).length === 0 && (!!errCandAnon || ((candAnon ?? []) as unknown[]).length === 0),
+        `${((candDir ?? []) as unknown[]).length} / ${errCandAnon ? 'rechazado' : ((candAnon ?? []) as unknown[]).length}`
+      )
+
       const { data: compDir } = await director.from('cancionero_compartido').insert({ cancionero_id: idK, perfil_id: idDirectorK }).select('perfil_id')
       const { data: borraCompDir } = await director.from('cancionero_compartido').delete().eq('cancionero_id', idK).select('perfil_id')
       comprobar(

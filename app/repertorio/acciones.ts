@@ -613,3 +613,35 @@ export async function accionEnLote(raw: unknown): Promise<ResultadoLote> {
     mensaje: `${base} a ${misa.nombre}${saltadas > 0 ? ` · ${saltadas} sin cambios` : ''}`,
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Cancioneros personales (2026-12-25): «Letra pública». Solo con ella el      */
+/* enlace público de un cancionero muestra la letra (nunca acordes).           */
+/* -------------------------------------------------------------------------- */
+
+const MarcaLetra = z.object({ cantoId: z.string().uuid(), publica: z.boolean() })
+
+export async function marcarLetraPublica(raw: unknown): Promise<{ ok: true } | { ok: false; error: string }> {
+  const datos = MarcaLetra.safeParse(raw)
+  if (!datos.success) return { ok: false, error: 'Revisa los datos.' }
+
+  const sesion = await obtenerSesion()
+  if (!sesion) return { ok: false, error: 'Sesión expirada. Vuelve a entrar.' }
+  if (!sesion.coroActivo) return { ok: false, error: SIN_CORO }
+  const NO_PUEDE = 'Solo el director marca qué letras salen en los enlaces públicos.'
+  if (!puede(sesion.sujeto, 'marcar_letra_publica')) return { ok: false, error: NO_PUEDE }
+
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('cantos')
+    .update({ letra_publica: datos.data.publica })
+    .eq('id', datos.data.cantoId)
+    .select('id')
+    .maybeSingle()
+  if (error) return { ok: false, error: 'No pudimos guardar el cambio.' }
+  if (!data) return { ok: false, error: NO_PUEDE }
+
+  revalidatePath(`/repertorio/${datos.data.cantoId}`)
+  revalidatePath(`/repertorio/${datos.data.cantoId}/editar`)
+  return { ok: true }
+}
