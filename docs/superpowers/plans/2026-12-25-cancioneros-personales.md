@@ -45,7 +45,7 @@
   - `cantos.letra_publica boolean not null default false`.
   - Helper `public.puede_leer_cancionero(p uuid) returns boolean` (security definer, stable): dueño, o `compartido_coro`, o fila en `cancionero_compartido` para `auth.uid()` — y en los tres casos `puede_ver_coro(coro_id)`.
   - `public.dejar_de_compartir_cancionero(p uuid) returns void` (security definer): exige `es_director_de(coro_id)`; pone `compartido_coro = false`.
-  - `public.cancionero_publico(p_token text) returns json` (security definer, `grant execute to anon, authenticated`): devuelve `{titulo, cantos: [{titulo, rotulo, letra_publica, archivado, cifrado}]}` en orden, con `cifrado` solo si `letra_publica and estado <> 'archivado'` (si no, `null`); devuelve `null` si el token no existe o si el dueño ya no `puede_ver_coro` (comprobar con `coro_acceso` del `perfil_id`, no con `auth.uid()`). Nunca devuelve ids ni nombres de personas.
+  - `public.cancionero_publico(p_token text) returns json` (security definer, `grant execute to anon, authenticated`): devuelve `{titulo, cantos: [{titulo, rotulo, letra_publica, archivado, letra}]}` en orden, con `letra` = el cifrado **ya sin acordes ni líneas de directiva, calculado en SQL** (la función es invocable por anónimos: la garantía «nunca acordes» vive aquí) y solo si `letra_publica and estado <> 'archivado'` (si no, `null`); devuelve `null` si el token no existe o si el dueño ya no `puede_ver_coro` (comprobar con `coro_acceso` del `perfil_id`, no con `auth.uid()`). Nunca devuelve ids ni nombres de personas.
 - Produces (TS): capacidades `armar_cancionero` (`'solo_vinculado'` para admin y usuario, `false` para externo), `moderar_cancionero` y `marcar_letra_publica` (`'solo_director'`; admin según la convención del archivo).
 
 Políticas: `cancioneros` select `puede_leer_cancionero(id)`; insert/update/delete `perfil_id = auth.uid() and puede_ver_coro(coro_id)`. `cancionero_cantos` select `puede_leer_cancionero(cancionero_id)`; escritura solo si el cancionero es del `auth.uid()`. `cancionero_compartido` select para el dueño y para el propio `perfil_id`; escritura solo el dueño, y el `perfil_id` destino debe tener acceso al mismo coro.
@@ -57,7 +57,7 @@ Políticas: `cancioneros` select `puede_leer_cancionero(id)`; insert/update/dele
   - director no lo ve mientras no está compartido; lo ve con `compartido_coro = true`.
   - director no puede `update` el título (0 filas); `rpc('dejar_de_compartir_cancionero')` sí lo deja en `false`; musico llamando la misma rpc → error.
   - musico comparte por nombre con director → director lo ve; compartir con `ajeno` (otro coro) → rechazado.
-  - anónimo: `rpc('cancionero_publico', token)` con token activo devuelve título y cantos; un canto con `letra_publica = false` viene con `cifrado: null`; token inventado → `null`; anónimo `select` directo a `cancioneros` → 0 filas.
+  - anónimo: `rpc('cancionero_publico', token)` con token activo devuelve título y cantos; un canto con `letra_publica = false` viene con `letra: null`; token inventado → `null`; anónimo `select` directo a `cancioneros` → 0 filas.
   - musico no puede `update cantos set letra_publica` (0 filas); director sí.
   - Se quita el acceso de musico al coro (borrar su `coro_acceso` dentro de la prueba y restaurarlo al final): musico deja de ver su propio cancionero y `cancionero_publico` devuelve `null`.
 - [ ] **Step 2: Correr `npm run verificar:rls:local`** → FALLA (las tablas no existen).
@@ -76,8 +76,8 @@ Políticas: `cancioneros` select `puede_leer_cancionero(id)`; insert/update/dele
 **Interfaces:**
 - Produces:
   - `soloLetra(chordpro: string): string` — quita `[acordes]`, elimina las líneas que son solo directivas `{…}`, junta espacios dobles, conserva una línea en blanco entre estrofas y recorta los extremos.
-  - `type FilaPublica = { titulo: string; rotulo: string | null; letraPublica: boolean; archivado: boolean; cifrado: string | null }`
-  - `programaPublico(filas: FilaPublica[]): { titulo: string; rotulo: string | null; letra: string | null }[]` — `letra = soloLetra(cifrado)` solo si `letraPublica && !archivado && cifrado`; si no, `null`.
+  - `type FilaPublica = { titulo: string; rotulo: string | null; letraPublica: boolean; archivado: boolean; letra: string | null }` (la `letra` ya viene sin acordes desde la rpc)
+  - `programaPublico(filas: FilaPublica[]): { titulo: string; rotulo: string | null; letra: string | null }[]` — `letra = soloLetra(letra)` (idempotente, defensa extra) solo si `letraPublica && !archivado && letra`; si no, `null`.
   - `TITULO_MAX = 80`, `ROTULO_MAX = 40`.
   - `type CancioneroSinConexion = { version: 1; cancioneroId: string; titulo: string; guardadoEn: string; cantos: { filaId: string; titulo: string; rotulo: string | null; tono: string | null; cifrado: string }[] }` (cifrado ya transpuesto).
   - `armarCancioneroSinConexion(args: { cancioneroId: string; titulo: string; ahora: string; cantos: { filaId: string; titulo: string; rotulo: string | null; cifrado: string; tonalidadOriginal: string | null; transposicion: number }[] }): CancioneroSinConexion` — usa `transponer` y `transponerAcorde` como `armarMisaSinConexion`.
