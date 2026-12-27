@@ -156,6 +156,12 @@ export type PreferenciasDelPerfil = {
   mostrarLecturas: boolean
   /** 2026-12-25 · Una o dos columnas en pantallas anchas. */
   columnas: Columnas
+  /**
+   * 2026-12-27 · Los gestos de la fila del repertorio tal como se guardaron
+   * (`null` = defecto). Los resuelve `gestoEfectivo` según el rol.
+   */
+  gestoDerecha: string | null
+  gestoIzquierda: string | null
 }
 
 export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
@@ -163,7 +169,9 @@ export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
 
   const { data } = await supabase
     .from('preferencias_perfil')
-    .select('mostrar_acordes, tamano_letra, tamano_letra_elegido, herramientas, modo, mostrar_lecturas, columnas')
+    .select(
+      'mostrar_acordes, tamano_letra, tamano_letra_elegido, herramientas, modo, mostrar_lecturas, columnas, gesto_derecha, gesto_izquierda'
+    )
     .maybeSingle()
 
   // El píxel guardado —incluidos los 14–32 de la grilla vieja— se normaliza al
@@ -183,6 +191,8 @@ export async function preferenciasDelPerfil(): Promise<PreferenciasDelPerfil> {
     nivelGuardado,
     mostrarLecturas: data?.mostrar_lecturas ?? false,
     columnas: esColumnas(data?.columnas) ? data.columnas : 1,
+    gestoDerecha: data?.gesto_derecha ?? null,
+    gestoIzquierda: data?.gesto_izquierda ?? null,
   }
 }
 

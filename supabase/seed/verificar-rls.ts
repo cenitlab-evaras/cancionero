@@ -1529,6 +1529,60 @@ async function main() {
     errColumnasFuera ? 'la base rechazó 3' : 'SE ESCRIBIÓ: falta el check'
   )
 
+  // --- Gestos del repertorio (2026-12-27) -------------------------------------
+  // Dos columnas nuevas en `preferencias_perfil`, sin política nueva: cada uno
+  // elige sus gestos, nadie más los toca, y el check acota a la lista del motor.
+  const { error: errGestosPropios } = await musico
+    .from('preferencias_perfil')
+    .upsert(
+      { perfil_id: idMusico, gesto_derecha: 'compartir', gesto_izquierda: 'favorita' },
+      { onConflict: 'perfil_id' }
+    )
+  const { data: gestosPropios } = await musico
+    .from('preferencias_perfil')
+    .select('gesto_derecha, gesto_izquierda')
+  comprobar(
+    'musico@ guarda sus gestos del repertorio',
+    !errGestosPropios &&
+      gestosPropios?.[0]?.gesto_derecha === 'compartir' &&
+      gestosPropios?.[0]?.gesto_izquierda === 'favorita',
+    errGestosPropios
+      ? `error: ${errGestosPropios.message}`
+      : `→ ${gestosPropios?.[0]?.gesto_derecha}, ← ${gestosPropios?.[0]?.gesto_izquierda}`
+  )
+
+  const { data: gestosDirector } = await director
+    .from('preferencias_perfil')
+    .update({ gesto_derecha: 'archivar' })
+    .eq('perfil_id', idMusico)
+    .select('perfil_id')
+  const { data: gestosTrasDirector } = await musico.from('preferencias_perfil').select('gesto_derecha')
+  comprobar(
+    'director@ no puede cambiarle los gestos al miembro',
+    (gestosDirector?.length ?? 0) === 0 && gestosTrasDirector?.[0]?.gesto_derecha === 'compartir',
+    `${gestosDirector?.length ?? 0} filas afectadas, sigue en ${gestosTrasDirector?.[0]?.gesto_derecha}`
+  )
+
+  const { data: gestosAjenosAdmin } = await admin
+    .from('preferencias_perfil')
+    .select('gesto_derecha')
+    .eq('perfil_id', idMusico)
+  comprobar(
+    'admin@ no ve los gestos del miembro',
+    (gestosAjenosAdmin?.length ?? 0) === 0,
+    `${gestosAjenosAdmin?.length ?? 0} filas`
+  )
+
+  const { error: errGestoFuera } = await musico
+    .from('preferencias_perfil')
+    .update({ gesto_izquierda: 'borrar_todo' })
+    .eq('perfil_id', idMusico)
+  comprobar(
+    'nadie guarda un gesto fuera de la lista: el check lo rechaza',
+    !!errGestoFuera,
+    errGestoFuera ? 'la base rechazó el valor' : 'SE ESCRIBIÓ: falta el check'
+  )
+
   // Se deja como estaba: sin fila, que es el estado por defecto (acordes a la
   // vista) y el que la app trata como "todavía nadie eligió".
   await musico.from('preferencias_perfil').delete().eq('perfil_id', idMusico)
