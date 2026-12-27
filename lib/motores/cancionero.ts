@@ -56,6 +56,10 @@ export type CancioneroSinConexion = {
   titulo: string
   /** ISO: cuándo se guardó. */
   guardadoEn: string
+  /** Las preferencias de lectura de quien lo guardó, como en la misa sin señal. */
+  mostrarAcordes: boolean
+  latina: boolean
+  tamanoLetra: number
   cantos: CantoDeCancioneroSinConexion[]
 }
 
@@ -63,6 +67,9 @@ export function armarCancioneroSinConexion(args: {
   cancioneroId: string
   titulo: string
   ahora: string
+  mostrarAcordes: boolean
+  latina: boolean
+  tamanoLetra: number
   cantos: readonly {
     filaId: string
     titulo: string
@@ -77,6 +84,9 @@ export function armarCancioneroSinConexion(args: {
     cancioneroId: args.cancioneroId,
     titulo: args.titulo,
     guardadoEn: args.ahora,
+    mostrarAcordes: args.mostrarAcordes,
+    latina: args.latina,
+    tamanoLetra: args.tamanoLetra,
     cantos: args.cantos.map((c) => ({
       filaId: c.filaId,
       titulo: c.titulo,
@@ -128,6 +138,9 @@ function esCancioneroSinConexion(v: unknown): v is CancioneroSinConexion {
     esTexto(c.cancioneroId) &&
     esTexto(c.titulo) &&
     esTexto(c.guardadoEn) &&
+    typeof c.mostrarAcordes === 'boolean' &&
+    typeof c.latina === 'boolean' &&
+    typeof c.tamanoLetra === 'number' &&
     Array.isArray(c.cantos) &&
     c.cantos.every(esCanto)
   )

@@ -13,6 +13,12 @@ import {
   type MisaSinConexion,
 } from './motores/sin-conexion'
 import { fechaEnZona } from './motores/fecha'
+import {
+  CLAVE_CANCIONEROS_SIN_CONEXION,
+  cancionerosVigentes,
+  leerCancionerosGuardados,
+  type CancioneroSinConexion,
+} from './motores/cancionero'
 
 const hoy = () => fechaEnZona(new Date())
 
@@ -39,10 +45,36 @@ export function guardarMisa(misa: MisaSinConexion): boolean {
   }
 }
 
-/** Al salir de la cuenta: el teléfono no se queda con las misas del coro. */
+// --- Cancioneros personales (2026-12-25) -------------------------------------
+
+function leerCrudoCancioneros(): string | null {
+  try {
+    return localStorage.getItem(CLAVE_CANCIONEROS_SIN_CONEXION)
+  } catch {
+    return null
+  }
+}
+
+export function cancionerosGuardados(crudo: string | null = leerCrudoCancioneros()): CancioneroSinConexion[] {
+  return cancionerosVigentes(leerCancionerosGuardados(crudo))
+}
+
+/** Guarda (o reemplaza) un cancionero. Devuelve si quedó guardado. */
+export function guardarCancionero(c: CancioneroSinConexion): boolean {
+  try {
+    const lista = cancionerosVigentes([...leerCancionerosGuardados(leerCrudoCancioneros()), c])
+    localStorage.setItem(CLAVE_CANCIONEROS_SIN_CONEXION, JSON.stringify(lista))
+    return lista.some((x) => x.cancioneroId === c.cancioneroId && x.guardadoEn === c.guardadoEn)
+  } catch {
+    return false
+  }
+}
+
+/** Al salir de la cuenta: el teléfono no se queda con las misas ni los cancioneros. */
 export function olvidarMisas() {
   try {
     localStorage.removeItem(CLAVE_SIN_CONEXION)
+    localStorage.removeItem(CLAVE_CANCIONEROS_SIN_CONEXION)
   } catch {
     // Sin almacenamiento no había nada guardado.
   }

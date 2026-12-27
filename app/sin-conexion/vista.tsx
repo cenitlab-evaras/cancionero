@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import { CLAVE_SIN_CONEXION } from '@/lib/motores/sin-conexion'
-import { misasGuardadas } from '@/lib/sin-conexion-almacen'
+import { CLAVE_CANCIONEROS_SIN_CONEXION } from '@/lib/motores/cancionero'
+import { cancionerosGuardados, misasGuardadas } from '@/lib/sin-conexion-almacen'
 import { fechaLarga } from '@/lib/motores/fecha'
 import { americanaALatina } from '@/lib/motores/notacion-latina'
 import Cifrado from '@/app/componentes/cifrado'
@@ -20,6 +21,28 @@ const leer = () => {
   } catch {
     return null
   }
+}
+const leerCancioneros = () => {
+  try {
+    return localStorage.getItem(CLAVE_CANCIONEROS_SIN_CONEXION)
+  } catch {
+    return null
+  }
+}
+
+/** Lo que se lee sin señal: una celebración o un cancionero, con la misma forma. */
+type Lectura = {
+  clave: string
+  /** El botón para elegirla cuando hay varias. */
+  etiqueta: string
+  titulo: string
+  detalle: string | null
+  guardadaEn: string
+  aviso: string
+  mostrarAcordes: boolean
+  latina: boolean
+  tamanoLetra: number
+  cantos: { filaId: string; titulo: string; momento: string | null; autor: string | null; tono: string | null; cifrado: string }[]
 }
 
 const DIA = new Intl.DateTimeFormat('es-CL', {
@@ -48,12 +71,41 @@ function cuando(iso: string) {
 export default function VistaSinConexion() {
   // En el servidor (y en el primer pintado) no hay almacenamiento: `undefined`.
   const crudo = useSyncExternalStore(suscribir, leer, () => undefined)
-  const guardadas = useMemo(() => (crudo === undefined ? null : misasGuardadas(crudo)), [crudo])
+  const crudoCancioneros = useSyncExternalStore(suscribir, leerCancioneros, () => undefined)
+  const guardadas = useMemo<Lectura[] | null>(() => {
+    if (crudo === undefined || crudoCancioneros === undefined) return null
+    const misas: Lectura[] = misasGuardadas(crudo).map((m) => ({
+      clave: `m:${m.misaId}`,
+      etiqueta: fechaLarga(m.fecha),
+      titulo: m.nombre,
+      detalle: [fechaLarga(m.fecha), m.lugar].filter(Boolean).join(' · '),
+      guardadaEn: m.guardadaEn,
+      aviso: 'Si el director cambió algo después, lo verás al volver la señal.',
+      mostrarAcordes: m.mostrarAcordes,
+      latina: m.latina,
+      tamanoLetra: m.tamanoLetra,
+      cantos: m.cantos,
+    }))
+    // 2026-12-25 · Los cancioneros personales guardados, después de las celebraciones.
+    const cancioneros: Lectura[] = cancionerosGuardados(crudoCancioneros).map((c) => ({
+      clave: `c:${c.cancioneroId}`,
+      etiqueta: c.titulo,
+      titulo: c.titulo,
+      detalle: 'Cancionero',
+      guardadaEn: c.guardadoEn,
+      aviso: 'Si cambió después, lo verás al volver la señal.',
+      mostrarAcordes: c.mostrarAcordes,
+      latina: c.latina,
+      tamanoLetra: c.tamanoLetra,
+      cantos: c.cantos.map((k) => ({ ...k, momento: k.rotulo, autor: null })),
+    }))
+    return [...misas, ...cancioneros]
+  }, [crudo, crudoCancioneros])
   const [elegida, setElegida] = useState<string | null>(null)
 
   if (guardadas === null) return null
 
-  const misa = guardadas.find((m) => m.misaId === elegida) ?? guardadas[0]
+  const misa = guardadas.find((m) => m.clave === elegida) ?? guardadas[0]
   const nombrar = (acorde: string) => (misa?.latina ? americanaALatina(acorde) : acorde)
 
   return (
@@ -76,41 +128,42 @@ export default function VistaSinConexion() {
         <div className="px-4 pt-8">
           <h1 className="titulo-pantalla leading-tight">No hay señal</h1>
           <p className="mt-2 max-w-prose text-texto-tenue">
-            Este teléfono no tiene ninguna celebración guardada. La próxima vez, abre la celebración del domingo
-            con señal: queda lista para leerla sin conexión.
+            Este teléfono no tiene ninguna celebración ni cancionero guardado. La próxima vez, abre la
+            celebración del domingo o tu cancionero con señal: queda listo para leerlo sin conexión.
           </p>
         </div>
       ) : (
         <>
           <div className="px-4 pt-4">
             {guardadas.length > 1 && (
-              <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Celebraciones guardadas">
+              <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Lo guardado en este teléfono">
                 {guardadas.map((m) => (
                   <button
-                    key={m.misaId}
+                    key={m.clave}
                     type="button"
-                    aria-pressed={m.misaId === misa.misaId}
-                    onClick={() => setElegida(m.misaId)}
+                    aria-pressed={m.clave === misa.clave}
+                    onClick={() => setElegida(m.clave)}
                     className={clasesBotonIcono(
-                      m.misaId === misa.misaId ? 'activo' : 'borde',
-                      'px-3 text-sm'
+                      m.clave === misa.clave ? 'activo' : 'borde',
+                      'max-w-full px-3 text-sm'
                     )}
                   >
-                    {fechaLarga(m.fecha)}
+                    <span className="truncate">{m.etiqueta}</span>
                   </button>
                 ))}
               </div>
             )}
-            <h1 className="titulo-pantalla leading-tight text-balance">{misa.nombre}</h1>
-            <p className="mt-1 text-base text-texto-tenue">
-              {[fechaLarga(misa.fecha), misa.lugar].filter(Boolean).join(' · ')}
-            </p>
+            <h1 className="titulo-pantalla leading-tight text-balance break-words">{misa.titulo}</h1>
+            {misa.detalle && <p className="mt-1 text-base text-texto-tenue">{misa.detalle}</p>}
             <p className="mt-1 text-sm text-texto-tenue">
-              Guardada {cuando(misa.guardadaEn)}. Si el director cambió algo
-              después, lo verás al volver la señal.
+              Guardado {cuando(misa.guardadaEn)}. {misa.aviso}
             </p>
+            {misa.cantos.length === 0 && (
+              <p className="mt-4 text-sm text-texto-tenue">Este cancionero todavía no tiene cantos.</p>
+            )}
 
-            <nav aria-label="Cantos de la celebración" className="mt-4">
+            {misa.cantos.length > 0 && (
+            <nav aria-label="Cantos" className="mt-4">
               <ol className="divide-y divide-borde border-y border-borde">
                 {misa.cantos.map((c) => (
                   <li key={c.filaId}>
@@ -130,6 +183,7 @@ export default function VistaSinConexion() {
                 ))}
               </ol>
             </nav>
+            )}
           </div>
 
           {misa.cantos.map((c, i) => (

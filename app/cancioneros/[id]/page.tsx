@@ -8,6 +8,7 @@ import Cabecera from '@/app/componentes/cabecera'
 import { EnlaceIcono, clasesBotonIcono } from '@/app/componentes/boton-icono'
 import { IconoEditar, IconoSeguir, IconoVolver } from '@/app/componentes/iconos'
 import Compartir, { DejarDeCompartir } from './compartir'
+import GuardarCancioneroSinConexion from '@/app/componentes/sin-conexion/guardar-cancionero'
 import { tituloDe } from '@/lib/marca'
 
 export const metadata = { title: tituloDe('Cancionero') }
@@ -76,6 +77,11 @@ export default async function CancioneroPage({ params }: { params: Promise<{ id:
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {/* Se guarda solo al abrirlo, para leerlo sin señal (dueño o compartido con cuenta). */}
+        <GuardarCancioneroSinConexion
+          cancioneroId={cancionero.id}
+          version={[cancionero.titulo, ...cancionero.cantos.map((c) => `${c.id}:${c.orden}:${c.transposicion}:${c.rotulo}`)].join('|')}
+        />
 
         {primero && (
           <Link

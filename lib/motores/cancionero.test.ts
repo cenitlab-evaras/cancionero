@@ -40,6 +40,7 @@ describe('armarCancioneroSinConexion', () => {
       cancioneroId: 'c1',
       titulo: 'Misa de mi abuelita',
       ahora: '2026-12-27T10:00:00Z',
+      mostrarAcordes: true, latina: false, tamanoLetra: 22,
       cantos: [{ filaId: 'f1', titulo: 'Hola', rotulo: 'Entrada', cifrado: '[C]hola', tonalidadOriginal: 'C', transposicion: 2 }],
     })
     expect(c.version).toBe(1)
@@ -48,19 +49,19 @@ describe('armarCancioneroSinConexion', () => {
   })
   it('sin tonalidad original el tono es null', () => {
     const c = armarCancioneroSinConexion({
-      cancioneroId: 'c1', titulo: 't', ahora: 'x',
+      cancioneroId: 'c1', titulo: 't', ahora: 'x', mostrarAcordes: true, latina: false, tamanoLetra: 22,
       cantos: [{ filaId: 'f1', titulo: 'Hola', rotulo: null, cifrado: '[C]hola', tonalidadOriginal: null, transposicion: 0 }],
     })
     expect(c.cantos[0].tono).toBeNull()
     expect(c.cantos[0].cifrado).toBe('[C]hola')
   })
   it('con cero cantos no falla', () => {
-    expect(armarCancioneroSinConexion({ cancioneroId: 'c', titulo: 't', ahora: 'x', cantos: [] }).cantos).toEqual([])
+    expect(armarCancioneroSinConexion({ cancioneroId: 'c', titulo: 't', ahora: 'x', mostrarAcordes: false, latina: true, tamanoLetra: 18, cantos: [] }).cantos).toEqual([])
   })
 })
 
 const paquete = (id: string, guardadoEn: string): CancioneroSinConexion => ({
-  version: 1, cancioneroId: id, titulo: `T ${id}`, guardadoEn, cantos: [],
+  version: 1, cancioneroId: id, titulo: `T ${id}`, guardadoEn, mostrarAcordes: true, latina: false, tamanoLetra: 22, cantos: [],
 })
 
 describe('cancionerosVigentes', () => {
@@ -90,6 +91,7 @@ describe('leerCancionerosGuardados', () => {
     const conCanto = { ...paquete('b', '2026-12-02'), cantos: [{ filaId: 'f', titulo: 't', rotulo: null, tono: null, cifrado: 'x' }] }
     const malo = { version: 1, titulo: 'sin id', guardadoEn: 'x', cantos: [] }
     const cantoMalo = { ...paquete('c', 'x'), cantos: [{ filaId: 'f' }] }
-    expect(leerCancionerosGuardados(JSON.stringify([bueno, malo, conCanto, cantoMalo]))).toEqual([bueno, conCanto])
+    const sinPreferencias = { version: 1, cancioneroId: 'd', titulo: 't', guardadoEn: 'x', cantos: [] }
+    expect(leerCancionerosGuardados(JSON.stringify([bueno, malo, conCanto, cantoMalo, sinPreferencias]))).toEqual([bueno, conCanto])
   })
 })
