@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { acortarNombre, chipsDeReceta, pedidoDeCancionero, recortarMotivo, validarReceta } from './widget-receta'
+import { acortarNombre, chipsDeReceta, instruccionesParaModelo, pedidoDeCancionero, recortarMotivo, validarReceta } from './widget-receta'
 import { pintarWidget, type Fuentes } from './widget-datos'
 
 const base = { nombre: 'Más cantadas', fuente: 'cantos', filtro: { tope: 3 }, forma: 'ranking' }
@@ -199,5 +199,13 @@ describe('recortarMotivo', () => {
     const r = validarReceta({ error: texto })
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.motivo.endsWith('…')).toBe(true)
+  })
+})
+
+describe('instruccionesParaModelo · cancioneros', () => {
+  it('le enseña al modelo a pedir un cancionero', () => {
+    const t = instruccionesParaModelo([])
+    expect(t).toContain('"cancionero"')
+    expect(t).toMatch(/160 letras/)
   })
 })

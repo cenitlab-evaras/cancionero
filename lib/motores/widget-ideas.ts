@@ -17,6 +17,8 @@ export const IDEAS_WIDGET: readonly string[] = [
   'las 5 más cantadas en la comunión',
   'próximas celebraciones',
   'cantos que hace tiempo no cantamos',
+  // 2026-12-25 · la IA no muestra: crea el borrador de un cancionero personal.
+  'armar un cancionero para un cumpleaños',
 ]
 
 const PRIMERAS_DEL_QUE_DIRIGE = ['los cantos de la próxima celebración', 'próximas celebraciones', 'las lecturas de hoy']

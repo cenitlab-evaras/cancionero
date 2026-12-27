@@ -137,7 +137,8 @@ export function instruccionesParaModelo(momentos: string[]): string {
     ' celebracion → escena (los cantos para un matrimonio o un bautizo, agrupados por momento; "celebracion" obligatorio; tope opcional, por momento).',
     '"momento" y "orden" solo con cantos; "cuando" solo con misas.',
     `Momentos posibles (código): ${momentos.join(', ') || 'ninguno'}.`,
-    'Si el pedido no se puede hacer con esto, responde {"error": "<explicación breve en español, tuteando>"}.',
+    'Si el pedido es armar o crear un cancionero o una lista de cantos para una ocasión, responde {"cancionero": "<título corto en español, máximo 80 letras>"}.',
+    'Si el pedido no se puede hacer con esto, responde {"error": "<explicación breve en español, tuteando, de máximo 160 letras>"}.',
   ].join('\n')
 }
 

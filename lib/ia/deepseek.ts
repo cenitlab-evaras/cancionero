@@ -27,12 +27,25 @@ const NO_PUDE = 'No pude armarlo ahora. Intenta en un rato.'
  * Solo en desarrollo: `DEEPSEEK_SIMULAR=1` responde una receta fija con un
  * `usage` inventado, para probar el registro del gasto sin pagarle a DeepSeek.
  * En producción no existe.
+ *
+ * Cancioneros (2026-12-25): si el pedido habla de un cancionero, simula
+ * `{"cancionero": …}`; si dice «imposible», un `error` largo (para ver que el
+ * mensaje no sale cortado a media palabra).
  */
-function simulada(modelo: string): RespuestaIA | null {
+function simulada(modelo: string, pedido = ''): RespuestaIA | null {
   if (process.env.NODE_ENV === 'production' || process.env.DEEPSEEK_SIMULAR !== '1') return null
+  const cancionero = /cancionero\s+(?:para\s+)?(.+)/i.exec(pedido)
+  const json = /imposible/i.test(pedido)
+    ? {
+        error:
+          'No puedo hacer eso con lo que la app tiene: los widgets muestran cantos, celebraciones, favoritas, lecturas o inscripciones, y tu pedido no calza con ninguna de esas fuentes ni con sus formas, así que prueba pidiéndolo de otra manera, por ejemplo con los cantos más cantados.',
+      }
+    : cancionero
+      ? { cancionero: cancionero[1].replace(/^(la|el)\s+/i, '').replace(/^\w/, (l) => l.toUpperCase()) }
+      : { nombre: 'Tus favoritas (simulado)', fuente: 'favoritas', filtro: {}, forma: 'lista' }
   return {
     ok: true,
-    json: { nombre: 'Tus favoritas (simulado)', fuente: 'favoritas', filtro: {}, forma: 'lista' },
+    json,
     uso: { prompt_cache_hit_tokens: 1280, prompt_cache_miss_tokens: 160, completion_tokens: 60 },
     modelo: `${modelo} (simulado)`,
   }
@@ -40,7 +53,7 @@ function simulada(modelo: string): RespuestaIA | null {
 
 export async function pedirReceta(instrucciones: string, pedido: string): Promise<RespuestaIA> {
   const modelo = process.env.DEEPSEEK_MODEL || 'deepseek-chat'
-  const simulacion = simulada(modelo)
+  const simulacion = simulada(modelo, pedido)
   if (simulacion) return simulacion
 
   const clave = process.env.DEEPSEEK_API_KEY

@@ -10,6 +10,7 @@ import { fuentesParaWidgets, momentosDelCoro } from '@/lib/datos/widgets'
 import { hoyISO } from '@/lib/datos/historial'
 import {
   instruccionesParaModelo,
+  pedidoDeCancionero,
   RecetaEsquema,
   validarReceta,
   type Receta,
@@ -30,7 +31,7 @@ type Fallo = { ok: false; error: string }
 
 export async function armarWidget(
   pedido: string
-): Promise<{ ok: true; receta: Receta; vista: Pintado } | Fallo> {
+): Promise<{ ok: true; receta: Receta; vista: Pintado } | { ok: true; cancionero: string } | Fallo> {
   const texto = z.string().trim().min(3).max(300).safeParse(pedido)
   if (!texto.success) return { ok: false, error: 'Escribe qué quieres ver (entre 3 y 300 letras).' }
 
@@ -63,6 +64,14 @@ export async function armarWidget(
   // Lo que DeepSeek cobró se registra aunque la respuesta no sirva.
   if (r.uso) await registrarConsumo(supabase, pedidoFila.id as number, coroId, r.modelo, r.uso)
   if (!r.ok) return { ok: false, error: r.error }
+  // Cancioneros personales (2026-12-25): la IA no muestra, propone crear el
+  // borrador con un título. No se crea nada acá: la persona lo confirma y
+  // `crearCancionero` vuelve a validar y a pedir el permiso.
+  const titulo = pedidoDeCancionero(r.json)
+  if (titulo) {
+    if (!puede(sesion.sujeto, 'armar_cancionero')) return { ok: false, error: 'No tienes permiso para armar cancioneros.' }
+    return { ok: true, cancionero: titulo }
+  }
   const v = validarReceta(r.json)
   if (!v.ok) return { ok: false, error: v.motivo }
 

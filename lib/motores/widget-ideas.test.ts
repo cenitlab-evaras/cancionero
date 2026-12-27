@@ -30,3 +30,11 @@ describe('ideasDelWidget', () => {
     }
   })
 })
+
+describe('ideas · cancioneros', () => {
+  test('«Más ideas» ofrece armar un cancionero', () => {
+    for (const dirige of [true, false]) {
+      expect(ideasDelWidget(dirige).resto.some((i) => i.startsWith('armar un cancionero'))).toBe(true)
+    }
+  })
+})

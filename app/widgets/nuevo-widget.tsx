@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { armarWidget, guardarWidget } from './acciones'
+import { crearCancionero } from '@/app/cancioneros/acciones'
 import { ideasDelWidget } from '@/lib/motores/widget-ideas'
 import { esCoincidenciaFuerte, MINIMO_COINCIDENCIA_FUERTE, normalizarBusqueda } from '@/lib/motores/busqueda'
 import { IconoAgregar, IconoCerrar, IconoListo } from '@/app/componentes/iconos'
@@ -30,6 +31,8 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
   const [error, setError] = useState<string | null>(null)
   const [masIdeas, setMasIdeas] = useState(false)
   const [probable, setProbable] = useState<CantoProbable | null>(null)
+  // 2026-12-25 · La IA entendió «armar un cancionero»: se ofrece crear el borrador.
+  const [cancionero, setCancionero] = useState<string | null>(null)
   const [pendiente, iniciar] = useTransition()
   const ideas = ideasDelWidget(dirige)
   const tarjeta = useRef<HTMLDivElement>(null)
@@ -78,6 +81,7 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
     setAbierto(false)
     setPedido('')
     setError(null)
+    setCancionero(null)
   }
 
   if (!abierto) {
@@ -99,9 +103,11 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
           onSubmit={(e) => {
             e.preventDefault()
             setError(null)
+            setCancionero(null)
             iniciar(async () => {
               const r = await armarWidget(pedido)
               if (!r.ok) return setError(r.error)
+              if ('cancionero' in r) return setCancionero(r.cancionero)
               const g = await guardarWidget(r.receta, pedido)
               if (g.ok) reiniciar()
               else setError(g.error)
@@ -170,6 +176,28 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
             <p role="alert" className="mt-3 rounded-xl bg-peligro/15 p-3 text-[14px] text-peligro">
               {error}
             </p>
+          )}
+          {cancionero && (
+            <div role="status" className="mt-3 rounded-xl bg-superficie-alta p-3">
+              <p className="text-[15px] text-texto">
+                ¿Creo el cancionero <b className="break-words">«{cancionero}»</b>?
+              </p>
+              <p className="mt-0.5 text-[13px] text-texto-tenue">Queda en Mis cancioneros; los cantos los eliges tú.</p>
+              <button
+                type="button"
+                disabled={pendiente}
+                onClick={() =>
+                  iniciar(async () => {
+                    // Si sale bien, la acción lleva a elegir los cantos.
+                    const c = await crearCancionero({ titulo: cancionero })
+                    if (c && !c.ok) setError(c.error)
+                  })
+                }
+                className="tactil mt-2 min-h-11 w-full rounded-[14px] bg-acento px-4 font-bold text-sobre-acento disabled:opacity-50"
+              >
+                Crear y elegir cantos
+              </button>
+            </div>
           )}
           {/* ✓ agrega y ✗ cierra (2026-12-27, pedido del dueño: signos en vez de
               palabras). El nombre lo lleva `aria-label`; cerrar deja lo escrito. */}
