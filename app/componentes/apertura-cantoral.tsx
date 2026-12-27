@@ -11,9 +11,12 @@ import { useEffect, useRef, useState } from 'react'
  * en ese punto; después entran «CantaCenit» y el coro. Al pie, la firma
  * «powered by Cenit Lab».
  *
- * Se muestra una vez por sesión de pestaña (`sessionStorage`); un toque la
- * repite. Con `prefers-reduced-motion` se ve el cuadro final sin movimientos y
- * dura menos (1,2 s).
+ * Se muestra UNA vez por teléfono (`localStorage`), no en cada arranque
+ * (auditoría UX 2026-12-25: la PWA abre en frío cada vez y el músico la abre
+ * para tocar). Un toque la salta. Mientras se ve, lo de abajo queda `inert`:
+ * ni foco ni lector de pantalla sobre lo que no se ve. Con
+ * `prefers-reduced-motion` se ve el cuadro final sin movimientos y dura menos
+ * (1,2 s).
  */
 const ESPERA_MS = 5000
 const ESPERA_REDUCIDA_MS = 1200
@@ -25,9 +28,9 @@ export default function AperturaCantoral() {
   // `false` en servidor y primer render del cliente: no dibuja nada hasta decidir.
   const [visible, setVisible] = useState(false)
   const [saliendo, setSaliendo] = useState(false)
-  const [latido, setLatido] = useState(0)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   const reducido = useRef(false)
+  const capa = useRef<HTMLDivElement>(null)
 
   function programarSalida() {
     if (temporizador.current) clearTimeout(temporizador.current)
@@ -41,7 +44,7 @@ export default function AperturaCantoral() {
   useEffect(() => {
     let yaAbrio = false
     try {
-      yaAbrio = sessionStorage.getItem(CLAVE) !== null
+      yaAbrio = localStorage.getItem(CLAVE) !== null
     } catch {
       /* sin almacenamiento: se muestra igual; solo se repite al navegar */
     }
@@ -52,7 +55,7 @@ export default function AperturaCantoral() {
     // no ve la bandera, es el que muestra la apertura.
     const arranque = setTimeout(() => {
       try {
-        sessionStorage.setItem(CLAVE, '1')
+        localStorage.setItem(CLAVE, '1')
       } catch {
         /* sin almacenamiento */
       }
@@ -62,18 +65,33 @@ export default function AperturaCantoral() {
     return () => clearTimeout(arranque)
   }, [])
 
+  // Lo de abajo, inerte mientras la apertura tapa la pantalla.
+  useEffect(() => {
+    if (!visible) return
+    const propia = capa.current
+    const hermanos = Array.from(document.body.children).filter(
+      (n): n is HTMLElement => n instanceof HTMLElement && n !== propia && !n.contains(propia)
+    )
+    hermanos.forEach((n) => (n.inert = true))
+    return () => hermanos.forEach((n) => (n.inert = false))
+  }, [visible])
+
   if (!visible) return null
 
-  function latir() {
+  // Un toque la salta: el que abre la app para tocar no espera.
+  function saltar() {
     if (saliendo) return
-    setLatido((n) => n + 1)
-    programarSalida()
+    if (temporizador.current) clearTimeout(temporizador.current)
+    setSaliendo(true)
+    temporizador.current = setTimeout(() => setVisible(false), SALIDA_MS)
   }
 
   return (
     <div
+      ref={capa}
       aria-hidden
       role="presentation"
+      onPointerDown={saltar}
       className={`fixed inset-0 z-(--z-apertura) bg-fondo transition-opacity duration-200 ease-out ${
         saliendo ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
@@ -82,13 +100,11 @@ export default function AperturaCantoral() {
         <button
           type="button"
           tabIndex={-1}
-          onPointerDown={latir}
           className="flex min-h-11 flex-col items-center px-6 outline-none"
         >
           {/* Isotipo oficial de Cenit Lab (marca-cenitlab · isotipo.svg). Los
               trazos son las curvas cúbicas exactas del símbolo. */}
           <svg
-            key={latido}
             viewBox="0 0 120 120"
             fill="none"
             aria-hidden
@@ -136,7 +152,7 @@ export default function AperturaCantoral() {
             </g>
           </svg>
 
-          <span key={`marca-${latido}`} className="apertura-marca mt-1 text-center">
+          <span className="apertura-marca mt-1 text-center">
             {/* El logotipo: «Canta» en el oro y «Cenit» en el azul de los arcos
                 (como CENIT LAB). En el tema claro, el oro hondo del acento. */}
             <span className="block text-[30px] leading-none font-extrabold tracking-[-0.035em]">

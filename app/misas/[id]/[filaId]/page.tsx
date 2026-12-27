@@ -193,6 +193,8 @@ export default async function EjecucionPage({
         titulo: misa.cantos.find((c) => c.id === paso.siguiente)?.titulo ?? null,
       }
     : { href: `/misas/${misa.id}`, titulo: null }
+  // «Anterior» al pie (auditoría UX 2026-12-25): volver un canto sin abrir la lista.
+  const anterior = paso.anterior ? `/misas/${misa.id}/${paso.anterior}` : undefined
 
   return (
     <>
@@ -208,6 +210,14 @@ export default async function EjecucionPage({
           data-feedback-letra={tamanoLetra}
           data-feedback-acordes={String(mostrarAcordes)}
         >
+          {/* Para el teclado (auditoría UX 2026-12-25): cada acorde es un botón y
+              hay que pasar decenas antes de la barra. Visible solo con foco. */}
+          <a
+            href="#controles-lectura"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-superficie-alta focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-texto"
+          >
+            Ir a los controles
+          </a>
           {/* La barra de arriba del lector (H31): volver, el nombre de la celebración y
               tres íconos —lecturas, cantos y ayuda—. El interruptor de acordes
               y el «N de M» bajaron a la barra Escenario y a la línea de
@@ -346,6 +356,7 @@ export default async function EjecucionPage({
             latina={herramientas.latina}
             verNotacion={!facil}
             siguiente={siguiente}
+            anterior={anterior}
           />
         </div>
       </ProveedorDiagramas>

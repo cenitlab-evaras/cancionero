@@ -297,6 +297,14 @@ export default async function CantoPage({
         data-feedback-acordes={String(mostrarAcordes)}
         data-feedback-cejilla={canto.cejilla ? String(canto.cejilla) : undefined}
       >
+        {/* Para el teclado (auditoría UX 2026-12-25): cada acorde es un botón y
+            hay que pasar decenas antes de la barra. Visible solo con foco. */}
+        <a
+          href="#controles-lectura"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-xl focus:bg-superficie-alta focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-texto"
+        >
+          Ir a los controles
+        </a>
         {/* La cinta (maqueta «Teleprompter», 2026-11-18): volver y el nombre, y
             nada más. Los controles no viven acá: se piden tocando un borde o el
             la barra de abajo (barra de lectura C). */}

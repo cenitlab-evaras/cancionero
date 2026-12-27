@@ -264,7 +264,14 @@ body:has(.barra-nav) {
 .acorde-tocable::after {
   content: '';
   position: absolute;
-  inset: calc((44px - 1em) / -2) min(-0.25em, -8px);
+  /* Alto: 44 px centrados sobre la línea. Ancho: el del acorde más 8 px por
+     lado, y nunca menos de 44 px centrados (auditoría UX 2026-12-25: «E» o «A»
+     quedaban en 29 px, bajo el piso de la lectura). */
+  top: calc((44px - 1em) / -2);
+  bottom: calc((44px - 1em) / -2);
+  left: 50%;
+  width: max(100% + 16px, 44px);
+  transform: translateX(-50%);
 }
 
 /* El director puede arrastrar el acorde a otra columna (2026-11-17): el cursor

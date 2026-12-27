@@ -52,9 +52,10 @@ import {
   IconoQuitar,
   IconoReproducir,
   IconoSeguir,
+  IconoVolver,
 } from './iconos'
 
-type Desplegable = 'tono' | 'letra' | 'avance' | 'mas'
+type Desplegable = 'tono' | 'letra' | 'mas'
 
 /**
  * La barra de lectura C (2026-12-25, `docs/superpowers/specs/2026-12-25-barra-lectura-c-design.md`).
@@ -68,13 +69,19 @@ type Desplegable = 'tono' | 'letra' | 'avance' | 'mas'
  *     celebración con el tono fijado.
  *   · «Letra» — a un toque, solo la letra (sin acordes) y de vuelta.
  *   · el diagrama — abre la hoja de diagramas de H5 desde el primer acorde.
- *   · `Aa`  — −A/+A, tamaño (los tres presets) y notación C D E / Do Re Mi.
- *   · `▶ 6` — desplazar solo y su velocidad (6 = medio).
+ *   · `Aa`  — −A/+A, velocidad del avance y notación C D E / Do Re Mi.
+ *   · `▶`   — desplazar solo / pausar, a UN toque (auditoría UX 2026-12-25:
+ *     en plena misa pausar no puede pedir abrir un panel). La velocidad vive
+ *     en `Aa`; el botón no lleva número ni relleno ámbar: lo único cálido de la
+ *     lectura es el acorde (DESIGN.md).
  *   · `⋯`   — sirve para, editar el canto, comparar con otra versión (solo el
  *     admin), imprimir, reportar un error, enviar comentario y cambiar el tema.
  *
  * La opción elegida de un grupo va en MARFIL (fondo texto, letra fondo); el
- * ámbar queda para el tono, los acordes y la acción principal (el avance).
+ * ámbar queda para el tono y los acordes.
+ *
+ * Al pie, «Anterior» y «Siguiente» dentro de una celebración: volver un canto
+ * no puede obligar a abrir la lista.
  *
  * Mismas actions y mismas reglas que antes: el tono con `guardarTransposicion`
  * (o `cambiarTono` si el director fija el de la celebración), el tamaño con
@@ -100,6 +107,7 @@ export default function BarraLecturaEscenario({
   latina,
   verNotacion = true,
   siguiente,
+  anterior,
   sirvePara,
   editarHref,
   compararHref,
@@ -137,6 +145,8 @@ export default function BarraLecturaEscenario({
   /** La fila «Siguiente» con el nombre del próximo canto; `titulo: null` =
    * «Terminar la celebración». Sin prop, la fila no se dibuja (repertorio). */
   siguiente?: { href: string; titulo: string | null }
+  /** El canto anterior de la celebración; sin prop (primer canto o repertorio), no hay botón. */
+  anterior?: string
   /** «Sirve para» (Matrimonio, Bautizo), ya armado; solo si esta persona puede. */
   sirvePara?: ReactNode
   /** «Editar el canto», solo para quien hoy puede editarlo. */
@@ -281,7 +291,10 @@ export default function BarraLecturaEscenario({
         </p>
       )}
 
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-1 px-2 py-1.5 sm:justify-center sm:gap-3">
+      <div
+        id="controles-lectura"
+        className="mx-auto flex w-full max-w-2xl items-center justify-between gap-0.5 px-1.5 py-1.5 min-[360px]:gap-1 min-[360px]:px-2 sm:justify-center sm:gap-3"
+      >
         {/* «Letra» (2026-12-25, inspirado en AcordesWeb): a un toque se pasa a
             solo letra, para quien canta y no toca; otro toque vuelve a los
             acordes. Es la MISMA preferencia `mostrar_acordes` de siempre (H11),
@@ -315,7 +328,7 @@ export default function BarraLecturaEscenario({
               <IconoDesplegar tamano={16} data-icon="inline-end" className="text-texto-tenue" />
             </PopoverTrigger>
             <PopoverContent {...propsDesplegable} align="start" className={cn(anchoDesplegable, 'gap-3 p-3')}>
-              <h3 className="text-xs font-bold tracking-[0.12em] text-muted-foreground uppercase">Tono</h3>
+              <h3 className="text-sm font-bold text-muted-foreground">Tono</h3>
               <div className="flex items-center justify-between gap-3">
                 {!soloVer ? (
                   <Button
@@ -422,13 +435,17 @@ export default function BarraLecturaEscenario({
         <Popover open={abierto === 'letra'} onOpenChange={alCambiar('letra')}>
           <PopoverTrigger
             render={<Button variant="outline" size="icon-lg" />}
-            aria-label={`Tamaño de letra y notación, ahora ${NOMBRES_TAMANO[presetActual]}`}
+            aria-label={`Aa, tamaño de letra y velocidad, ahora ${NOMBRES_TAMANO[presetActual]}`}
           >
             <span className="text-base leading-none font-bold" aria-hidden>
               Aa
             </span>
           </PopoverTrigger>
-          <PopoverContent {...propsDesplegable} className={cn(anchoDesplegable, 'gap-1 p-3')}>
+          <PopoverContent
+            {...propsDesplegable}
+            aria-label="Tamaño de letra, velocidad y notación"
+            className={cn(anchoDesplegable, 'gap-1 p-3')}
+          >
             {/* La fila rápida (AcordesWeb, 2026-12-25): −A / +A de a un preset,
                 con topes en Pequeño y Grande, sin elegir de la lista. */}
             <div className="flex items-center justify-between gap-3 pb-1">
@@ -462,25 +479,27 @@ export default function BarraLecturaEscenario({
                 </span>
               </Button>
             </div>
-            <div className="flex min-h-11 items-center justify-between gap-3">
-              <span className="text-sm">Tamaño</span>
-              <ToggleGroup
-                variant="outline"
-                size="lg"
-                spacing={1}
-                value={[presetActual]}
-                onValueChange={(v) => v[0] && elegirTamano(v[0] as TamanoDeLetra)}
-                aria-label="Tamaño de letra"
-              >
-                {TAMANOS.map((t, i) => (
-                  <ToggleGroupItem key={t} value={t} aria-label={NOMBRES_TAMANO[t]} className="px-2">
-                    <span className={['text-xs', 'text-sm', 'text-lg'][i]} aria-hidden>
-                      Aa
-                    </span>
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
+            {/* La velocidad del avance (antes en su propio panel, detrás del
+                botón ▶ 6): se ajusta una vez y se olvida; el botón queda para
+                andar y pausar. En dos columnas el avance no corre. */}
+            {!dosColumnas && (
+              <div className="flex min-h-11 items-center gap-3">
+                <span className="shrink-0 text-sm">Velocidad</span>
+                <Slider
+                  value={[scroll.velocidad]}
+                  min={VELOCIDAD_MIN}
+                  max={VELOCIDAD_MAX}
+                  step={1}
+                  onValueChange={(v) => scroll.setVelocidad(Array.isArray(v) ? v[0] : v)}
+                  etiqueta="Velocidad del desplazamiento"
+                  textoDelValor={(v) => `${v} de ${VELOCIDAD_MAX}`}
+                  className="flex-1"
+                />
+                <span className="w-5 shrink-0 text-right text-sm font-bold tabular-nums" aria-hidden>
+                  {scroll.velocidad}
+                </span>
+              </div>
+            )}
             {/* Columnas (2026-12-25): solo en pantallas anchas; en el teléfono
                 no entran dos columnas de cifrado legibles. */}
             <div className="hidden min-h-11 items-center justify-between gap-3 lg:flex">
@@ -524,59 +543,26 @@ export default function BarraLecturaEscenario({
           </PopoverContent>
         </Popover>
 
-        {/* ▶ 6 — el avance: la acción principal, en ámbar lleno. En dos
-            columnas no corre: se muestra apagado y dice por qué. */}
-        {dosColumnas ? (
-          <Button
-            size="lg"
-            disabled
-            className="min-w-14 px-2 font-bold"
-            aria-label="El avance automático no corre en dos columnas"
-            title="El avance automático no corre en dos columnas"
-          >
-            <IconoReproducir data-icon="inline-start" />
-            <span className="tabular-nums">{scroll.velocidad}</span>
-          </Button>
-        ) : (
-        <Popover open={abierto === 'avance'} onOpenChange={alCambiar('avance')}>
-          <PopoverTrigger
-            render={<Button size="lg" className="min-w-14 px-2 font-bold" />}
-            aria-label={
-              scroll.andando
-                ? `Desplazamiento andando, velocidad ${scroll.velocidad}`
-                : `Desplazar solo, velocidad ${scroll.velocidad}`
-            }
-          >
-            {scroll.andando ? <IconoPausa data-icon="inline-start" /> : <IconoReproducir data-icon="inline-start" />}
-            <span className="tabular-nums">{scroll.velocidad}</span>
-          </PopoverTrigger>
-          <PopoverContent {...propsDesplegable} className={cn(anchoDesplegable, 'p-3')}>
-            <div className="flex items-center gap-3">
-              <Button
-                size="icon-lg"
-                aria-pressed={scroll.andando}
-                aria-label={scroll.andando ? 'Pausar el desplazamiento' : 'Desplazar solo'}
-                onClick={scroll.alternar}
-              >
-                {scroll.andando ? <IconoPausa /> : <IconoReproducir />}
-              </Button>
-              <Slider
-                value={[scroll.velocidad]}
-                min={VELOCIDAD_MIN}
-                max={VELOCIDAD_MAX}
-                step={1}
-                onValueChange={(v) => scroll.setVelocidad(Array.isArray(v) ? v[0] : v)}
-                etiqueta="Velocidad del desplazamiento"
-                textoDelValor={(v) => `${v} de ${VELOCIDAD_MAX}`}
-                className="flex-1"
-              />
-              <span className="w-5 shrink-0 text-right font-bold tabular-nums" aria-hidden>
-                {scroll.velocidad}
-              </span>
-            </div>
-          </PopoverContent>
-        </Popover>
-        )}
+        {/* ▶ — el avance, a un toque: anda y pausa. En dos columnas no corre:
+            se muestra apagado y dice por qué. */}
+        <Button
+          variant="outline"
+          size="icon-lg"
+          disabled={dosColumnas}
+          aria-pressed={dosColumnas ? undefined : scroll.andando}
+          aria-label={
+            dosColumnas
+              ? 'El avance automático no corre en dos columnas'
+              : scroll.andando
+                ? 'Pausar el desplazamiento'
+                : 'Desplazar solo'
+          }
+          title={dosColumnas ? 'El avance automático no corre en dos columnas' : undefined}
+          onClick={scroll.alternar}
+          className="shrink-0"
+        >
+          {scroll.andando ? <IconoPausa /> : <IconoReproducir />}
+        </Button>
 
         {/* ⋯ — lo del canto que no es de leer. */}
         <Popover open={abierto === 'mas'} onOpenChange={alCambiar('mas')}>
@@ -635,24 +621,32 @@ export default function BarraLecturaEscenario({
       </div>
 
       {siguiente && (
-        <Link
-          href={siguiente.href}
-          className="tactil mx-auto flex h-11 w-full max-w-2xl items-center gap-2 border-t border-borde px-4"
-        >
-          {siguiente.titulo ? (
-            <>
-              <span className="shrink-0 text-xs text-texto-tenue">Siguiente</span>
-              <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-texto">
-                {siguiente.titulo}
-              </span>
-            </>
-          ) : (
-            <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold text-texto">
-              Terminar la celebración
-            </span>
+        <div className="mx-auto flex w-full max-w-2xl border-t border-borde">
+          {anterior && (
+            <Link
+              href={anterior}
+              className="tactil flex h-12 shrink-0 items-center gap-1.5 border-r border-borde pr-4 pl-3 text-sm font-semibold text-texto"
+            >
+              <IconoVolver className="shrink-0 text-texto-tenue" />
+              Anterior
+            </Link>
           )}
-          <IconoSeguir className="shrink-0 text-texto-tenue" />
-        </Link>
+          <Link href={siguiente.href} className="tactil flex h-12 min-w-0 flex-1 items-center gap-2 px-4">
+            {siguiente.titulo ? (
+              <>
+                <span className="shrink-0 text-sm text-texto-tenue">Siguiente</span>
+                <span className="min-w-0 flex-1 truncate text-base font-semibold text-texto">
+                  {siguiente.titulo}
+                </span>
+              </>
+            ) : (
+              <span className="min-w-0 flex-1 truncate text-base font-semibold text-texto">
+                Terminar la celebración
+              </span>
+            )}
+            <IconoSeguir className="shrink-0 text-texto-tenue" />
+          </Link>
+        </div>
       )}
     </div>
   )
