@@ -189,10 +189,13 @@ async function main() {
     errPropia ? `error al guardar: ${errPropia.message}` : `transposición ${propia?.[0]?.transposicion ?? '—'}`
   )
 
+  // Solo la fila de musico@: el director puede tener la SUYA en ese canto (el
+  // primer canto sin orden explícito cambia cuando una fila se reescribe).
   const { data: ajenaParaDirector } = await director
     .from('preferencias_lectura')
     .select('transposicion')
     .eq('canto_id', idAjeno!)
+    .eq('perfil_id', idMusico)
   comprobar(
     'director@ NO ve la preferencia del miembro (ni el director ni el admin)',
     (ajenaParaDirector?.length ?? 0) === 0,
@@ -2501,7 +2504,8 @@ async function main() {
       errAnclar?.message ?? 'anclada'
     )
 
-    const { data: suyas } = await musico.from('canto_favorito').select('canto_id')
+    // La recién anclada (musico@ puede tener otras de antes en la base local).
+    const { data: suyas } = await musico.from('canto_favorito').select('canto_id').eq('canto_id', cantoVisible!.id)
     comprobar('musico@ ve su favorita', (suyas?.length ?? 0) === 1, `${suyas?.length ?? 0} filas`)
 
     const { data: delAjeno } = await ajeno.from('canto_favorito').select('canto_id')
