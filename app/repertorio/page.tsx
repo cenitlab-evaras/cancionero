@@ -8,6 +8,7 @@ import { BOTON_CONTORNO, ENLACE_TEXTO } from '@/app/misas/[id]/botones'
 import { repertorioPorMomento } from '@/lib/datos/repertorio'
 import { cantosConPartitura } from '@/lib/datos/partitura'
 import { repertorioConHistorial } from '@/lib/datos/historial'
+import { idsFavoritos } from '@/lib/datos/favoritos'
 import { contarEnEnsayo, etiquetaEstado } from '@/lib/motores/estado-canto'
 import Cabecera from '@/app/componentes/cabecera'
 import TituloSeccion from '@/app/componentes/titulo-seccion'
@@ -138,8 +139,9 @@ export default async function RepertorioPage({
   let grupos: Awaited<ReturnType<typeof repertorioPorMomento>> = []
   let conPartitura: Map<string, { solistas: boolean }> = new Map()
   let conHistorial: Awaited<ReturnType<typeof repertorioConHistorial>> = []
+  let favoritas = new Set<string>()
   if (vista !== 'todas') {
-    ;[grupos, conPartitura, conHistorial] = await Promise.all([
+    ;[grupos, conPartitura, conHistorial, favoritas] = await Promise.all([
       repertorioPorMomento(sesion.coroActivo.id, q),
       // H23 · qué cantos se pueden ensayar: sin esto, «Ensayar» solo se
       // descubría entrando canto por canto.
@@ -148,6 +150,8 @@ export default async function RepertorioPage({
         : Promise.resolve(new Map<string, { solistas: boolean }>()),
       // La regleta del dueño (2026-11-20): cuántas veces se cantó cada uno.
       repertorioConHistorial(sesion.coroActivo.id),
+      // El corazón de la fila (2026-12-27): las favoritas de quien mira.
+      idsFavoritos().catch(() => new Set<string>()),
     ])
     // Alfabético, sin arrastre (el dueño, 2026-11-20): el orden que dejó el
     // director deja de mandar en la lista. Se compara sin tildes ni mayúsculas.
@@ -183,6 +187,7 @@ export default async function RepertorioPage({
           // H10 · La marca solo aparece cuando dice algo: `listo` es el caso
           // normal y etiquetar cada fila no informaría nada.
           enEnsayo: Boolean(etiquetaEstado(c.estado)),
+          favorita: favoritas.has(c.id),
           repetida: veces.get(c.id) ?? null,
           partitura: conPartitura.get(c.id) ?? null,
           veces: cantada,

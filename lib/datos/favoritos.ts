@@ -42,3 +42,14 @@ export async function esFavorito(cantoId: string): Promise<boolean> {
   const { data } = await supabase.from('canto_favorito').select('canto_id').eq('canto_id', cantoId).maybeSingle()
   return !!data
 }
+
+/**
+ * Los ids de los cantos favoritos de quien mira (2026-12-27): para el corazón
+ * de la lista del repertorio. La RLS ya limita a las filas propias.
+ */
+export async function idsFavoritos(): Promise<Set<string>> {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from('canto_favorito').select('canto_id')
+  if (error) throw error
+  return new Set((data ?? []).map((f) => f.canto_id as string))
+}

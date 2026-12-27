@@ -4,15 +4,15 @@ import type { SesionCantoral } from '@/lib/sesion'
 import { catalogoDelCoro } from '@/lib/datos/repertorio'
 import { catalogoDeCelebraciones } from '@/lib/datos/celebraciones'
 import { cantosConPartitura } from '@/lib/datos/partitura'
+import { idsFavoritos } from '@/lib/datos/favoritos'
 import { claveDeTitulo, filtrarCatalogo, repetidas } from '@/lib/motores/catalogo'
 import { esEstadoValido } from '@/lib/motores/estado-canto'
 import {
-  MarcaEnsayo,
   MarcaPartitura,
   MarcaRepetida,
   MarcaSolistas,
 } from '@/app/componentes/marcas'
-import { IconoDesplegar } from '@/app/componentes/iconos'
+import { IconoDesplegar, IconoFavorito } from '@/app/componentes/iconos'
 import Filtros from '@/app/canciones/filtros'
 import { BOTON_CONTORNO, ENLACE_TEXTO } from '@/app/misas/[id]/botones'
 import { cn } from '@/lib/utils'
@@ -60,10 +60,12 @@ export default async function VistaTodas({
 
   const sp = parametros
   const partituras = puede(sesion.sujeto, 'ensayar_canto') ? await cantosConPartitura() : new Map()
-  const [{ canciones, momentos }, celebraciones] = await Promise.all([
+  const [{ canciones, momentos }, celebraciones, favoritas] = await Promise.all([
     catalogoDelCoro(coro.id, partituras),
     // Aditivo: si el catálogo de celebraciones falla, el filtro no sale.
     catalogoDeCelebraciones().catch(() => []),
+    // El corazón de la fila (2026-12-27).
+    idsFavoritos().catch(() => new Set<string>()),
   ])
   const veces = repetidas(canciones)
   const nombreMomento = new Map(momentos.map((m) => [m.codigo, m.nombre]))
@@ -193,8 +195,13 @@ export default async function VistaTodas({
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1.5">
                       <span className="truncate">{c.titulo}</span>
-                      {c.estado === 'en_ensayo' && (
-                        <MarcaEnsayo className="shrink-0 text-texto-tenue" />
+                      {favoritas.has(c.id) && (
+                        <IconoFavorito
+                          tamano={14}
+                          aria-label="Favorita"
+                          role="img"
+                          className="shrink-0 text-texto [&_path]:fill-current"
+                        />
                       )}
                       {c.conPartitura && <MarcaPartitura className="shrink-0 text-texto-tenue" />}
                       {c.conSolistas && <MarcaSolistas className="shrink-0 text-texto-tenue" />}

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { MarcaPartitura, MarcaRepetida, MarcaSolistas } from '@/app/componentes/marcas'
+import { IconoFavorito } from '@/app/componentes/iconos'
 import Deslizable, { type ResultadoAccion } from '@/app/componentes/deslizable'
 import { CasillaSeleccion } from './seleccion'
 import { ANCHO_ACCION, ANCHO_ARCHIVAR } from './gestos-constantes'
@@ -17,8 +18,10 @@ import { ANCHO_ACCION, ANCHO_ARCHIVAR } from './gestos-constantes'
 export type DatosFila = {
   id: string
   titulo: string
-  /** H10 · solo se marca lo que dice algo: «en ensayo». */
+  /** H10 · el estado del canto; ya no se pinta en la fila (2026-12-27). */
   enEnsayo: boolean
+  /** Si es favorita de quien mira: un corazón junto al título (2026-12-27). */
+  favorita: boolean
   /** Cuántas veces está la misma canción cargada; nulo si una sola. */
   repetida: number | null
   /** H23 · si tiene partitura para ensayar, y si trae estrofas de solista. */
@@ -83,7 +86,17 @@ export default function FilaCanto({
           className="tactil group -mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-2.5 hover:bg-superficie"
         >
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[16px] leading-tight font-semibold">{canto.titulo}</span>
+            <span className="flex items-center gap-1.5">
+              <span className="truncate text-[16px] leading-tight font-semibold">{canto.titulo}</span>
+              {canto.favorita && (
+                <IconoFavorito
+                  tamano={14}
+                  aria-label="Favorita"
+                  role="img"
+                  className="shrink-0 text-texto [&_path]:fill-current"
+                />
+              )}
+            </span>
             {/* Sin el tono en la lista (feedback del dueño, 2026-12-24: «es
                 innecesario»): se ve al abrir el canto. Las veces cantadas van
                 en texto chico junto al autor, no en una regleta que compite
@@ -100,7 +113,6 @@ export default function FilaCanto({
               </span>
             )}
           </span>
-          {canto.enEnsayo && <span className="sr-only">, en ensayo</span>}
           {canto.repetida && <MarcaRepetida veces={canto.repetida} className="text-peligro" />}
         </Link>
         {/* Las marcas que abren algo son enlaces propios: la P y el micrófono
@@ -135,11 +147,8 @@ export default function FilaCanto({
       id={volverA?.ancla}
       className={`relative scroll-mt-56 border-b border-borde last:border-b-0 ${deslizar || conGestos ? '' : 'flex items-center gap-1'} ${className}`}
     >
-      {/* «En ensayo» es una banda al costado, no una palabra ni un ícono (el
-          dueño, 2026-10-17). */}
-      {canto.enEnsayo && (
-        <span aria-hidden className="absolute top-2 bottom-2 -left-3 w-1 rounded-full bg-acento" />
-      )}
+      {/* Sin la banda de «en ensayo» (el dueño, 2026-12-27: «no la necesitamos,
+          solo el corazón si es favorita»). */}
       {deslizar ? (
         // `pl-2` devuelve el margen negativo del enlace, que el recorte del
         // deslizable cortaría.
