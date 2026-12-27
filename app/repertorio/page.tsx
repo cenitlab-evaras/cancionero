@@ -5,7 +5,9 @@ import { puede } from '@/lib/permisos'
 import { mostrarSeleccionMultiple } from '@/lib/motores/repertorio-vista'
 import { hrefDeVista, type VistaRepertorio } from '@/lib/motores/cabecera-repertorio'
 import { BOTON_CONTORNO, ENLACE_TEXTO } from '@/app/misas/[id]/botones'
-import { repertorioPorMomento } from '@/lib/datos/repertorio'
+import { preferenciasDelPerfil, repertorioPorMomento } from '@/lib/datos/repertorio'
+import { gestosEfectivos } from '@/lib/motores/gestos-repertorio'
+import { permisosDeGesto } from '@/lib/permisos-gesto'
 import { cantosConPartitura } from '@/lib/datos/partitura'
 import { repertorioConHistorial } from '@/lib/datos/historial'
 import { idsFavoritos } from '@/lib/datos/favoritos'
@@ -127,15 +129,15 @@ export default async function RepertorioPage({
     const qs = p.toString()
     return qs ? `/repertorio?${qs}` : '/repertorio'
   }
-  // Los gestos de la fila (2026-11-20): solo el director. Cada acción vuelve a
-  // comprobar su capacidad en el servidor y la RLS decide al escribir.
-  const gestosDeFila = puedeEditar
-    ? {
-        proximaMisa: puede(sesion.sujeto, 'asignar_cantos_misa'),
-        ensayo: true,
-        archivar: puede(sesion.sujeto, 'archivar_canto'),
-      }
-    : undefined
+  // Los gestos de la fila (2026-11-20; configurables por persona desde el
+  // 2026-12-27): cada uno con los suyos, resueltos por el motor según lo que
+  // guardó y lo que su rol permite. Cada acción vuelve a comprobar su
+  // capacidad en el servidor y la RLS decide al escribir.
+  const prefs = await preferenciasDelPerfil()
+  const gestosDeFila = gestosEfectivos(
+    { derecha: prefs.gestoDerecha, izquierda: prefs.gestoIzquierda },
+    permisosDeGesto(sesion.sujeto)
+  )
   let grupos: Awaited<ReturnType<typeof repertorioPorMomento>> = []
   let conPartitura: Map<string, { solistas: boolean }> = new Map()
   let conHistorial: Awaited<ReturnType<typeof repertorioConHistorial>> = []
@@ -272,7 +274,9 @@ export default async function RepertorioPage({
         </div>
 
         {vista === 'todas' ? (
-          <VistaTodas sesion={sesion} parametros={sp} />
+          <GestosDeLista>
+            <VistaTodas sesion={sesion} parametros={sp} gestos={gestosDeFila} />
+          </GestosDeLista>
         ) : (
           <>
             {total === 0 && q !== '' && (

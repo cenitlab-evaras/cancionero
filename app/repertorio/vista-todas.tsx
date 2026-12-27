@@ -12,7 +12,8 @@ import {
   MarcaRepetida,
   MarcaSolistas,
 } from '@/app/componentes/marcas'
-import { IconoDesplegar, IconoFavorito } from '@/app/componentes/iconos'
+import { IconoDesplegar } from '@/app/componentes/iconos'
+import MarcoGestos, { CorazonFila, type GestosDeFila } from './marco-gestos'
 import Filtros from '@/app/canciones/filtros'
 import { BOTON_CONTORNO, ENLACE_TEXTO } from '@/app/misas/[id]/botones'
 import { cn } from '@/lib/utils'
@@ -42,7 +43,7 @@ const POR_PAGINA = 50
  * La dibuja `app/repertorio/page.tsx` cuando `?vista=todas`, así que NO lleva
  * Cabecera ni `<main>`: el h1 («Todas las canciones») y el buscador compartido
  * viven en el bloque pegajoso de la página, y acá el contenido arranca con la
- * cuenta. Es de solo lectura: el arrastre y el archivar quedan en «Por momento».
+ * cuenta. Desde el 2026-12-27 lleva los mismos gestos de fila que «Por momento».
  * Se pagina de a 50 (`?pagina=N`): 529 filas en un tirón eran ~7 600 nodos, y
  * esta vista se recorre buscando, no de punta a punta.
  * Desde el 2026-11-20 es una LISTA (no una tabla) con los filtros plegados y
@@ -51,9 +52,12 @@ const POR_PAGINA = 50
 export default async function VistaTodas({
   sesion,
   parametros,
+  gestos,
 }: {
   sesion: SesionCantoral
   parametros: ParametrosDeVista
+  /** 2026-12-27 · Los gestos de la persona (y la presión larga = favorita). */
+  gestos: GestosDeFila
 }) {
   const coro = sesion.coroActivo
   if (!coro) return null
@@ -188,30 +192,31 @@ export default async function VistaTodas({
             const susMomentos = c.momentos.map((m) => nombreMomento.get(m) ?? m).join(', ')
             return (
               <li key={c.id} id={`fila-todas-${c.id}`} className="scroll-mt-56 border-b border-borde/70 last:border-b-0">
-                <Link
-                  href={`/repertorio/${c.id}?desde=repertorio&volver=${encodeURIComponent(`${enlaceDePagina(pagina)}#fila-todas-${c.id}`)}`}
-                  className="tactil -mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-superficie"
+                {/* El mismo marco de gestos que «Por momento» (2026-12-27):
+                    deslizar con lo elegido en Perfil y mantener = favorita. */}
+                <MarcoGestos
+                  canto={{ id: c.id, titulo: c.titulo, favorita: favoritas.has(c.id), enEnsayo: c.estado === 'en_ensayo' }}
+                  gestos={gestos}
+                  className="pl-2"
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5">
-                      <span className="truncate">{c.titulo}</span>
-                      {favoritas.has(c.id) && (
-                        <IconoFavorito
-                          tamano={14}
-                          aria-label="Favorita"
-                          role="img"
-                          className="shrink-0 text-texto [&_path]:fill-current"
-                        />
+                  <Link
+                    href={`/repertorio/${c.id}?desde=repertorio&volver=${encodeURIComponent(`${enlaceDePagina(pagina)}#fila-todas-${c.id}`)}`}
+                    className="tactil -mx-2 flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2.5 hover:bg-superficie"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate">{c.titulo}</span>
+                        <CorazonFila visible={favoritas.has(c.id)} />
+                        {c.conPartitura && <MarcaPartitura className="shrink-0 text-texto-tenue" />}
+                        {c.conSolistas && <MarcaSolistas className="shrink-0 text-texto-tenue" />}
+                        {n && <MarcaRepetida veces={n} className="shrink-0 text-peligro" />}
+                      </span>
+                      {susMomentos && (
+                        <span className="mt-0.5 block truncate text-sm text-texto-tenue">{susMomentos}</span>
                       )}
-                      {c.conPartitura && <MarcaPartitura className="shrink-0 text-texto-tenue" />}
-                      {c.conSolistas && <MarcaSolistas className="shrink-0 text-texto-tenue" />}
-                      {n && <MarcaRepetida veces={n} className="shrink-0 text-peligro" />}
                     </span>
-                    {susMomentos && (
-                      <span className="mt-0.5 block truncate text-sm text-texto-tenue">{susMomentos}</span>
-                    )}
-                  </span>
-                </Link>
+                  </Link>
+                </MarcoGestos>
               </li>
             )
           })}

@@ -260,8 +260,8 @@ export async function desarchivarCanto(cantoId: string): Promise<ResultadoArchiv
 }
 
 /* -------------------------------------------------------------------------- */
-/* Los gestos de la fila (el dueño, 2026-11-20): deslizar a la izquierda       */
-/* descubre «Próxima misa» y «Ensayar»; a la derecha, «Archivar».             */
+/* Los gestos de la fila (el dueño, 2026-11-20; configurables desde el         */
+/* 2026-12-27): cada persona elige qué descubre cada lado en su Perfil.       */
 /* -------------------------------------------------------------------------- */
 
 export type ResultadoGesto = { ok: true; mensaje: string } | { ok: false; error: string }
@@ -274,6 +274,7 @@ const SIN_CORO = 'No tienes un coro activo.'
  * los del botón «Agregar» del armador.
  */
 export async function enviarAProximaMisa(cantoId: string): Promise<ResultadoGesto> {
+  if (!z.string().uuid().safeParse(cantoId).success) return { ok: false, error: 'Ese canto no existe.' }
   const sesion = await obtenerSesion()
   if (!sesion?.coroActivo) return { ok: false, error: SIN_CORO }
   if (!puede(sesion.sujeto, 'asignar_cantos_misa')) {
@@ -323,8 +324,20 @@ export async function enviarAProximaMisa(cantoId: string): Promise<ResultadoGest
   return { ok: true, mensaje: `Enviada a ${misa.nombre}` }
 }
 
-/** Marca el canto «en ensayo», el estado que ya usa el repertorio. */
-export async function marcarParaEnsayar(cantoId: string): Promise<ResultadoGesto> {  const sesion = await obtenerSesion()
+/**
+ * Alterna el canto entre «en ensayo» y «listo» (gesto de la fila, 2026-12-27:
+ * antes solo marcaba en ensayo). Devuelve el estado que quedó para que la fila
+ * lo pinte sin esperar la recarga. Un archivado no se toca desde acá.
+ */
+export type ResultadoEnsayo =
+  | { ok: true; mensaje: string; enEnsayo: boolean }
+  | { ok: false; error: string }
+
+export async function alternarEnsayo(cantoId: string): Promise<ResultadoEnsayo> {
+  const id = z.string().uuid().safeParse(cantoId)
+  if (!id.success) return { ok: false, error: 'Ese canto no existe.' }
+
+  const sesion = await obtenerSesion()
   if (!sesion?.coroActivo) return { ok: false, error: SIN_CORO }
   if (!puede(sesion.sujeto, 'editar_canto')) return { ok: false, error: NO_PUEDE }
 
@@ -332,25 +345,32 @@ export async function marcarParaEnsayar(cantoId: string): Promise<ResultadoGesto
   const { data: canto } = await supabase
     .from('cantos')
     .select('id, estado')
-    .eq('id', cantoId)
+    .eq('id', id.data)
     .eq('coro_id', sesion.coroActivo.id)
     .maybeSingle()
 
   if (!canto) return { ok: false, error: 'No tienes acceso a ese canto.' }
-  if (canto.estado === 'en_ensayo') return { ok: true, mensaje: 'Ya estaba en ensayo' }
+  if (canto.estado === 'archivado') return { ok: false, error: 'Ese canto está archivado.' }
 
-  const { error } = await supabase
+  const nuevo = canto.estado === 'en_ensayo' ? 'listo' : 'en_ensayo'
+  const { data: escrito, error } = await supabase
     .from('cantos')
-    .update({ estado: 'en_ensayo' })
-    .eq('id', cantoId)
+    .update({ estado: nuevo })
+    .eq('id', id.data)
     .eq('coro_id', sesion.coroActivo.id)
+    .select('id')
+    .maybeSingle()
 
-  if (error) return { ok: false, error: 'No pudimos marcarlo en ensayo.' }
+  if (error) return { ok: false, error: 'No pudimos cambiar el estado.' }
+  // Cero filas sin error es la RLS diciendo que no (§14).
+  if (!escrito) return { ok: false, error: NO_PUEDE }
 
   revalidatePath('/repertorio')
   revalidatePath('/')
-  revalidatePath(`/repertorio/${cantoId}`)
-  return { ok: true, mensaje: 'Marcada en ensayo' }
+  revalidatePath(`/repertorio/${id.data}`)
+  return nuevo === 'en_ensayo'
+    ? { ok: true, mensaje: 'Marcada en ensayo', enEnsayo: true }
+    : { ok: true, mensaje: 'Marcada como lista', enEnsayo: false }
 }
 
 /**

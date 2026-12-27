@@ -26,6 +26,9 @@ import FilaTema from './fila-tema'
 import InterruptorAcordes from './interruptor-acordes'
 import InterruptorLecturas from './interruptor-lecturas'
 import TamanoLetra from './tamano-letra'
+import GestosRepertorio from './gestos-repertorio'
+import { gestosEfectivos, opcionesDeGesto } from '@/lib/motores/gestos-repertorio'
+import { permisosDeGesto } from '@/lib/permisos-gesto'
 import { tituloDe } from '@/lib/marca'
 
 export const metadata = { title: tituloDe('Perfil') }
@@ -61,6 +64,9 @@ export default async function PerfilPage() {
   // al miembro sin preguntar el nivel; el director conserva su portón).
   const verHistorial = !!coro
   const verSugerencias = !!coro && puede(sesion.sujeto, 'ver_sugerencias')
+  // Gestos del repertorio (2026-12-27): solo con coro, que es donde hay lista.
+  const verGestos = !!coro && puedeGuardar && puede(sesion.sujeto, 'ver_repertorio')
+  const permisosGesto = permisosDeGesto(sesion.sujeto)
 
   const contenidoIdentidad = (
     <>
@@ -115,6 +121,25 @@ export default async function PerfilPage() {
             <InterruptorLecturas prendido={prefs.mostrarLecturas} />
           )}
         </div>
+
+        {verGestos && (
+          <>
+            <Seccion>Gestos del repertorio</Seccion>
+            <p className="mt-1 text-[13px] text-texto-tenue">
+              Qué hace deslizar una canción de la lista. Mantenerla presionada la marca o desmarca como
+              favorita.
+            </p>
+            <div className="mt-1 divide-y divide-borde border-b border-borde">
+              <GestosRepertorio
+                opciones={opcionesDeGesto(permisosGesto)}
+                actuales={gestosEfectivos(
+                  { derecha: prefs.gestoDerecha, izquierda: prefs.gestoIzquierda },
+                  permisosGesto
+                )}
+              />
+            </div>
+          </>
+        )}
 
         {/* «Tu actividad» sale siempre: «Lo que has enviado» (comentarios,
             2026-12-22) es de toda persona aprobada, tenga o no coro. */}

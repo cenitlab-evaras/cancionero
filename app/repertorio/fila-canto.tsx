@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import type { CSSProperties, ReactNode, Ref } from 'react'
 import { MarcaPartitura, MarcaRepetida, MarcaSolistas } from '@/app/componentes/marcas'
-import { IconoFavorito } from '@/app/componentes/iconos'
 import Deslizable, { type ResultadoAccion } from '@/app/componentes/deslizable'
 import { CasillaSeleccion } from './seleccion'
-import { ANCHO_ACCION, ANCHO_ARCHIVAR } from './gestos-constantes'
+import MarcoGestos, { CorazonFila, type GestosDeFila } from './marco-gestos'
 
 /**
  * Una fila del repertorio: el título que abre el canto y sus marcas.
@@ -65,15 +64,16 @@ export default function FilaCanto({
    */
   deslizar?: { texto: string; alConfirmar: () => Promise<ResultadoAccion>; alTerminar?: () => void }
   /**
-   * Los gestos de la fila para el director (2026-11-20): izquierda descubre
-   * «Próxima misa» y «Ensayar»; derecha archiva. Sin esto la fila es la de
-   * siempre (miembros, o una pantalla sin acciones).
+   * Los gestos de la fila (configurables por persona desde el 2026-12-27): qué
+   * descubre deslizar a cada lado. Con esto la fila además reconoce la presión
+   * larga (favorita) dentro de `GestosDeLista`. Sin esto, la fila de siempre.
    */
-  gestos?: { proximaMisa: boolean; ensayo: boolean; archivar: boolean }
+  gestos?: GestosDeFila
   /** Modo «Seleccionar»: la casilla aparece cuando el modo está encendido. */
   seleccionable?: boolean
 }) {
   const Elemento = como
+  const enMarco = !deslizar && Boolean(gestos)
   const contenido = (
     <>
         {seleccionable && <CasillaSeleccion id={canto.id} etiqueta={canto.titulo} />}
@@ -88,14 +88,9 @@ export default function FilaCanto({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-[16px] leading-tight font-semibold">{canto.titulo}</span>
-              {canto.favorita && (
-                <IconoFavorito
-                  tamano={14}
-                  aria-label="Favorita"
-                  role="img"
-                  className="shrink-0 text-texto [&_path]:fill-current"
-                />
-              )}
+              {/* Dentro del marco el corazón siempre existe y lo muestra el
+                  `data-favorita`: la presión larga lo prende al instante. */}
+              {(canto.favorita || enMarco) && <CorazonFila visible={canto.favorita} />}
             </span>
             {/* Sin el tono en la lista (feedback del dueño, 2026-12-24: «es
                 innecesario»): se ve al abrir el canto. Las veces cantadas van
@@ -138,14 +133,12 @@ export default function FilaCanto({
         {asa}
     </>
   )
-  const g = deslizar ? undefined : gestos
-  const conGestos = Boolean(g && (g.proximaMisa || g.ensayo || g.archivar))
   return (
     <Elemento
       ref={ref}
       style={style}
       id={volverA?.ancla}
-      className={`relative scroll-mt-56 border-b border-borde last:border-b-0 ${deslizar || conGestos ? '' : 'flex items-center gap-1'} ${className}`}
+      className={`relative scroll-mt-56 border-b border-borde last:border-b-0 ${deslizar || enMarco ? '' : 'flex items-center gap-1'} ${className}`}
     >
       {/* Sin la banda de «en ensayo» (el dueño, 2026-12-27: «no la necesitamos,
           solo el corazón si es favorita»). */}
@@ -155,63 +148,12 @@ export default function FilaCanto({
         <Deslizable {...deslizar} className="flex items-center gap-1 pl-2">
           {contenido}
         </Deslizable>
-      ) : conGestos && g ? (
+      ) : enMarco && gestos ? (
         // Los gestos los maneja UN controlador por lista (GestosDeLista). La
         // fila solo pinta sus botones detrás; sin isla de cliente por fila.
-        <div data-fila-canto className="relative overflow-hidden">
-          {g.archivar && (
-            <button
-              type="button"
-              data-accion="archivar"
-              data-canto={canto.id}
-              tabIndex={-1}
-              aria-hidden="true"
-              style={{ width: ANCHO_ARCHIVAR }}
-              className="absolute inset-y-0 left-0 flex items-center justify-center bg-peligro px-2 text-sm font-bold text-sobre-peligro"
-            >
-              Archivar
-            </button>
-          )}
-          <div
-            className="absolute inset-y-0 right-0 flex"
-            style={{ width: ANCHO_ACCION * (Number(g.proximaMisa) + Number(g.ensayo)) }}
-            aria-hidden="true"
-          >
-            {g.proximaMisa && (
-              <button
-                type="button"
-                data-accion="proxima"
-                data-canto={canto.id}
-                tabIndex={-1}
-                aria-hidden="true"
-                style={{ width: ANCHO_ACCION }}
-                className="flex items-center justify-center bg-superficie-alta px-2 text-sm font-bold text-texto"
-              >
-                Próxima misa
-              </button>
-            )}
-            {g.ensayo && (
-              <button
-                type="button"
-                data-accion="ensayo"
-                data-canto={canto.id}
-                tabIndex={-1}
-                aria-hidden="true"
-                style={{ width: ANCHO_ACCION }}
-                className="flex items-center justify-center bg-superficie-alta px-2 text-sm font-bold text-texto"
-              >
-                Ensayar
-              </button>
-            )}
-          </div>
-          <div
-            data-frente
-            className="relative flex items-center gap-1 bg-fondo pl-2"
-            style={{ touchAction: 'pan-y', transition: 'transform var(--transicion)' }}
-          >
-            {contenido}
-          </div>
-        </div>
+        <MarcoGestos canto={canto} gestos={gestos} className="pl-2">
+          {contenido}
+        </MarcoGestos>
       ) : (
         contenido
       )}
