@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { armarWidget, guardarWidget } from './acciones'
 import { ideasDelWidget } from '@/lib/motores/widget-ideas'
 import { esCoincidenciaFuerte, MINIMO_COINCIDENCIA_FUERTE, normalizarBusqueda } from '@/lib/motores/busqueda'
-import { IconoAgregar } from '@/app/componentes/iconos'
+import { IconoAgregar, IconoCerrar, IconoListo } from '@/app/componentes/iconos'
 
 /** Se pregunta cuando se deja de teclear, no en cada letra. */
 const ESPERA_AVISO_MS = 300
@@ -108,12 +108,9 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
             })
           }}
         >
-          <div className="flex items-center gap-2">
-            <label htmlFor="pedido-widget" className="min-w-0 flex-1 text-[16px] font-bold text-texto">
-              ¿Qué quieres ver?
-            </label>
-            <Plegar onClick={() => setAbierto(false)} />
-          </div>
+          <label htmlFor="pedido-widget" className="block text-[16px] font-bold text-texto">
+            ¿Qué quieres ver?
+          </label>
           <textarea
             id="pedido-widget"
             value={pedido}
@@ -174,31 +171,28 @@ export default function NuevoWidget({ dirige = false }: { dirige?: boolean }) {
               {error}
             </p>
           )}
+          {/* ✓ agrega y ✗ cierra (2026-12-27, pedido del dueño: signos en vez de
+              palabras). El nombre lo lleva `aria-label`; cerrar deja lo escrito. */}
           <div className="mt-3 flex gap-2">
             <button
               type="submit"
               disabled={pendiente || pedido.trim().length < 3}
-              className="tactil min-h-11 flex-1 rounded-[14px] bg-acento font-bold text-sobre-acento disabled:opacity-50"
+              aria-label={pendiente ? 'Agregando el widget' : 'Agregar el widget'}
+              aria-busy={pendiente}
+              className="tactil grid min-h-11 flex-1 place-items-center rounded-[14px] bg-acento text-sobre-acento disabled:opacity-50"
             >
-              {pendiente ? 'Agregando…' : 'Agregar'}
+              <IconoListo tamano={22} className={pendiente ? 'animate-pulse' : undefined} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbierto(false)}
+              aria-label="Cerrar sin agregar"
+              className="tactil grid min-h-11 w-14 place-items-center rounded-[14px] border border-borde-fuerte text-texto"
+            >
+              <IconoCerrar tamano={20} />
             </button>
           </div>
         </form>
     </div>
-  )
-}
-
-/** Pliega la tarjeta y deja lo escrito: al volver a tocar «+ Widget» sigue ahí. */
-function Plegar({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label="Plegar"
-      aria-expanded
-      className="tactil -mr-2 grid size-10 shrink-0 place-items-center rounded-full text-texto-tenue"
-    >
-      <span aria-hidden className="rotate-180">▾</span>
-    </button>
   )
 }
