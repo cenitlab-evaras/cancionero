@@ -181,23 +181,24 @@ export default async function Hoy() {
               </div>
 
               {/* 2026-12-27 · En pantalla ancha, «Empezar» y «La celebración»
-                  van en una fila y a la altura de un botón: a todo el ancho de
-                  la tarjeta se veían gigantes. En el teléfono, igual que antes. */}
-              <div className="sm:mt-4 sm:flex sm:gap-2">
+                  son botones chicos, a su ancho y alineados con el título: a
+                  todo el ancho de la tarjeta se veían gigantes. En el teléfono,
+                  igual que antes. */}
+              <div className="sm:mt-3 sm:flex sm:gap-2 sm:pl-[58px]">
                 {misa.cantos.length > 0 && (
                   <Link
                     href={`/misas/${misa.id}/${misa.cantos[0].id}`}
-                    className="tactil mt-4 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-acento px-4 text-[18px] font-extrabold tracking-[-0.01em] text-sobre-acento transition-colors hover:brightness-110 sm:mt-0 sm:min-h-11 sm:flex-1 sm:rounded-[14px] sm:text-[15px]"
+                    className="tactil mt-4 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-acento px-4 text-[18px] font-extrabold tracking-[-0.01em] text-sobre-acento transition-colors hover:brightness-110 sm:mt-0 sm:min-h-9 sm:w-auto sm:gap-2 sm:rounded-[10px] sm:px-4 sm:text-[14px]"
                   >
                     <IconoReproducir tamano={18} />
                     Empezar
                   </Link>
                 )}
 
-                <div className="mt-2 flex gap-2 sm:mt-0 sm:flex-1">
+                <div className="mt-2 flex gap-2 sm:mt-0">
                   <Link
                     href={`/misas/${misa.id}`}
-                    className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+                    className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta sm:min-h-9 sm:flex-none sm:rounded-[10px]"
                   >
                     <IconoLista tamano={16} />
                     La celebración
@@ -205,7 +206,7 @@ export default async function Hoy() {
                   {puedeEditarMisa && misa.cantos.length === 0 && (
                     <Link
                       href={`/misas/${misa.id}/editar`}
-                      className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+                      className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta sm:min-h-9 sm:flex-none sm:rounded-[10px]"
                     >
                       <IconoEditar tamano={16} />
                       Armar
