@@ -12,6 +12,17 @@ import { momentosDeMisa, ofrecerEnLibre, ofrecerEnMomentosPropios } from '@/lib/
 import { celebracionesDelCoro } from '@/lib/datos/celebraciones'
 import { hoyISO } from '@/lib/datos/historial'
 import { tituloDe } from '@/lib/marca'
+import { diaLiturgico, resumenDelDia, type Color } from '@/lib/motores/tiempo-liturgico'
+import { fechaLarga } from '@/lib/motores/fecha'
+
+/** El color del día como un punto: visible en los dos temas gracias al borde. */
+const PUNTO: Record<Color, string> = {
+  morado: '#7d4fc0',
+  rosa: '#e48fb3',
+  blanco: '#ffffff',
+  rojo: '#d2402f',
+  verde: '#3f9a52',
+}
 
 export const metadata = { title: tituloDe('Armar la celebración') }
 
@@ -102,6 +113,10 @@ export default async function EditarMisaPage({
         new Set(paraCelebracion?.marcados ?? [])
       )
 
+  // Paso 4 (2026-12-28): el día litúrgico de la fecha de la misa, para armarla
+  // durante la semana sabiendo qué se celebra. Un ensayo no lo necesita.
+  const dia = misa.fecha && !libre ? diaLiturgico(misa.fecha) : null
+
   return (
     <>
       <Cabecera sesion={sesion} />
@@ -115,6 +130,19 @@ export default async function EditarMisaPage({
         <h1 className="titulo-pantalla mt-1 leading-tight text-balance">
           {misa.nombre}
         </h1>
+        {dia && (
+          <p className="mt-1 flex items-start gap-2 text-sm text-texto">
+            <span
+              aria-hidden
+              className="mt-1.5 size-2.5 shrink-0 rounded-full border border-borde-fuerte"
+              style={{ backgroundColor: PUNTO[dia.color] }}
+            />
+            <span>
+              <span className="text-texto-tenue">{fechaLarga(misa.fecha!)} · </span>
+              {resumenDelDia(dia)}
+            </span>
+          </p>
+        )}
         <p className="mt-1 max-w-prose text-sm text-texto-tenue">
           {libre
             ? 'Elige los cantos que quieras ensayar, en el orden que quieras.'
