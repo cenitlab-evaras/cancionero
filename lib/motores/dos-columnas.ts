@@ -29,11 +29,24 @@
 const ACORDE_LATINO =
   /^\(?(DO|RE|MI|FA|SOL|LA|SI|do|re|mi|fa|sol|la|si)[#b]?[a-zA-Z0-9()#/+°º-]*\)?$/
 
+/**
+ * La misma nota con MAYÚSCULA INICIAL, como escriben los librillos de los discos
+ * de Misión País: «La9 Miadd9», «Si do#m7», «Re/Fa#», «Solsus4».
+ *
+ * Acá el sufijo NO puede ser libre: «Mira», «Las», «Sola», «Dolor» empiezan
+ * igual que una nota y son letra. Solo valen los modificadores de acorde que
+ * se conocen (los mismos que acepta `esLineaDeAcordes`) y el bajo con barra.
+ */
+const NOTA_INICIAL = '(Do|Re|Mi|Fa|Sol|La|Si|DO|RE|MI|FA|SOL|LA|SI|do|re|mi|fa|sol|la|si)[#b]?'
+const ACORDE_INICIAL_MAYUSCULA = new RegExp(
+  `^\\(?(Do|Re|Mi|Fa|Sol|La|Si)[#b]?([0-9#b+\\-°ø()]|maj|min|sus|dim|aug|add|m|M)*(\\/${NOTA_INICIAL})?\\)?$`
+)
+
 /** Todos los tokens tienen que parecer acordes, y tiene que haber al menos uno. */
 export function esColumnaDeAcordes(texto: string): boolean {
   const tokens = texto.trim().split(/\s+/).filter(Boolean)
   if (tokens.length === 0) return false
-  return tokens.every((t) => ACORDE_LATINO.test(t))
+  return tokens.every((t) => ACORDE_LATINO.test(t) || ACORDE_INICIAL_MAYUSCULA.test(t))
 }
 
 /**

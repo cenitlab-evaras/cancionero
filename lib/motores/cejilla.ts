@@ -1,4 +1,4 @@
-import { normalizarSemitonos, transponerAcorde } from './transponer'
+import { normalizarSemitonos, transponerAcorde } from './transponer.ts'
 
 /**
  * La cejilla (el capo) de un canto (2026-12-25).

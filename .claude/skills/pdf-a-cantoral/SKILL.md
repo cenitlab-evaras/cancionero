@@ -92,6 +92,8 @@ detector no pudo; corregir un acorde que el OCR leyó mal (`R E` → `RE`, `Sim`
 | `autor` | Solo si el PDF lo declara. En estos cancioneros la mayoría es anónima o comunitaria: inventar un autor rompe RN-03, que distingue versiones por autor |
 | `fuenteTitulo` | El nombre del cancionero u origen. **§PRODUCT lo exige**: *«cada número muestra de dónde salió»* — es lo que permite corregir a oído sin discutir |
 | `fuenteNumero` · `fuentePagina` | Si el original los tiene. Es como el coro busca de memoria |
+| `tonalidadOriginal` | La del canto en americano (`E`, `C#m`), sin extensiones: la del **comienzo** si modula. Si se omite, el importador la estima con todos los acordes (`tonalidadEstimada`) y la muestra en la prueba en seco: revísala ahí |
+| `cejilla` | El traste que declara la fuente («Cejillo V» → `5`), de 0 a 7. **No se transpone el cifrado**: la lectura ya resta la cejilla |
 | `revisar` | Todo lo que quedó decidido a ojo. **Se llena generosamente**: el importador lo lista aparte y el director lo mira |
 
 ### 5 · El archivo
@@ -108,6 +110,8 @@ Un array JSON. `titulo`, `cifrado` y `momento` son obligatorios; el resto, opcio
     "fuenteTitulo": "Hoja suelta del coro",
     "fuenteNumero": null,
     "fuentePagina": null,
+    "tonalidadOriginal": "E",
+    "cejilla": null,
     "revisar": "El momento se dedujo de la letra: el PDF no lo declara"
   }
 ]

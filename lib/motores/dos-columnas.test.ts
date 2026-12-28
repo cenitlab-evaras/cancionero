@@ -46,6 +46,40 @@ describe('esColumnaDeAcordes', () => {
   })
 })
 
+describe('esColumnaDeAcordes · raíz con mayúscula inicial (discos de Misión País)', () => {
+  // Los librillos de los discos escriben «La9 Miadd9», «Si do#m7», «Re/Fa#»:
+  // ni todo en mayúscula ni todo en minúscula. Sin esto el canto entra sin
+  // un solo acorde (pasó con «Edificaré en Tu roca», 2026-12-27).
+  test('acepta raíces como La, Mi, Si, Sol, Fa, Do, Re', () => {
+    expect(esColumnaDeAcordes('La9 Miadd9')).toBe(true)
+    expect(esColumnaDeAcordes('Si do#m7')).toBe(true)
+    expect(esColumnaDeAcordes('Sol Do9 Resus4 Re Si7')).toBe(true)
+    expect(esColumnaDeAcordes('Sol Re/Fa#')).toBe(true)
+    expect(esColumnaDeAcordes('Famaj7 Solsus4 Sol')).toBe(true)
+  })
+
+  test('sigue rechazando letra que empieza con mayúscula', () => {
+    // «Mira», «Las», «Sola», «Dolor», «Real» empiezan como una nota latina:
+    // con mayúscula inicial solo valen los sufijos de acorde conocidos.
+    expect(esColumnaDeAcordes('Mira')).toBe(false)
+    expect(esColumnaDeAcordes('Las')).toBe(false)
+    expect(esColumnaDeAcordes('Sola')).toBe(false)
+    expect(esColumnaDeAcordes('Dolor')).toBe(false)
+    expect(esColumnaDeAcordes('Real')).toBe(false)
+    expect(esColumnaDeAcordes('Mis manos')).toBe(false)
+  })
+
+  test('una página con acordes en mayúscula inicial sale con sus acordes', () => {
+    const pagina = [
+      'Tras la tormenta                                   La9 Miadd9',
+      'no he resistido.                                   Si do#m7',
+    ].join('\n')
+    expect(desdeElCancionero(aAcordesSobreLetra(pagina))).toBe(
+      '[A9]Tras [Eadd9]la tormenta\n[B]no [C#m7]he resistido.'
+    )
+  })
+})
+
 describe('detectarColumnaDeAcordes', () => {
   test('encuentra la columna donde empieza el bloque de acordes', () => {
     const lineas = [

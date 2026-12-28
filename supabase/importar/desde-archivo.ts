@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 import { validarCanto } from '../../lib/motores/validar-canto.ts'
+import { esCejilla } from '../../lib/motores/cejilla.ts'
+import { tonalidadEstimada } from '../../lib/motores/tonalidad-estimada.ts'
 
 /**
  * Importa cantos ya convertidos a ChordPro, desde un archivo JSON.
@@ -50,16 +52,13 @@ type CantoDeArchivo = {
   momento: string
   autor?: string | null
   tonalidadOriginal?: string | null
+  /** Traste de la cejilla que declara la fuente (0–7). Se guarda tal cual: el cifrado NO se transpone. */
+  cejilla?: number | null
   fuenteTitulo?: string | null
   fuenteNumero?: number | null
   fuentePagina?: number | null
   /** Lo que el skill no pudo resolver y hay que mirar a ojo. Se informa, no se calla. */
   revisar?: string | null
-}
-
-/** La tonalidad que se declara: el primer acorde del canto, si no vino declarada. */
-function primerAcorde(cifrado: string): string | null {
-  return /\[([A-G][^\]]*)\]/.exec(cifrado)?.[1] ?? null
 }
 
 async function main() {
@@ -102,6 +101,10 @@ async function main() {
       rotos.push(`${c.titulo} — no tiene ningún acorde en ChordPro`)
       continue
     }
+    if (c.cejilla != null && !esCejilla(c.cejilla)) {
+      rotos.push(`${c.titulo} — cejilla fuera de rango (0–7): «${c.cejilla}»`)
+      continue
+    }
     nuevos.push(c)
   }
 
@@ -115,6 +118,12 @@ async function main() {
   if (dudosos.length) {
     console.log(`\nMarcados para revisar: ${dudosos.length}`)
     dudosos.forEach((c) => console.log(`   ? ${c.titulo} — ${c.revisar}`))
+  }
+
+  const estimadas = nuevos.filter((c) => !c.tonalidadOriginal)
+  if (estimadas.length) {
+    console.log(`\nTonalidad estimada (el borrador no la declara): ${estimadas.length}`)
+    estimadas.forEach((c) => console.log(`   ~ ${c.titulo} — ${tonalidadEstimada(c.cifrado) ?? 'sin acordes'}`))
   }
 
   if (!aplicar) {
@@ -145,7 +154,10 @@ async function main() {
         titulo: c.titulo,
         cifrado: c.cifrado,
         autor_id: autorId,
-        tonalidad_original: c.tonalidadOriginal ?? primerAcorde(c.cifrado),
+        // Si el borrador no la declara, se ESTIMA con todos los acordes: el
+        // primer acorde suelto dejaba «A9» en un canto en Mi.
+        tonalidad_original: c.tonalidadOriginal ?? tonalidadEstimada(c.cifrado),
+        cejilla: c.cejilla ?? 0,
         fuente_titulo: c.fuenteTitulo ?? null,
         fuente_numero: c.fuenteNumero ?? null,
         fuente_pagina: c.fuentePagina ?? null,
