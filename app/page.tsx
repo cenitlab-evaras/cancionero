@@ -133,7 +133,7 @@ export default async function Hoy() {
 
         {resumen && misa ? (
           <>
-            <section className="mt-4 rounded-[18px] border border-acento/30 bg-superficie p-4">
+            <section className="relative mt-4 rounded-[18px] border border-acento/30 bg-superficie p-4">
               <div className="flex items-start gap-3.5">
                 <span className="w-11 shrink-0 text-center">
                   <span className="titulo-libro block text-[26px] leading-none">
@@ -144,7 +144,7 @@ export default async function Hoy() {
                   </span>
                 </span>
 
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 sm:pr-28">
                   <span className="flex flex-wrap items-center gap-2">
                     {resumen.fecha && cuantoFalta(resumen.fecha, hoy) && (
                       <span className="text-[12px] font-bold tracking-[0.12em] text-acento uppercase">
@@ -181,10 +181,10 @@ export default async function Hoy() {
               </div>
 
               {/* 2026-12-27 · En pantalla ancha, «Empezar» y «La celebración»
-                  son solo íconos (el nombre queda para el lector y el tooltip), alineados con el título: a
+                  son solo íconos (el nombre queda para el lector y el tooltip), arriba a la derecha de la tarjeta: a
                   todo el ancho de la tarjeta se veían gigantes. En el teléfono,
                   igual que antes. */}
-              <div className="sm:mt-3 sm:flex sm:gap-2 sm:pl-[58px]">
+              <div className="sm:absolute sm:top-4 sm:right-4 sm:flex sm:gap-2">
                 {misa.cantos.length > 0 && (
                   <Link
                     href={`/misas/${misa.id}/${misa.cantos[0].id}`}
