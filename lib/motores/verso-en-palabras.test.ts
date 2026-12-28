@@ -59,3 +59,46 @@ describe('versoEnPalabras', () => {
     expect(leer(versoEnPalabras(linea('Ven y verás')))).toEqual(['Ven', 'y', 'verás'])
   })
 })
+
+describe('versoEnPalabras · columna de cada pieza (para mover el acorde)', () => {
+  // El arrastre del director, en letra proporcional, sabe sobre qué letra
+  // cayó el dedo, no la columna. `desde` traduce: columna = desde + posición
+  // dentro del trozo. Sin esto el acorde se movía a otra sílaba de la que se
+  // soltó (o no se movía: 2026-12-27, «yo debería poder mover la nota»).
+  function columnas(chordpro: string) {
+    const l = linea(chordpro)
+    return versoEnPalabras(l).flatMap((p) => p.piezas.map((x) => [x.texto, x.desde]))
+  }
+
+  it('cada pieza dice en qué columna del verso empieza', () => {
+    expect(columnas('[E]Desde niño te qui[A]ero')).toEqual([
+      ['Desde', 0],
+      ['niño', 6],
+      ['te', 11],
+      ['qui', 14],
+      ['ero', 17],
+    ])
+  })
+
+  it('cuenta los espacios repetidos aunque no se pinten', () => {
+    // «Mira   como»: tres espacios en el original, uno en pantalla.
+    expect(columnas('Mira   [F]como')).toEqual([
+      ['Mira', 0],
+      ['como', 7],
+    ])
+  })
+
+  it('el texto de la pieza es el del verso desde esa columna', () => {
+    const l = linea('[C]Mira como a[F]clara en la cordi[G]llera')
+    for (const pieza of versoEnPalabras(l).flatMap((p) => p.piezas)) {
+      expect(l.texto.slice(pieza.desde, pieza.desde + pieza.texto.length)).toBe(pieza.texto)
+    }
+  })
+
+  it('un acorde sin letra queda en la columna del final', () => {
+    expect(columnas('amor[G]')).toEqual([
+      ['amor', 0],
+      ['', 4],
+    ])
+  })
+})

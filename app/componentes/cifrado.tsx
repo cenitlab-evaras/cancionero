@@ -282,7 +282,7 @@ export default function Cifrado({
       return !!siguiente?.acorde
     }
     return (
-      <div key={i} data-linea-cifrado data-verso className="verso con-acordes">
+      <div key={i} data-linea-cifrado data-verso data-largo={linea.texto.length} className="verso con-acordes">
         {palabras.map((palabra, p) => (
           <span key={p}>
             {p > 0 && ' '}
@@ -312,7 +312,12 @@ export default function Cifrado({
                       '\u200b'
                     )}
                   </span>
-                  <span data-letra className="pieza-letra">{pieza.texto || ' '}</span>
+                  {/* `data-desde`: la columna del verso donde empieza esta letra.
+                      El arrastre del director la usa para saber a qué columna
+                      cae el acorde cuando lo suelta sobre una letra. */}
+                  <span data-letra data-desde={pieza.desde} className="pieza-letra">
+                    {pieza.texto || ' '}
+                  </span>
                 </span>
               ))}
             </span>

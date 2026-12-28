@@ -18,6 +18,13 @@ export type Pieza = {
   /** El acorde que va sobre el comienzo de `texto`; sin acorde, no existe. */
   acorde?: AcordePosicionado
   texto: string
+  /**
+   * La columna del verso ORIGINAL donde empieza `texto` (los espacios repetidos
+   * cuentan, aunque en pantalla se pinte uno solo). Sirve para volver de «qué
+   * letra tocó el dedo» a la columna que guarda el cifrado: mover un acorde en
+   * letra proporcional (2026-12-27).
+   */
+  desde: number
 }
 
 export type Palabra = { piezas: Pieza[] }
@@ -41,11 +48,11 @@ export function versoEnPalabras(linea: Pick<LineaCifrado, 'texto' | 'acordes'>):
   // Los trozos entre acordes, cada uno con el acorde que lo abre.
   const trozos: Pieza[] = []
   const primera = acordes[0]?.columna ?? texto.length
-  if (primera > 0) trozos.push({ texto: texto.slice(0, primera) })
+  if (primera > 0) trozos.push({ texto: texto.slice(0, primera), desde: 0 })
   acordes.forEach((acorde, i) => {
     const desde = Math.min(acorde.columna, texto.length)
     const hasta = i + 1 < acordes.length ? Math.min(acordes[i + 1].columna, texto.length) : texto.length
-    trozos.push({ acorde, texto: texto.slice(desde, Math.max(desde, hasta)) })
+    trozos.push({ acorde, texto: texto.slice(desde, Math.max(desde, hasta)), desde })
   })
 
   const palabras: Palabra[] = []
@@ -60,12 +67,15 @@ export function versoEnPalabras(linea: Pick<LineaCifrado, 'texto' | 'acordes'>):
     // Un acorde que esperaba palabra y llega otro: el que esperaba queda solo.
     if (trozo.acorde && pendiente) {
       cerrar()
-      palabras.push({ piezas: [{ acorde: pendiente, texto: '' }] })
+      palabras.push({ piezas: [{ acorde: pendiente, texto: '', desde: trozo.desde }] })
       pendiente = undefined
     }
     let acorde = trozo.acorde
     const partes = trozo.texto.split(/( +)/)
+    let columna = trozo.desde
     partes.forEach((parte) => {
+      const desde = columna
+      columna += parte.length
       if (parte === '') return
       if (/^ +$/.test(parte)) {
         // Regla 2: el acorde sobre un espacio espera a la palabra siguiente.
@@ -78,7 +88,7 @@ export function versoEnPalabras(linea: Pick<LineaCifrado, 'texto' | 'acordes'>):
         return
       }
       const delante = acorde ?? pendiente
-      actual.push(delante ? { acorde: delante, texto: parte } : { texto: parte })
+      actual.push(delante ? { acorde: delante, texto: parte, desde } : { texto: parte, desde })
       acorde = undefined
       pendiente = undefined
     })
@@ -87,7 +97,7 @@ export function versoEnPalabras(linea: Pick<LineaCifrado, 'texto' | 'acordes'>):
   }
   if (pendiente) {
     // Regla 3: va pegado a la palabra si el verso termina justo ahí, o solo.
-    actual.push({ acorde: pendiente, texto: '' })
+    actual.push({ acorde: pendiente, texto: '', desde: texto.length })
   }
   cerrar()
   return palabras

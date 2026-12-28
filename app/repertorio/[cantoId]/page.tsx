@@ -431,9 +431,17 @@ export default async function CantoPage({
             iba pegado al borde mientras el título tenía 16 px, y los dos bordes
             izquierdos no coincidían. */}
         <div className="mt-5 px-4">
-          {/* En la lectura los acordes ya no se arrastran (2026-12-25): se
-              movían sin querer al leer. Se corrigen en «⋯ → Editar acordes». */}
-          <ZonaAcordes>
+          {/* Los acordes no se arrastran al leer (2026-12-25: se movían sin
+              querer). Desde 2026-12-27 el director arrastra la nota YA
+              SELECCIONADA (la que abrió la hoja); mover varias sigue en
+              «⋯ → Editar acordes». Con «Básico» no: guardaría el simplificado. */}
+          <ZonaAcordes
+            mover={
+              puedeEditar && !basicoActivo && !facil
+                ? { cantoId: canto.id, vista: cifradoTranspuesto, transposicion: tocados }
+                : undefined
+            }
+          >
             <Cifrado
               cifrado={cifradoEnPantalla}
               tamano={tamanoLetra}
