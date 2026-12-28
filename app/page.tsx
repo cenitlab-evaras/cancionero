@@ -1,31 +1,41 @@
-import type { Metadata } from 'next'
-import Link from 'next/link'
-import { redirect } from 'next/navigation'
-import { obtenerSesion } from '@/lib/sesion'
-import { puede, rutaInicial } from '@/lib/permisos'
-import { misasDelCoro, obtenerMisa } from '@/lib/datos/misas'
-import { lecturasDeMisa } from '@/lib/datos/lecturas'
-import { sugerenciasDeMisa } from '@/lib/datos/sugerencias'
-import { hoyISO } from '@/lib/datos/historial'
-import { agruparMisas, misaDeInicio } from '@/lib/motores/agenda'
-import { misasPorDelante } from '@/lib/motores/inicio'
-import { cuantoFalta, partesDeFecha } from '@/lib/motores/fecha'
-import Cabecera from '@/app/componentes/cabecera'
-import MiMisa from './mi-misa'
-import Ayuda from '@/app/componentes/ayuda'
-import { IconoAgregar, IconoAlerta, IconoEditar, IconoLista, IconoReproducir, IconoSeguir } from '@/app/componentes/iconos'
-import { tituloDe } from '@/lib/marca'
-import TableroWidgets from '@/app/widgets/tablero'
-import BuscadorHoy from './buscador-hoy'
-import { avisoDeGasto } from '@/lib/datos/gasto-ia'
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { obtenerSesion } from "@/lib/sesion";
+import { puede, rutaInicial } from "@/lib/permisos";
+import { misasDelCoro, obtenerMisa } from "@/lib/datos/misas";
+import { lecturasDeMisa } from "@/lib/datos/lecturas";
+import { sugerenciasDeMisa } from "@/lib/datos/sugerencias";
+import { hoyISO } from "@/lib/datos/historial";
+import { agruparMisas, misaDeInicio } from "@/lib/motores/agenda";
+import { misasPorDelante } from "@/lib/motores/inicio";
+import { cuantoFalta, partesDeFecha } from "@/lib/motores/fecha";
+import Cabecera from "@/app/componentes/cabecera";
+import MiMisa from "./mi-misa";
+import Ayuda from "@/app/componentes/ayuda";
+import {
+  IconoAgregar,
+  IconoAlerta,
+  IconoEditar,
+  IconoLista,
+  IconoReproducir,
+  IconoSeguir,
+} from "@/app/componentes/iconos";
+import { tituloDe } from "@/lib/marca";
+import TableroWidgets from "@/app/widgets/tablero";
+import BuscadorHoy from "./buscador-hoy";
+import { avisoDeGasto } from "@/lib/datos/gasto-ia";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const sesion = await obtenerSesion()
+  const sesion = await obtenerSesion();
   // La misma ruta es la portada de dos personas: el miembro ve «Mi misa» y el
   // director, la bandeja de «Hoy». El título lo dice (2026-12-05).
   return {
-    title: sesion?.sujeto.rolLocal === 'miembro' ? tituloDe('Mi celebración') : tituloDe('Hoy'),
-  }
+    title:
+      sesion?.sujeto.rolLocal === "miembro"
+        ? tituloDe("Mi celebración")
+        : tituloDe("Hoy"),
+  };
 }
 
 /**
@@ -37,51 +47,54 @@ export async function generateMetadata(): Promise<Metadata> {
  * `rutaInicial()` (PRD §8.3).
  */
 export default async function Hoy() {
-  const sesion = await obtenerSesion()
-  if (!sesion) redirect('/entrar')
+  const sesion = await obtenerSesion();
+  if (!sesion) redirect("/entrar");
 
   // A dónde va este usuario al entrar. Una sola fuente para el enrutamiento:
   // la raíz reparte con `rutaInicial()` (PRD §8.3).
-  const destino = rutaInicial(sesion.sujeto, !!sesion.coroActivo)
-  if (destino !== '/') redirect(destino)
-  if (!sesion.coroActivo) redirect('/coros')
+  const destino = rutaInicial(sesion.sujeto, !!sesion.coroActivo);
+  if (destino !== "/") redirect(destino);
+  if (!sesion.coroActivo) redirect("/coros");
 
   // La misma ruta, dos portadas: el miembro ve su misa y el director, la
   // bandeja de entrada. Manda el rol en el coro, no el nivel (2026-12-05).
-  if (sesion.sujeto.rolLocal === 'miembro') return <MiMisa sesion={sesion} />
+  if (sesion.sujeto.rolLocal === "miembro") return <MiMisa sesion={sesion} />;
 
-  const coro = sesion.coroActivo
-  const hoy = hoyISO()
-  const puedeEditarMisa = puede(sesion.sujeto, 'editar_misa')
-  const puedeVerSugerencias = puede(sesion.sujeto, 'ver_sugerencias')
+  const coro = sesion.coroActivo;
+  const hoy = hoyISO();
+  const puedeEditarMisa = puede(sesion.sujeto, "editar_misa");
+  const puedeVerSugerencias = puede(sesion.sujeto, "ver_sugerencias");
 
-  const misas = await misasDelCoro(coro.id)
-  const agenda = agruparMisas(misas, hoy)
+  const misas = await misasDelCoro(coro.id);
+  const agenda = agruparMisas(misas, hoy);
   // La de hoy si la hay; si no, la próxima. Una lista sin fecha no es la
   // próxima misa (`misaDeInicio` ya lo decide así).
-  const resumen = misaDeInicio(misas, hoy)
-  const misa = resumen ? await obtenerMisa(resumen.id) : null
+  const resumen = misaDeInicio(misas, hoy);
+  const misa = resumen ? await obtenerMisa(resumen.id) : null;
 
-  const porDelante = misasPorDelante(agenda.proximas, resumen, hoy)
+  const porDelante = misasPorDelante(agenda.proximas, resumen, hoy);
   // `agruparMisas` cuenta la de hoy como ocurrida (el criterio del historial);
   // en la bandeja, «Ya celebradas» no la incluye.
   const pasadasEsteAnio = agenda.pasadas.filter(
-    (m) => m.fecha !== null && m.fecha < hoy && m.fecha.startsWith(hoy.slice(0, 4))
-  ).length
+    (m) =>
+      m.fecha !== null && m.fecha < hoy && m.fecha.startsWith(hoy.slice(0, 4)),
+  ).length;
 
   // Lo que pide atención, para la misa que está por delante. Las lecturas y las
   // propuestas son features aditivos: si fallan, la fila se degrada sin tumbar
   // la bandeja.
   // El aviso del tope semanal de la IA (2026-12-25): solo el admin, y solo
   // cuando el gasto pasó el porcentaje de aviso. Si falla, no se muestra.
-  const avisoIA = puede(sesion.sujeto, 'administrar_ia') ? await avisoDeGasto().catch(() => null) : null
+  const avisoIA = puede(sesion.sujeto, "administrar_ia")
+    ? await avisoDeGasto().catch(() => null)
+    : null;
 
   const [lecturas, propuestas] = await Promise.all([
     misa ? lecturasDeMisa(misa.id).catch(() => []) : Promise.resolve([]),
     misa && puedeVerSugerencias
       ? sugerenciasDeMisa(misa.id).catch(() => [])
       : Promise.resolve([]),
-  ])
+  ]);
 
   return (
     <>
@@ -91,7 +104,9 @@ export default async function Hoy() {
         <h1 className="titulo-pantalla leading-tight">Hoy</h1>
         {porDelante > 0 && (
           <p className="mt-1 text-sm text-texto-tenue">
-            {porDelante === 1 ? '1 celebración por delante' : `${porDelante} celebraciones por delante`}
+            {porDelante === 1
+              ? "1 celebración por delante"
+              : `${porDelante} celebraciones por delante`}
           </p>
         )}
 
@@ -102,10 +117,12 @@ export default async function Hoy() {
           >
             <IconoAlerta tamano={20} className="shrink-0 text-peligro" />
             <span className="min-w-0 flex-1">
-              {avisoIA.nivel === 'alcanzado'
+              {avisoIA.nivel === "alcanzado"
                 ? `La IA llegó al tope de esta semana (${avisoIA.porcentaje} %).`
-                : `La IA ya gastó el ${avisoIA.porcentaje} % del tope de esta semana.`}{' '}
-              <span className="text-acento underline underline-offset-2">Ver el gasto</span>
+                : `La IA ya gastó el ${avisoIA.porcentaje} % del tope de esta semana.`}{" "}
+              <span className="text-acento underline underline-offset-2">
+                Ver el gasto
+              </span>
             </span>
           </Link>
         )}
@@ -120,10 +137,10 @@ export default async function Hoy() {
               <div className="flex items-start gap-3.5">
                 <span className="w-11 shrink-0 text-center">
                   <span className="titulo-libro block text-[26px] leading-none">
-                    {resumen.fecha ? partesDeFecha(resumen.fecha).dia : '—'}
+                    {resumen.fecha ? partesDeFecha(resumen.fecha).dia : "—"}
                   </span>
                   <span className="block text-[12px] font-bold tracking-[0.1em] text-texto-tenue uppercase">
-                    {resumen.fecha ? partesDeFecha(resumen.fecha).mes : 'sin'}
+                    {resumen.fecha ? partesDeFecha(resumen.fecha).mes : "sin"}
                   </span>
                 </span>
 
@@ -149,47 +166,52 @@ export default async function Hoy() {
                     {[
                       misa.lugar,
                       misa.cantos.length === 1
-                        ? '1 canto'
+                        ? "1 canto"
                         : `${misa.cantos.length} cantos`,
                       misa.cantos.length === 0
                         ? null
                         : resumen.anotados === 1
-                          ? '1 anotado'
+                          ? "1 anotado"
                           : `${resumen.anotados} anotados`,
                     ]
                       .filter(Boolean)
-                      .join(' · ')}
+                      .join(" · ")}
                   </span>
                 </span>
               </div>
 
-              {misa.cantos.length > 0 && (
-                <Link
-                  href={`/misas/${misa.id}/${misa.cantos[0].id}`}
-                  className="tactil mt-4 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-acento px-4 text-[18px] font-extrabold tracking-[-0.01em] text-sobre-acento transition-colors hover:brightness-110"
-                >
-                  <IconoReproducir tamano={18} />
-                  Empezar
-                </Link>
-              )}
-
-              <div className="mt-2 flex gap-2">
-                <Link
-                  href={`/misas/${misa.id}`}
-                  className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
-                >
-                  <IconoLista tamano={16} />
-                  La celebración
-                </Link>
-                {puedeEditarMisa && misa.cantos.length === 0 && (
+              {/* 2026-12-27 · En pantalla ancha, «Empezar» y «La celebración»
+                  van en una fila y a la altura de un botón: a todo el ancho de
+                  la tarjeta se veían gigantes. En el teléfono, igual que antes. */}
+              <div className="sm:mt-4 sm:flex sm:gap-2">
+                {misa.cantos.length > 0 && (
                   <Link
-                    href={`/misas/${misa.id}/editar`}
-                    className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+                    href={`/misas/${misa.id}/${misa.cantos[0].id}`}
+                    className="tactil mt-4 flex min-h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-acento px-4 text-[18px] font-extrabold tracking-[-0.01em] text-sobre-acento transition-colors hover:brightness-110 sm:mt-0 sm:min-h-11 sm:flex-1 sm:rounded-[14px] sm:text-[15px]"
                   >
-                    <IconoEditar tamano={16} />
-                    Armar
+                    <IconoReproducir tamano={18} />
+                    Empezar
                   </Link>
                 )}
+
+                <div className="mt-2 flex gap-2 sm:mt-0 sm:flex-1">
+                  <Link
+                    href={`/misas/${misa.id}`}
+                    className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+                  >
+                    <IconoLista tamano={16} />
+                    La celebración
+                  </Link>
+                  {puedeEditarMisa && misa.cantos.length === 0 && (
+                    <Link
+                      href={`/misas/${misa.id}/editar`}
+                      className="tactil inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-[14px] border border-borde-fuerte px-4 text-[14px] font-bold text-texto transition-colors hover:bg-superficie-alta"
+                    >
+                      <IconoEditar tamano={16} />
+                      Armar
+                    </Link>
+                  )}
+                </div>
               </div>
             </section>
 
@@ -202,13 +224,13 @@ export default async function Hoy() {
                 titulo="Inscripciones abiertas"
                 meta={
                   resumen.anotados === 0
-                    ? 'Nadie se anotó todavía'
+                    ? "Nadie se anotó todavía"
                     : resumen.anotados === 1
-                      ? '1 anotado'
+                      ? "1 anotado"
                       : `${resumen.anotados} anotados`
                 }
                 pildora={
-                  <Pill color={resumen.anotados === 0 ? 'falta' : 'suave'}>
+                  <Pill color={resumen.anotados === 0 ? "falta" : "suave"}>
                     {resumen.anotados}
                   </Pill>
                 }
@@ -218,12 +240,16 @@ export default async function Hoy() {
                 titulo="Lecturas de la celebración"
                 meta={
                   lecturas.length === 0
-                    ? 'Sin lecturas cargadas'
+                    ? "Sin lecturas cargadas"
                     : lecturas.length === 1
-                      ? '1 lectura'
+                      ? "1 lectura"
                       : `${lecturas.length} lecturas`
                 }
-                pildora={<Pill color="suave">{lecturas.length === 0 ? 'Cargar' : 'Ver'}</Pill>}
+                pildora={
+                  <Pill color="suave">
+                    {lecturas.length === 0 ? "Cargar" : "Ver"}
+                  </Pill>
+                }
               />
               {puedeVerSugerencias && (
                 <FilaAtencion
@@ -231,9 +257,9 @@ export default async function Hoy() {
                   titulo="Sugerencias del coro"
                   meta={
                     propuestas.length === 0
-                      ? 'Nadie propuso nada'
+                      ? "Nadie propuso nada"
                       : propuestas.length === 1
-                        ? '1 propuesta para revisar'
+                        ? "1 propuesta para revisar"
                         : `${propuestas.length} propuestas para revisar`
                   }
                   pildora={<Pill color="suave">Ver</Pill>}
@@ -252,9 +278,13 @@ export default async function Hoy() {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block text-[17px] leading-tight font-bold text-texto">
-                      {pasadasEsteAnio === 1 ? '1 celebración' : `${pasadasEsteAnio} celebraciones`}
+                      {pasadasEsteAnio === 1
+                        ? "1 celebración"
+                        : `${pasadasEsteAnio} celebraciones`}
                     </span>
-                    <span className="block text-[13px] text-texto-tenue">Ver en Celebraciones</span>
+                    <span className="block text-[13px] text-texto-tenue">
+                      Ver en Celebraciones
+                    </span>
                   </span>
                   <span className="text-[14px] font-bold text-acento">Ver</span>
                 </Link>
@@ -276,7 +306,7 @@ export default async function Hoy() {
         <TableroWidgets sesion={sesion} />
       </main>
     </>
-  )
+  );
 }
 
 function FilaAtencion({
@@ -285,10 +315,10 @@ function FilaAtencion({
   meta,
   pildora,
 }: {
-  href: string
-  titulo: string
-  meta: string
-  pildora: React.ReactNode
+  href: string;
+  titulo: string;
+  meta: string;
+  pildora: React.ReactNode;
 }) {
   return (
     <Link
@@ -296,31 +326,37 @@ function FilaAtencion({
       className="tactil flex w-full items-center gap-3 border-b border-borde py-3 text-left last:border-b-0"
     >
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] leading-tight font-bold text-texto">{titulo}</span>
-        <span className="mt-0.5 block text-[13px] text-texto-tenue">{meta}</span>
+        <span className="block text-[17px] leading-tight font-bold text-texto">
+          {titulo}
+        </span>
+        <span className="mt-0.5 block text-[13px] text-texto-tenue">
+          {meta}
+        </span>
       </span>
       {pildora}
       <IconoSeguir tamano={18} className="shrink-0 text-texto-tenue" />
     </Link>
-  )
+  );
 }
 
 function Pill({
   children,
-  color = 'suave',
+  color = "suave",
 }: {
-  children: React.ReactNode
-  color?: 'lista' | 'falta' | 'suave' | 'acento'
+  children: React.ReactNode;
+  color?: "lista" | "falta" | "suave" | "acento";
 }) {
   const clases = {
-    lista: 'bg-exito/15 text-exito',
-    falta: 'bg-peligro/15 text-peligro',
-    suave: 'bg-superficie-alta text-texto-tenue',
-    acento: 'bg-acento text-sobre-acento',
-  }[color]
+    lista: "bg-exito/15 text-exito",
+    falta: "bg-peligro/15 text-peligro",
+    suave: "bg-superficie-alta text-texto-tenue",
+    acento: "bg-acento text-sobre-acento",
+  }[color];
   return (
-    <span className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold ${clases}`}>
+    <span
+      className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[12px] font-bold ${clases}`}
+    >
       {children}
     </span>
-  )
+  );
 }
