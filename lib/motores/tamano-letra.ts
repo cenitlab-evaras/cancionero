@@ -85,3 +85,28 @@ export function cambiarTamano(actual: TamanoDeLetra | number, direccion: 1 | -1)
   const preset = typeof actual === 'number' ? presetDePixeles(actual) : actual
   return PIXELES[siguienteTamano(preset, direccion)]
 }
+
+/**
+ * «Ajustar al ancho» (2026-12-27, plan de mejora tras el benchmark).
+ *
+ * Quien nunca eligió un tamaño no recibe un preset fijo: la letra se achica lo
+ * justo para que el verso más largo quepa en un renglón, sin pasar del techo
+ * (lo que le tocaría por nivel) ni bajar del piso de 20 px. Con letra
+ * proporcional, el ancho de un verso crece en proporción al tamaño, así que
+ * basta medirlo una vez al techo.
+ */
+export const PISO_AJUSTE = 20
+
+export function tamanoAlAncho(p: {
+  /** Ancho, en px, del verso más largo pintado al tamaño `techo`. */
+  versoMasLargo: number
+  /** Ancho útil del cifrado (una columna). */
+  anchoDisponible: number
+  techo: number
+  piso?: number
+}): number {
+  const piso = Math.min(p.piso ?? PISO_AJUSTE, p.techo)
+  if (!(p.versoMasLargo > 0) || !(p.anchoDisponible > 0)) return p.techo
+  const justo = Math.floor((p.techo * p.anchoDisponible) / p.versoMasLargo)
+  return Math.max(piso, Math.min(p.techo, justo))
+}

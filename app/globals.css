@@ -540,3 +540,67 @@ body:has(.barra-nav) {
     break-after: avoid;
   }
 }
+
+/* -------------------------------------------------------------------------
+ * La lectura proporcional (2026-12-27, plan de mejora tras el benchmark).
+ * El verso se corta por palabra y cada acorde va sobre su sílaba: no depende
+ * de columnas, así que la letra puede ser la de la interfaz (Atkinson
+ * Hyperlegible), más angosta y más legible que la monoespaciada.
+ * ------------------------------------------------------------------------- */
+.cifrado-prop {
+  font-family: var(--font-interfaz);
+  line-height: 1.3;
+  white-space: normal;
+}
+.cifrado-prop .verso {
+  margin-bottom: 0.15em;
+  /* Sangría colgante: si el verso se corta, el segundo renglón entra un poco
+     y se lee como continuación, no como verso nuevo. */
+  padding-left: 0.9em;
+  text-indent: -0.9em;
+}
+.cifrado-prop .verso .palabra {
+  text-indent: 0;
+}
+.cifrado-prop .palabra {
+  display: inline-flex;
+  align-items: flex-end;
+  white-space: nowrap;
+}
+.cifrado-prop .pieza {
+  display: inline-flex;
+  flex-direction: column;
+}
+.cifrado-prop .pieza-acorde {
+  font-weight: 600;
+  color: var(--color-acorde);
+  line-height: 1.15;
+  white-space: pre;
+}
+/* Dos acordes seguidos sobre una sílaba corta no se tocan. */
+.cifrado-prop .pieza-acorde.con-acorde {
+  padding-right: 0.35em;
+}
+/* Si lo que sigue no trae acorde, este se asoma sobre la letra de al lado en
+   vez de estirar la palabra. */
+.cifrado-prop .pieza-acorde.libre {
+  width: 0;
+  padding-right: 0;
+  overflow: visible;
+}
+.cifrado-prop .pieza-letra {
+  white-space: pre;
+  color: var(--color-texto);
+}
+.cifrado-medidor {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  left: -9999px;
+  top: 0;
+  width: max-content;
+}
+.cifrado-medidor .verso {
+  white-space: nowrap;
+  width: max-content;
+}

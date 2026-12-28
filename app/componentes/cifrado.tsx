@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { renderizarCifrado, type LineaCifrado } from '@/lib/motores/renderizar-cifrado'
 import {
   SEPARACION_PANTALLA,
@@ -8,6 +8,8 @@ import {
   columnasEnPantalla,
   type Columnas,
 } from '@/lib/motores/hoja-lectura'
+import { versoEnPalabras } from '@/lib/motores/verso-en-palabras'
+import { tamanoAlAncho } from '@/lib/motores/tamano-letra'
 import { useImprimiendo } from './imprimiendo'
 import { usePantallaAncha } from './pantalla-ancha'
 import {
@@ -98,6 +100,7 @@ export default function Cifrado({
   herramientas,
   tocables = true,
   columnas = 1,
+  ajustar = false,
 }: {
   cifrado: string
   tamano?: number
@@ -114,6 +117,12 @@ export default function Cifrado({
    * pantallas anchas (`lg:`) y en la hoja impresa; en el teléfono, una.
    */
   columnas?: Columnas
+  /**
+   * 2026-12-27 · «Ajustar al ancho»: quien nunca eligió tamaño. `tamano` pasa a
+   * ser el techo y la letra se achica hasta que el verso más largo quepa, sin
+   * bajar de 20 px (`tamanoAlAncho`).
+   */
+  ajustar?: boolean
 }) {
   const contenedor = useRef<HTMLDivElement>(null)
   const [ancho, setAncho] = useState(ANCHO_INICIAL)
@@ -139,6 +148,38 @@ export default function Cifrado({
   // En papel manda lo elegido (la hoja impresa es «ancha» siempre); en
   // pantalla, dos columnas solo desde 1024 px.
   const columnasVistas = imprimiendo ? columnas : columnasEnPantalla(columnas, pantallaAncha)
+  // 2026-12-27 · En pantalla la letra es proporcional y se corta por palabra
+  // (`versoEnPalabras`); la columna monoespaciada queda para la hoja impresa.
+  const proporcional = !imprimiendo
+  const [ajustado, setAjustado] = useState<number | null>(null)
+  const tamanoVisto = proporcional && ajustar && ajustado ? ajustado : tamano
+
+  // Mide el verso más largo al techo (en una fila sin cortes, fuera de la
+  // vista) y calcula el tamaño que lo hace caber. Se vuelve a medir si cambia
+  // el ancho, el cifrado o las columnas.
+  const medidor = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (!proporcional || !ajustar) return
+    const nodo = medidor.current
+    if (!nodo) return
+    let vivo = true
+    const medir = () => {
+      if (!vivo) return
+      let masLargo = 0
+      for (const verso of nodo.querySelectorAll<HTMLElement>('[data-verso]')) {
+        masLargo = Math.max(masLargo, verso.scrollWidth)
+      }
+      const util = columnasVistas === 2 ? (ancho - SEPARACION_PANTALLA) / 2 : ancho
+      setAjustado(tamanoAlAncho({ versoMasLargo: masLargo, anchoDisponible: util, techo: tamano }))
+    }
+    medir()
+    // La fuente web puede llegar después: se mide otra vez cuando esté.
+    document.fonts?.ready.then(medir)
+    return () => {
+      vivo = false
+    }
+  }, [proporcional, ajustar, ancho, tamano, cifrado, columnasVistas, mostrarAcordes, herramientas?.latina])
+
   const caracteres = columnasDelCifrado({
     ancho,
     tamano,
@@ -147,7 +188,8 @@ export default function Cifrado({
     imprimiendo,
   })
   const { lineas, quienCanta } = renderizarCifrado(cifrado, {
-    ancho: caracteres,
+    // En proporcional el verso llega entero: lo corta el navegador por palabra.
+    ancho: proporcional ? undefined : caracteres,
     mostrarAcordes,
     latina: herramientas?.latina,
   })
@@ -165,6 +207,8 @@ export default function Cifrado({
         </div>
       )
     }
+
+    if (proporcional) return pintarVerso(linea, i)
 
     // La línea de acordes: relleno de espacios hasta cada columnaPintada, y
     // el acorde dentro de un <button> para poder tocarlo (H5).
@@ -212,6 +256,72 @@ export default function Cifrado({
     )
   }
 
+  /**
+   * El verso en palabras (2026-12-27): cada pieza es el acorde arriba y su
+   * trozo de letra abajo. Las palabras no se parten; el verso se corta entre
+   * ellas y el acorde viaja con su sílaba.
+   */
+  function pintarVerso(linea: LineaCifrado, i: number) {
+    const conAcordes = linea.acordes.length > 0
+    if (!conAcordes) {
+      return (
+        <div key={i} data-linea-cifrado data-verso className="verso">
+          <span data-letra className="text-texto">{linea.texto.trim() || ' '}</span>
+        </div>
+      )
+    }
+    const palabras = versoEnPalabras(linea)
+    // ¿La pieza que sigue (en el verso entero) trae acorde? Si no, el acorde de
+    // esta puede asomarse sobre la letra de al lado sin estirar la palabra:
+    // «recor[Em7]rido» no se abre en «recor  rido».
+    const planas = palabras.flatMap((p) => p.piezas)
+    const ocupaAncho = (pieza: (typeof planas)[number]) => {
+      if (!pieza.acorde) return false
+      if (pieza.texto === '') return true
+      const siguiente = planas[planas.indexOf(pieza) + 1]
+      return !!siguiente?.acorde
+    }
+    return (
+      <div key={i} data-linea-cifrado data-verso className="verso con-acordes">
+        {palabras.map((palabra, p) => (
+          <span key={p}>
+            {p > 0 && ' '}
+            <span className="palabra">
+              {palabra.piezas.map((pieza, k) => (
+                <span key={k} className="pieza">
+                  <span
+                    data-linea-acordes
+                    className={`pieza-acorde ${pieza.acorde ? (ocupaAncho(pieza) ? 'con-acorde' : 'con-acorde libre') : ''}`}
+                  >
+                    {pieza.acorde ? (
+                      tocables ? (
+                        <button
+                          type="button"
+                          data-acorde={pieza.acorde.americano ?? pieza.acorde.acorde}
+                          data-indice={pieza.acorde.indice}
+                          data-columna={pieza.acorde.columna}
+                          className="acorde-tocable"
+                        >
+                          {pieza.acorde.acorde}
+                        </button>
+                      ) : (
+                        <span>{pieza.acorde.acorde}</span>
+                      )
+                    ) : (
+                      // Sin acorde: un espacio de ancho cero sostiene el alto.
+                      '\u200b'
+                    )}
+                  </span>
+                  <span data-letra className="pieza-letra">{pieza.texto || ' '}</span>
+                </span>
+              ))}
+            </span>
+          </span>
+        ))}
+      </div>
+    )
+  }
+
   // El `container-type` va en el PADRE y es el nodo que se mide: las columnas
   // salen de su ancho, y el hijo solo pinta. La letra queda al px pedido: si no
   // entra, `columnasPara` devuelve menos columnas y la letra se parte.
@@ -223,10 +333,10 @@ export default function Cifrado({
       <div
         className={
           columnas === 2
-            ? 'cifrado lg:columns-2 lg:gap-x-8 print:columns-2 print:gap-x-6'
-            : 'cifrado'
+            ? `cifrado ${proporcional ? 'cifrado-prop' : ''} lg:columns-2 lg:gap-x-8 print:columns-2 print:gap-x-6`
+            : `cifrado ${proporcional ? 'cifrado-prop' : ''}`
         }
-        style={{ fontSize: `${tamano}px` }}
+        style={{ fontSize: `${tamanoVisto}px` }}
         aria-label="Cifrado del canto"
       >
         {enBloques(lineas).map((bloque, b) => {
@@ -262,6 +372,21 @@ export default function Cifrado({
           )
         })}
       </div>
+      {proporcional && ajustar && (
+        // El medidor: los mismos versos al techo y sin cortes, fuera de la
+        // vista y del lector de pantalla. Solo sirve para saber cuánto miden.
+        <div
+          ref={medidor}
+          aria-hidden
+          inert
+          className="cifrado cifrado-prop cifrado-medidor"
+          style={{ fontSize: `${tamano}px` }}
+        >
+          {lineas.map((l, i) =>
+            l.esSeparador || l.esComentario ? null : pintarVerso(l, i)
+          )}
+        </div>
+      )}
     </div>
   )
 }

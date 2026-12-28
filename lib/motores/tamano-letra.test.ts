@@ -2,12 +2,14 @@ import { describe, expect, test } from 'vitest'
 import {
   NOMBRES_TAMANO,
   PIXELES,
+  PISO_AJUSTE,
   TAMANOS,
   TAMANO_POR_DEFECTO,
   cambiarTamano,
   esTamanoValido,
   presetDePixeles,
   siguienteTamano,
+  tamanoAlAncho,
   tamanoDeLectura,
 } from './tamano-letra'
 
@@ -63,5 +65,24 @@ describe('tamaño de letra', () => {
 
   test('nombres visibles de los presets', () => {
     expect(NOMBRES_TAMANO).toEqual({ pequeno: 'Pequeño', regular: 'Regular', grande: 'Grande' })
+  })
+})
+
+describe('tamanoAlAncho', () => {
+  test('achica lo justo para que el verso más largo quepa', () => {
+    // 400 px a 28 → en 328 px cabe a 22,96 → 22.
+    expect(tamanoAlAncho({ versoMasLargo: 400, anchoDisponible: 328, techo: 28 })).toBe(22)
+  })
+  test('no pasa del techo cuando el verso ya cabe', () => {
+    expect(tamanoAlAncho({ versoMasLargo: 200, anchoDisponible: 328, techo: 28 })).toBe(28)
+  })
+  test('no baja del piso de 20 px aunque el verso no quepa', () => {
+    expect(tamanoAlAncho({ versoMasLargo: 900, anchoDisponible: 328, techo: 28 })).toBe(PISO_AJUSTE)
+  })
+  test('con un techo bajo el piso, manda el techo', () => {
+    expect(tamanoAlAncho({ versoMasLargo: 900, anchoDisponible: 328, techo: 18 })).toBe(18)
+  })
+  test('sin medida todavía, usa el techo', () => {
+    expect(tamanoAlAncho({ versoMasLargo: 0, anchoDisponible: 328, techo: 22 })).toBe(22)
   })
 })

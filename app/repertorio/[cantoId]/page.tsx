@@ -425,6 +425,8 @@ export default async function CantoPage({
             <Cifrado
               cifrado={cifradoEnPantalla}
               tamano={tamanoLetra}
+              // 2026-12-27 · Sin tamaño elegido, la letra se ajusta al ancho.
+              ajustar={!perfil.tamanoElegido}
               mostrarAcordes={mostrarAcordes}
               herramientas={herramientasLectura}
               columnas={perfil.columnas}
