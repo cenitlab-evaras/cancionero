@@ -10,8 +10,7 @@ import { rankear } from '@/lib/motores/sugerencia'
 import { fichasDelCoro } from '@/lib/datos/ficha'
 import { lecturasDeMisa } from '@/lib/datos/lecturas'
 import { preferenciasDelPerfil, repertorioPorMomento } from '@/lib/datos/repertorio'
-import { hoyISO, repertorioConHistorial } from '@/lib/datos/historial'
-import { nivelDeComplejidad } from '@/lib/motores/complejidad'
+import { hoyISO } from '@/lib/datos/historial'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
 import type { EstadoCanto } from '@/lib/motores/estado-canto'
 import {
@@ -30,7 +29,6 @@ import TituloSeccion from '@/app/componentes/titulo-seccion'
 import Ayuda from '@/app/componentes/ayuda'
 import { EnlaceIcono } from '@/app/componentes/boton-icono'
 import {
-  IconoComplejidad,
   IconoCoro,
   IconoEditar,
   IconoLista,
@@ -49,9 +47,7 @@ import {
   agruparPorMomento,
   avataresDeAnotados,
   conMayuscula,
-  nombreDeNivel,
   textoDeAporte,
-  textoDeNivel,
   textoFichaQuienVa,
   type Avatar as DatoAvatar,
 } from '@/lib/motores/detalle-celebracion'
@@ -125,7 +121,7 @@ export default async function MisaPage({
   // director). Sin ellas, `resumirCoro` agrupa las voces bajo `null` y la
   // pantalla dice «3 cantan» en vez de desglosar por tesitura — que es la
   // decisión de privacidad de H14 sostenida, no una carencia de este hito.
-  const [inscritos, fichas, pedidos, lecturas, preferencias, grupos, conHistorial] =
+  const [inscritos, fichas, pedidos, lecturas, preferencias, grupos] =
     await Promise.all([
       puedeVerQuienVa ? inscritosDeMisa(misa.id) : Promise.resolve([]),
       puede(sesion.sujeto, 'ver_ficha_del_coro') ? fichasDelCoro(misa.coroId) : Promise.resolve([]),
@@ -139,29 +135,18 @@ export default async function MisaPage({
       // tumbar la misa, así que se degradan a «sin lecturas».
       lecturasDeMisa(misa.id).catch(() => []),
       preferenciasDelPerfil(),
-      // H31 · el contexto de la misa: la complejidad se calcula al leer con el
-      // estado de cada canto y las veces que ya sonó. Es el mismo patrón de
-      // `app/page.tsx`; `repertorioPorMomento` aporta el estado y sobra el resto.
+      // El estado de cada canto («En ensayo» en la lista). La complejidad se
+      // dejó de mostrar el 2026-12-27 («no es necesario»).
       repertorioPorMomento(misa.coroId),
-      repertorioConHistorial(misa.coroId),
     ])
   const pedidosRankeados = rankear(pedidos)
 
-  // El estado de cada canto de la misa y sus veces cantadas, como mapas por id:
-  // una misa puede repetir el mismo canto en dos momentos.
+  // El estado de cada canto de la misa, como mapa por id: una misa puede
+  // repetir el mismo canto en dos momentos.
   const estadoDe = new Map<string, EstadoCanto>()
   for (const grupo of grupos) {
     for (const canto of grupo.cantos) estadoDe.set(canto.id, canto.estado)
   }
-  const vecesDe = new Map(conHistorial.map((c) => [c.id, c.historial.veces]))
-  const nivel = nivelDeComplejidad(
-    misa.cantos.map((c) => ({
-      id: c.cantoId,
-      estado: estadoDe.get(c.cantoId) ?? 'listo',
-      veces: vecesDe.get(c.cantoId) ?? 0,
-    }))
-  )
-  const contextoNivel = { ...nivel, total: new Set(misa.cantos.map((c) => c.cantoId)).size }
   // El coro que canta es el de la misa, no necesariamente el activo: la cookie
   // puede apuntar a otro y la misa se abre desde el calendario del suyo.
   const coroNombre =
@@ -396,8 +381,8 @@ export default async function MisaPage({
   )
 
   const pestanas = [
-    { valor: 'cantos' as const, texto: 'Cantos', cuenta: misa.cantos.length, panel: panelCantos },
-    { valor: 'lecturas' as const, texto: 'Lecturas', cuenta: lecturas.length, panel: panelLecturas },
+    { valor: 'cantos' as const, texto: 'Cantos', cuenta: null, panel: panelCantos },
+    { valor: 'lecturas' as const, texto: 'Lecturas', cuenta: null, panel: panelLecturas },
     // La cuenta de quién va no se adelanta a quien todavía no puede verla.
     ...(puedeVerQuienVa
       ? [{ valor: 'quien' as const, texto: 'Quién va', cuenta: verQuienesVan ? resumen.total : null, panel: panelQuienVa }]
@@ -451,7 +436,7 @@ export default async function MisaPage({
 
           {/* 2026-12-27 · El dueño: «muy lleno de info». El título arriba y
               UNA línea tenue con todo lo demás, sin cajitas: fecha, lugar,
-              complejidad, quién va y si está guardada sin señal. El tipo solo
+              quién va. El tipo solo
               se dice cuando no es una misa; el coro ya está en la cabecera.
               En el escritorio, «Empezar» es un ícono junto a «Editar». */}
           <div className="mt-1">
@@ -482,10 +467,6 @@ export default async function MisaPage({
             ) : (
               <FichaAgregarLugar />
             )}
-            <Ficha icono={<IconoComplejidad nivel={nivel.nivel} tamano={14} />} titulo={textoDeNivel(contextoNivel)}>
-              Complejidad {nombreDeNivel(nivel.nivel).toLowerCase()}
-              <span className="sr-only">: {textoDeNivel(contextoNivel)}</span>
-            </Ficha>
             {puedeVerQuienVa && verQuienesVan && (
               <FichaQuienVa
                 etiqueta={`${textoFichaQuienVa(resumen.total)}${avataresFicha.length ? `: ${avataresFicha.map(describir).join('; ')}${restoFicha ? ` y ${restoFicha} más` : ''}` : ''}. Ver quién va`}
@@ -505,14 +486,13 @@ export default async function MisaPage({
                 {textoFichaQuienVa(resumen.total)}
               </FichaQuienVa>
             )}
-            {/* Piloto (P17): la celebración de hoy o la que viene queda
-                guardada en el teléfono para leerla sin señal. */}
-            {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
-              <li>
-                <GuardarMisaSinConexion misaId={misa.id} className="text-[0.8125rem]" />
-              </li>
-            )}
           </ul>
+          {/* Piloto (P17): la celebración de hoy o la que viene queda guardada
+              en el teléfono para leerla sin señal. Sin aviso (2026-12-27, el
+              dueño: «no es necesario»): guarda en silencio. */}
+          {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
+            <GuardarMisaSinConexion misaId={misa.id} silencioso />
+          )}
 
           <div id="pestanas-celebracion" className="scroll-mt-16">
             <Pestanas pestanas={pestanas} />

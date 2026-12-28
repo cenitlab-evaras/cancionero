@@ -16,10 +16,13 @@ import { IconoListo } from '../iconos'
 export default function GuardarMisaSinConexion({
   misaId,
   className = 'mt-1 text-sm',
+  silencioso = false,
 }: {
   misaId: string
   /** Margen y tamaño, según dónde se dibuje el aviso. */
   className?: string
+  /** 2026-12-27 · Guarda igual, pero sin el aviso «Lista sin conexión». */
+  silencioso?: boolean
 }) {
   const [lista, setLista] = useState(false)
 
@@ -41,7 +44,7 @@ export default function GuardarMisaSinConexion({
     return () => ctrl.abort()
   }, [misaId])
 
-  if (!lista) return null
+  if (!lista || silencioso) return null
   return (
     <p role="status" className={`flex items-center gap-1.5 text-texto-tenue ${className}`}>
       <IconoListo tamano={16} className="shrink-0" />
