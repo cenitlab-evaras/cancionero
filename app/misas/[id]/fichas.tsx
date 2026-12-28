@@ -18,10 +18,12 @@ import { cambiarPestana } from './pestanas'
  * más claras. El objetivo táctil de 44 px lo pone un `::after` que sobresale.
  */
 export const FICHA =
-  'inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-borde px-2.5 text-[0.8125rem] text-texto-tenue'
+  // 2026-12-27 · Sin borde: texto tenue con su ícono, en una sola línea («muy
+  // lleno de info»). Las que hacen algo siguen con subrayado o «+».
+  'inline-flex h-7 max-w-full items-center gap-1.5 text-[0.8125rem] text-texto-tenue'
 
 const TOCABLE =
-  "relative transition-colors hover:border-borde-fuerte hover:text-texto after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-['']"
+  "relative transition-colors hover:text-texto after:absolute after:-inset-x-0.5 after:-inset-y-2 after:content-['']"
 
 export function Ficha({ icono, children, titulo }: { icono: ReactNode; children: ReactNode; titulo?: string }) {
   return (

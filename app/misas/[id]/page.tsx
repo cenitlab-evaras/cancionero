@@ -39,7 +39,6 @@ import {
   IconoVolver,
 } from '@/app/componentes/iconos'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import BloqueLecturas from './lecturas/bloque'
 import GuardarMisaSinConexion from '@/app/componentes/sin-conexion/guardar-misa'
@@ -429,6 +428,16 @@ export default async function MisaPage({
                 <IconoVolver />
               </EnlaceIcono>
             </div>
+            {empezar && (
+              <Link
+                href={empezar}
+                title={verboEmpezar}
+                aria-label={verboEmpezar}
+                className={cn(BOTON_PRIMARIO, 'hidden size-10 shrink-0 px-0 lg:inline-flex')}
+              >
+                <IconoReproducir tamano={18} />
+              </Link>
+            )}
             {puedeEditar && (
               <>
                 <Link href={`/misas/${misa.id}/editar`} className={BOTON_CONTORNO}>
@@ -440,34 +449,31 @@ export default async function MisaPage({
             )}
           </div>
 
-          <div className="mt-1 flex items-end gap-6">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.8125rem] text-texto-tenue">
-                <Badge variant="secondary" className="min-h-6 px-2 text-xs font-semibold">
-                  {tipo}
-                </Badge>
-                <span>{fecha}</span>
-                {/* Piloto (P17): la celebración de hoy o la que viene queda
-                    guardada en el teléfono para leerla sin señal. */}
-                {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
-                  <GuardarMisaSinConexion misaId={misa.id} className="text-[0.8125rem]" />
-                )}
-              </div>
-              <h1 className="mt-1.5 font-titulo text-2xl leading-[1.1] font-extrabold tracking-[-0.02em] text-balance lg:text-[1.75rem]">
-                {misa.nombre}
-              </h1>
-            </div>
-            {empezar && (
-              <Link href={empezar} className={cn(BOTON_PRIMARIO, 'hidden min-w-[180px] lg:inline-flex')}>
-                <IconoReproducir tamano={16} />
-                {verboEmpezar}
-              </Link>
-            )}
+          {/* 2026-12-27 · El dueño: «muy lleno de info». El título arriba y
+              UNA línea tenue con todo lo demás, sin cajitas: fecha, lugar,
+              complejidad, quién va y si está guardada sin señal. El tipo solo
+              se dice cuando no es una misa; el coro ya está en la cabecera.
+              En el escritorio, «Empezar» es un ícono junto a «Editar». */}
+          <div className="mt-1">
+            <h1 className="font-titulo text-2xl leading-[1.1] font-extrabold tracking-[-0.02em] text-balance lg:text-[1.75rem]">
+              {misa.nombre}
+            </h1>
           </div>
 
-          {/* Las fichas: lo que antes eran cinco íconos sin etiqueta, con su
-              texto. Todas iguales en tamaño, peso y color. */}
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Detalles">
+          <ul
+            className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.8125rem] text-texto-tenue"
+            aria-label="Detalles"
+          >
+            {tipo !== 'Misa' && <li className="font-semibold text-texto">{tipo}</li>}
+            <li>{fecha}</li>
+            {/* El coro solo cuando no es el activo: la misa puede abrirse desde
+                el calendario de otro coro de la persona. */}
+            {misa.coroId !== sesion.coroActivo?.id && (
+              <li>
+                <span className="sr-only">Canta: </span>
+                {coroNombre}
+              </li>
+            )}
             {lugar ? (
               <Ficha icono={<IconoLugar tamano={14} />}>
                 <span className="sr-only">Lugar: </span>
@@ -476,10 +482,6 @@ export default async function MisaPage({
             ) : (
               <FichaAgregarLugar />
             )}
-            <Ficha icono={<IconoCoro tamano={14} />}>
-              <span className="sr-only">Canta: </span>
-              {coroNombre}
-            </Ficha>
             <Ficha icono={<IconoComplejidad nivel={nivel.nivel} tamano={14} />} titulo={textoDeNivel(contextoNivel)}>
               Complejidad {nombreDeNivel(nivel.nivel).toLowerCase()}
               <span className="sr-only">: {textoDeNivel(contextoNivel)}</span>
@@ -502,6 +504,13 @@ export default async function MisaPage({
                 )}
                 {textoFichaQuienVa(resumen.total)}
               </FichaQuienVa>
+            )}
+            {/* Piloto (P17): la celebración de hoy o la que viene queda
+                guardada en el teléfono para leerla sin señal. */}
+            {misa.cantos.length > 0 && esMisaParaGuardar(misa.fecha, hoy) && (
+              <li>
+                <GuardarMisaSinConexion misaId={misa.id} className="text-[0.8125rem]" />
+              </li>
             )}
           </ul>
 
