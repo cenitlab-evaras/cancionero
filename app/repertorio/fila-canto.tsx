@@ -88,25 +88,27 @@ export default function FilaCanto({
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate text-[16px] leading-tight font-semibold">{canto.titulo}</span>
+              {/* 2026-12-27 · El dueño: «un punto o algo para que se sepa que se
+                  ha cantado». Más firme cuanto más se cantó (contra el más
+                  cantado del coro); el número va en el nombre accesible y al
+                  pasar el cursor, y el detalle en la ficha (historial). Neutro:
+                  el color cálido es solo de los acordes. */}
+              {canto.veces > 0 && (
+                <span
+                  role="img"
+                  aria-label={canto.veces === 1 ? 'cantada 1 vez' : `cantada ${canto.veces} veces`}
+                  title={canto.veces === 1 ? 'Cantada 1 vez' : `Cantada ${canto.veces} veces`}
+                  className="size-1.5 shrink-0 rounded-full bg-texto"
+                  style={{ opacity: 0.3 + (0.7 * canto.intensidad) / 100 }}
+                />
+              )}
               {/* Dentro del marco el corazón siempre existe y lo muestra el
                   `data-favorita`: la presión larga lo prende al instante. */}
               {(canto.favorita || enMarco) && <CorazonFila visible={canto.favorita} />}
             </span>
-            {/* Sin el tono en la lista (feedback del dueño, 2026-12-24: «es
-                innecesario»): se ve al abrir el canto. Las veces cantadas van
-                en texto chico junto al autor, no en una regleta que compite
-                con el título. */}
-            {(canto.autor || canto.veces > 0) && (
-              <span className="mt-0.5 flex items-center gap-1.5 truncate text-[12.5px] text-texto-tenue">
-                {canto.autor && <span className="truncate">{canto.autor}</span>}
-                {canto.autor && canto.veces > 0 && <span aria-hidden>·</span>}
-                {canto.veces > 0 && (
-                  <span className="shrink-0 tabular-nums">
-                    {canto.veces === 1 ? 'cantada 1 vez' : `cantada ${canto.veces} veces`}
-                  </span>
-                )}
-              </span>
-            )}
+            {/* La fila es solo el título (el dueño): sin el tono (2026-12-24, «es
+                innecesario»), sin el autor ni el «cantada N veces» escrito
+                (2026-12-27; queda el punto). Todo eso se ve al abrir el canto. */}
           </span>
           {canto.repetida && <MarcaRepetida veces={canto.repetida} className="text-peligro" />}
         </Link>
