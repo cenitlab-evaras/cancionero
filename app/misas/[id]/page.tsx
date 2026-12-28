@@ -9,10 +9,9 @@ import { sugerenciasDeMisa } from '@/lib/datos/sugerencias'
 import { rankear } from '@/lib/motores/sugerencia'
 import { fichasDelCoro } from '@/lib/datos/ficha'
 import { lecturasDeMisa } from '@/lib/datos/lecturas'
-import { preferenciasDelPerfil, repertorioPorMomento } from '@/lib/datos/repertorio'
+import { preferenciasDelPerfil } from '@/lib/datos/repertorio'
 import { hoyISO } from '@/lib/datos/historial'
 import { tamanoDeLectura } from '@/lib/motores/tamano-letra'
-import type { EstadoCanto } from '@/lib/motores/estado-canto'
 import {
   contarInstrumento,
   contarVoces,
@@ -121,7 +120,7 @@ export default async function MisaPage({
   // director). Sin ellas, `resumirCoro` agrupa las voces bajo `null` y la
   // pantalla dice «3 cantan» en vez de desglosar por tesitura — que es la
   // decisión de privacidad de H14 sostenida, no una carencia de este hito.
-  const [inscritos, fichas, pedidos, lecturas, preferencias, grupos] =
+  const [inscritos, fichas, pedidos, lecturas, preferencias] =
     await Promise.all([
       puedeVerQuienVa ? inscritosDeMisa(misa.id) : Promise.resolve([]),
       puede(sesion.sujeto, 'ver_ficha_del_coro') ? fichasDelCoro(misa.coroId) : Promise.resolve([]),
@@ -135,18 +134,9 @@ export default async function MisaPage({
       // tumbar la misa, así que se degradan a «sin lecturas».
       lecturasDeMisa(misa.id).catch(() => []),
       preferenciasDelPerfil(),
-      // El estado de cada canto («En ensayo» en la lista). La complejidad se
-      // dejó de mostrar el 2026-12-27 («no es necesario»).
-      repertorioPorMomento(misa.coroId),
     ])
   const pedidosRankeados = rankear(pedidos)
 
-  // El estado de cada canto de la misa, como mapa por id: una misa puede
-  // repetir el mismo canto en dos momentos.
-  const estadoDe = new Map<string, EstadoCanto>()
-  for (const grupo of grupos) {
-    for (const canto of grupo.cantos) estadoDe.set(canto.id, canto.estado)
-  }
   // El coro que canta es el de la misa, no necesariamente el activo: la cookie
   // puede apuntar a otro y la misa se abre desde el calendario del suyo.
   const coroNombre =
@@ -232,7 +222,6 @@ export default async function MisaPage({
                     filaId={c.id}
                     titulo={c.titulo}
                     tono={tonalidadDeLaFila(c.tonalidadOriginal, c.tonoDeMisa)}
-                    enEnsayo={estadoDe.get(c.cantoId) === 'en_ensayo'}
                     puedeQuitar={puedeQuitar}
                   />
                 ))}
