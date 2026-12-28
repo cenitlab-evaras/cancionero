@@ -48,6 +48,7 @@ export default function Armador({
   momentos,
   lugar,
   paraCelebracion = null,
+  razones = {},
 }: {
   misaId: string
   asignados: CantoDeMisa[]
@@ -63,6 +64,12 @@ export default function Armador({
    * los cantos marcados para esa celebración.
    */
   paraCelebracion?: { nombre: string; marcados: string[] } | null
+  /**
+   * Paso 4 (2026-12-28) · por qué calza cada canto con el día litúrgico de la
+   * misa: «Cuaresma», «Mariano», «Jn 4,5-42». Los que tienen razón van arriba
+   * en su momento, con la razón a la vista.
+   */
+  razones?: Record<string, string>
 }) {
   const marcados = new Set(paraCelebracion?.marcados ?? [])
   const router = useRouter()
@@ -195,6 +202,7 @@ export default function Armador({
   }
 
   function filaDisponible({ canto: c, cuando }: { canto: Disponible; cuando: string | null }) {
+    const razon = razones[c.id]
     return (
       <li key={`${c.id}-${c.momentoId}`}>
         <button
@@ -215,6 +223,7 @@ export default function Armador({
             {c.titulo}
             {/* Buscando, la lista ya no está agrupada: el momento va en la fila. */}
             {buscando && <span className="text-texto-tenue"> · {c.momentoNombre}</span>}
+            {razon && <span className="block truncate text-xs text-texto-tenue">{razon}</span>}
           </span>
           {/* H18 · el dato que el director NO puede calcular de memoria, y
               la razón por la que el orden es el que es. */}
@@ -444,8 +453,10 @@ export default function Armador({
       ) : (
         Object.entries(porMomento).map(([momento, cantos]) => {
           const deLaCelebracion = cantos.filter((c) => marcados.has(c.id))
-          const { cantados, nunca } = ordenados(cantos.filter((c) => !marcados.has(c.id)))
+          const delDia = cantos.filter((c) => !marcados.has(c.id) && razones[c.id])
+          const { cantados, nunca } = ordenados(cantos.filter((c) => !marcados.has(c.id) && !razones[c.id]))
           const primeros = ordenados(deLaCelebracion)
+          const paraHoy = ordenados(delDia)
           // Plegado por segmento (2026-11-18): con el cancionero entero cargado,
           // la lista abierta medía 25 000 px. El director abre el segmento que
           // está llenando y el resto no estorba.
@@ -454,16 +465,28 @@ export default function Armador({
               <summary className="tactil flex min-h-11 cursor-pointer items-center gap-2 py-2 text-sm font-semibold text-texto-tenue">
                 {momento}
                 <span className="font-normal">· {cantos.length}</span>
+                {delDia.length > 0 && <span className="font-normal text-acento">· {delDia.length} para este día</span>}
               </summary>
+              {/* Primero lo propio de la celebración (Matrimonio, Bautizo);
+                  después lo que calza con el día litúrgico; después el resto. */}
               {paraCelebracion && deLaCelebracion.length > 0 && (
                 <>
                   <p className="mt-1 text-sm font-semibold text-acento">Para {paraCelebracion.nombre.toLowerCase()}</p>
                   <ul className="mt-1 divide-y divide-borde border-t border-borde">
                     {[...primeros.cantados, ...primeros.nunca].map(filaDisponible)}
                   </ul>
-                  {cantados.length + nunca.length > 0 && <p className="mt-3 text-sm text-texto-tenue">Los demás</p>}
                 </>
               )}
+              {delDia.length > 0 && (
+                <>
+                  <p className="mt-3 text-sm font-semibold text-acento">Para este día</p>
+                  <ul className="mt-1 divide-y divide-borde border-t border-borde">
+                    {[...paraHoy.cantados, ...paraHoy.nunca].map(filaDisponible)}
+                  </ul>
+                </>
+              )}
+              {((paraCelebracion && deLaCelebracion.length > 0) || delDia.length > 0) &&
+                cantados.length + nunca.length > 0 && <p className="mt-3 text-sm text-texto-tenue">Los demás</p>}
               {cantados.length > 0 && (
                 <ul className="mt-1 divide-y divide-borde border-t border-borde">
                   {cantados.map(filaDisponible)}

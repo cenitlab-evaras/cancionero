@@ -218,6 +218,8 @@ export type CantoDisponible = {
   estado: EstadoCanto
   /** H18 · `YYYY-MM-DD` de la última vez que sonó, o `null` si nunca. */
   ultima: string | null
+  /** Paso 4 · para sugerir según el día litúrgico de la misa. */
+  liturgia: { tiempos: string[]; ocasiones: string[]; citas: string[] }
 }
 
 export async function cantosDisponibles(
@@ -236,7 +238,7 @@ export async function cantosDisponibles(
   const [{ data, error }, { data: sonadas }] = await Promise.all([
     supabase
       .from('canto_momentos')
-      .select('canto_id, momento_id, cantos(titulo, estado, fuente_numero, autores(nombre)), momentos_liturgicos(nombre, orden)')
+      .select('canto_id, momento_id, cantos(titulo, estado, fuente_numero, tiempos, ocasiones, citas, autores(nombre)), momentos_liturgicos(nombre, orden)')
       .eq('coro_id', coroId),
     supabase
       .from('misa_cantos')
@@ -264,6 +266,9 @@ export async function cantosDisponibles(
         titulo: string
         estado: string
         fuente_numero: number | null
+        tiempos: string[] | null
+        ocasiones: string[] | null
+        citas: string[] | null
         autores: { nombre: string } | null
       } | null
       const momento = f.momentos_liturgicos as unknown as { nombre: string; orden: number } | null
@@ -277,6 +282,11 @@ export async function cantosDisponibles(
         momentoOrden: momento?.orden ?? 0,
         estado: normalizarEstado(canto?.estado),
         ultima: ultimaDe.get(f.canto_id as string) ?? null,
+        liturgia: {
+          tiempos: canto?.tiempos ?? [],
+          ocasiones: canto?.ocasiones ?? [],
+          citas: canto?.citas ?? [],
+        },
       }
     })
     // Los archivados salieron del repertorio: tampoco se ofrecen para armar.

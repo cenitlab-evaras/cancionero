@@ -14,6 +14,8 @@ import { hoyISO } from '@/lib/datos/historial'
 import { tituloDe } from '@/lib/marca'
 import { diaLiturgico, resumenDelDia, type Color } from '@/lib/motores/tiempo-liturgico'
 import { fechaLarga } from '@/lib/motores/fecha'
+import { porQueCalza } from '@/lib/motores/sugerencia-liturgica'
+import { lecturasDeMisa } from '@/lib/datos/lecturas'
 
 /** El color del día como un punto: visible en los dos temas gracias al borde. */
 const PUNTO: Record<Color, string> = {
@@ -85,13 +87,14 @@ export default async function EditarMisaPage({
   // llenando cada uno y cuáles siguen vacíos (2026-11-18).
   // 2026-12-24 · Una misa de celebración suma sus momentos propios; una de
   // siempre no los ve (ni sus cantos en el armador).
-  const [{ momentos: todos }, todosDisponibles, celebraciones] = await Promise.all([
+  const [{ momentos: todos }, todosDisponibles, celebraciones, lecturas] = await Promise.all([
     catalogosParaEditar(),
     cantosDisponibles(
       misa.coroId,
       misa.cantos.map((c) => c.cantoId)
     ),
     misa.tipoCelebracion ? celebracionesDelCoro(misa.coroId) : Promise.resolve(null),
+    misa.fecha ? lecturasDeMisa(misa.id) : Promise.resolve([]),
   ])
   const celebracion = celebraciones?.catalogo.find((c) => c.codigo === misa.tipoCelebracion)
   // 2026-12-25 · Una celebración libre (Ensayo) no tiene momentos fijos: un
@@ -116,6 +119,15 @@ export default async function EditarMisaPage({
   // Paso 4 (2026-12-28): el día litúrgico de la fecha de la misa, para armarla
   // durante la semana sabiendo qué se celebra. Un ensayo no lo necesita.
   const dia = misa.fecha && !libre ? diaLiturgico(misa.fecha) : null
+  // Fase 3: por qué calza cada canto con ese día (la cita de las lecturas, la
+  // ocasión o el tiempo). Lo decide el motor; el armador solo lo dibuja.
+  const razones: Record<string, string> = {}
+  if (dia) {
+    for (const c of disponibles) {
+      const razon = porQueCalza(c.liturgia, dia, lecturas)
+      if (razon) razones[c.id] = razon
+    }
+  }
 
   return (
     <>
@@ -158,6 +170,7 @@ export default async function EditarMisaPage({
           momentos={momentos.map((m) => ({ nombre: m.nombre, orden: m.orden }))}
           lugar={misa.lugar}
           paraCelebracion={paraCelebracion}
+          razones={razones}
         />
       </main>
     </>
