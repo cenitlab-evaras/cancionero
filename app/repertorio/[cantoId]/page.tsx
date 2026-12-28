@@ -606,6 +606,7 @@ export default async function CantoPage({
           mostrarTono={mostrarAcordes && !facil}
           cejilla={lineaCejilla}
           tamanoLetra={tamanoLetra}
+          ajustada={!perfil.tamanoElegido}
           columnas={perfil.columnas}
           mostrarAcordes={mostrarAcordes}
           basico={basicoActivo}

@@ -221,6 +221,7 @@ export default async function LecturaCancioneroPage({
             cejilla={lineaCejilla}
             cancionero={{ cancioneroId: cancionero.id, filaId: fila.id, fijado: tono.fijado, puedeFijar: esMio }}
             tamanoLetra={tamanoLetra}
+            ajustada={!perfil.tamanoElegido}
             columnas={perfil.columnas}
             mostrarAcordes={mostrarAcordes}
             basico={basicoActivo}

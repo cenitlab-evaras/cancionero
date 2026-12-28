@@ -22,6 +22,7 @@ import {
   guardarMostrarAcordes,
   guardarTamanoLetra,
   guardarTransposicion,
+  volverAAjustarLetra,
 } from '@/app/repertorio/[cantoId]/acciones'
 import { useAutoScroll } from '@/app/repertorio/[cantoId]/auto-scroll'
 import { guardarHerramienta } from '@/app/herramientas/acciones'
@@ -103,6 +104,7 @@ export default function BarraLecturaEscenario({
   misa,
   cancionero,
   tamanoLetra,
+  ajustada = false,
   columnas = 1,
   mostrarAcordes,
   basico,
@@ -141,6 +143,8 @@ export default function BarraLecturaEscenario({
   cancionero?: { cancioneroId: string; filaId: string; fijado: boolean; puedeFijar: boolean }
   /** El tamaño de letra vigente, en px. */
   tamanoLetra: number
+  /** 2026-12-27 · La letra se ajusta al ancho (nunca eligió tamaño, o volvió a ajustar). */
+  ajustada?: boolean
   /** 2026-12-25 · Una o dos columnas (`preferencias_perfil.columnas`). */
   columnas?: Columnas
   /** H11 · La preferencia de acordes de esta persona. */
@@ -172,6 +176,7 @@ export default function BarraLecturaEscenario({
   const [, iniciarTransicion] = useTransition()
   const [tonoOptimista, aplicarTono] = useOptimistic(transposicion)
   const [tamanoOptimista, aplicarTamano] = useOptimistic(tamanoLetra)
+  const [ajustadaOptimista, aplicarAjustada] = useOptimistic(ajustada)
   const [acordesOptimista, aplicarAcordes] = useOptimistic(mostrarAcordes)
   const [latinaOptimista, aplicarLatina] = useOptimistic(latina)
   const [basicoOptimista, aplicarBasico] = useOptimistic(basico)
@@ -236,10 +241,21 @@ export default function BarraLecturaEscenario({
 
   function elegirTamano(preset: TamanoDeLetra) {
     const nuevo = PIXELES[preset]
-    if (nuevo === tamanoOptimista) return
+    if (nuevo === tamanoOptimista && !ajustadaOptimista) return
     iniciarTransicion(async () => {
       aplicarTamano(nuevo)
+      aplicarAjustada(false)
       const r = await guardarTamanoLetra(nuevo)
+      if (!r.ok) setAviso(r.error)
+      router.refresh()
+    })
+  }
+
+  function ajustarAlAncho() {
+    if (ajustadaOptimista) return
+    iniciarTransicion(async () => {
+      aplicarAjustada(true)
+      const r = await volverAAjustarLetra()
       if (!r.ok) setAviso(r.error)
       router.refresh()
     })
@@ -454,7 +470,7 @@ export default function BarraLecturaEscenario({
         <Popover open={abierto === 'letra'} onOpenChange={alCambiar('letra')}>
           <PopoverTrigger
             render={<Button variant="outline" size="icon-lg" />}
-            aria-label={`Aa, tamaño de letra y velocidad, ahora ${NOMBRES_TAMANO[presetActual]}`}
+            aria-label={`Aa, tamaño de letra y velocidad, ahora ${ajustadaOptimista ? 'ajustada al ancho' : NOMBRES_TAMANO[presetActual]}`}
           >
             <span className="text-base leading-none font-bold" aria-hidden>
               Aa
@@ -473,7 +489,7 @@ export default function BarraLecturaEscenario({
                 size="lg"
                 className="gap-0.5 px-2.5"
                 aria-label="Letra más chica"
-                disabled={presetActual === TAMANOS[0]}
+                disabled={!ajustadaOptimista && presetActual === TAMANOS[0]}
                 onClick={() => elegirTamano(presetDePixeles(cambiarTamano(tamanoOptimista, -1)))}
               >
                 <IconoQuitar tamano={18} />
@@ -482,14 +498,14 @@ export default function BarraLecturaEscenario({
                 </span>
               </Button>
               <span className="text-sm text-muted-foreground" aria-live="polite">
-                {NOMBRES_TAMANO[presetActual]}
+                {ajustadaOptimista ? 'Al ancho' : NOMBRES_TAMANO[presetActual]}
               </span>
               <Button
                 variant="outline"
                 size="lg"
                 className="gap-0.5 px-2.5"
                 aria-label="Letra más grande"
-                disabled={presetActual === TAMANOS[TAMANOS.length - 1]}
+                disabled={!ajustadaOptimista && presetActual === TAMANOS[TAMANOS.length - 1]}
                 onClick={() => elegirTamano(presetDePixeles(cambiarTamano(tamanoOptimista, 1)))}
               >
                 <IconoAgregar tamano={18} />
@@ -497,6 +513,25 @@ export default function BarraLecturaEscenario({
                   A
                 </span>
               </Button>
+            </div>
+            {/* 2026-12-27 · «Ajustar al ancho»: la letra se achica lo justo para
+                que el verso más largo quepa, sin bajar de 20 px. Es lo que ve
+                quien nunca eligió tamaño; −A/+A lo fijan en un preset. */}
+            <div className="flex min-h-11 items-center justify-between gap-3">
+              <span className="flex min-w-0 flex-col">
+                <span className="text-sm">Ajustar al ancho</span>
+                <span className="text-xs text-muted-foreground">Lo más grande que quepa</span>
+              </span>
+              <Toggle
+                variant="outline"
+                size="lg"
+                pressed={ajustadaOptimista}
+                onPressedChange={(prender) => prender && ajustarAlAncho()}
+                aria-label="Ajustar la letra al ancho"
+                className="shrink-0 px-3"
+              >
+                Ajustar
+              </Toggle>
             </div>
             {/* La velocidad del avance (antes en su propio panel, detrás del
                 botón ▶ 6): se ajusta una vez y se olvida; el botón queda para

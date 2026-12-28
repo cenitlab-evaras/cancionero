@@ -352,6 +352,7 @@ export default async function EjecucionPage({
               puedeFijar: puede(sesion.sujeto, 'asignar_cantos_misa'),
             }}
             tamanoLetra={tamanoLetra}
+            ajustada={!perfil.tamanoElegido}
             columnas={perfil.columnas}
             mostrarAcordes={mostrarAcordes}
             basico={basicoActivo}

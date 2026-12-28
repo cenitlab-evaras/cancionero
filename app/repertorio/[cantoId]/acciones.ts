@@ -7,7 +7,7 @@ import { obtenerSesion } from '@/lib/sesion'
 import { puede } from '@/lib/permisos'
 import { normalizarSemitonos, transponer, transponerAcorde } from '@/lib/motores/transponer'
 import { aplicarCorreccion, normalizarAcorde } from '@/lib/motores/corregir-acorde'
-import { esTamanoValido } from '@/lib/motores/tamano-letra'
+import { PIXELES, TAMANO_POR_DEFECTO, esTamanoValido } from '@/lib/motores/tamano-letra'
 import { esColumnas } from '@/lib/motores/hoja-lectura'
 import { soloCambianPosiciones } from '@/lib/motores/editar-acordes'
 import { validarCanto } from '@/lib/motores/validar-canto'
@@ -125,6 +125,36 @@ export async function guardarBasico(raw: unknown): Promise<ResultadoPreferencia>
  * Misma tabla y misma política que «ver acordes» (H11): cada uno escribe solo
  * la suya, y no cuelga de ningún coro.
  */
+/**
+ * «Ajustar al ancho» (2026-12-27): deja el tamaño como si nunca se hubiera
+ * elegido. La lectura vuelve a achicar la letra hasta que el verso más largo
+ * quepa (`tamanoAlAncho`), con el techo de su nivel.
+ */
+export async function volverAAjustarLetra(): Promise<ResultadoPreferencia> {
+  const sesion = await obtenerSesion()
+  if (!sesion) return { ok: false, error: 'Tu sesión expiró. Vuelve a entrar.' }
+
+  if (!puede(sesion.sujeto, 'guardar_preferencia_propia')) {
+    return { ok: false, error: 'Tu cuenta todavía no está habilitada.' }
+  }
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('preferencias_perfil').upsert(
+    {
+      perfil_id: sesion.usuarioId,
+      tamano_letra: PIXELES[TAMANO_POR_DEFECTO],
+      tamano_letra_elegido: false,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'perfil_id' }
+  )
+
+  if (error) return { ok: false, error: 'No se guardó el tamaño de letra. Revisa tu conexión.' }
+
+  revalidatePath('/', 'layout')
+  return { ok: true }
+}
+
 export async function guardarTamanoLetra(valor: unknown): Promise<ResultadoPreferencia> {
   if (!esTamanoValido(valor)) {
     return { ok: false, error: 'Ese tamaño de letra no está disponible.' }
