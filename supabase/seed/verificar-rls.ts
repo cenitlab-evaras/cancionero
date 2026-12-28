@@ -3332,6 +3332,96 @@ async function main() {
     }
   }
 
+  // --- Acto: enlaces públicos de canto y misa (2026-12-27) --------------------
+  // Letra y acordes para quien tenga el enlace, sin cuenta. Solo el director
+  // los crea, los ve y los borra; el token no lo lee ningún miembro.
+  {
+    const anonE = createClient(URL, PUBLISHABLE, { auth: { autoRefreshToken: false, persistSession: false } })
+    const { data: cantoE } = await musico
+      .from('cantos').select('id, coro_id, titulo').neq('estado', 'archivado').order('titulo').limit(1).single()
+    const idCantoE = (cantoE?.id as string | undefined) ?? ''
+    const coroE = (cantoE?.coro_id as string | undefined) ?? ''
+    const { data: cantoAjenoE } = await ajeno.from('cantos').select('id').limit(1).single()
+    const { data: misaE } = await director
+      .from('misas').select('id, nombre').eq('coro_id', coroE).eq('archivada', false).limit(1).single()
+
+    // Restos de una corrida que se cortó a la mitad.
+    await director.from('enlaces_publicos').delete().eq('canto_id', idCantoE)
+    if (misaE) await director.from('enlaces_publicos').delete().eq('misa_id', misaE.id)
+
+    const tokenE = randomBytes(16).toString('base64url')
+    const tokenM = randomBytes(16).toString('base64url')
+    try {
+      const { error: errMus } = await musico
+        .from('enlaces_publicos').insert({ coro_id: coroE, canto_id: idCantoE, token: randomBytes(16).toString('base64url') })
+      comprobar('musico@ no crea el enlace público de un canto', !!errMus, errMus ? 'rechazado' : 'SE ESCRIBIÓ')
+
+      const { error: errAjeno } = await director
+        .from('enlaces_publicos').insert({ coro_id: coroE, canto_id: cantoAjenoE?.id ?? '', token: randomBytes(16).toString('base64url') })
+      comprobar('director@ no abre un canto de otro coro poniendo su coro', !!errAjeno, errAjeno ? 'rechazado' : 'SE ESCRIBIÓ')
+
+      const { error: errDir } = await director
+        .from('enlaces_publicos').insert({ coro_id: coroE, canto_id: idCantoE, token: tokenE })
+      comprobar('director@ crea el enlace público de un canto de su coro', !errDir, errDir?.message ?? 'creado')
+
+      const { data: verMus } = await musico.from('enlaces_publicos').select('token')
+      comprobar('musico@ no ve ningún token', (verMus?.length ?? 0) === 0, `${verMus?.length ?? 0} filas`)
+      const { data: verAnon } = await anonE.from('enlaces_publicos').select('token')
+      comprobar('sin sesión, leer enlaces_publicos da 0 filas', (verAnon?.length ?? 0) === 0, `${verAnon?.length ?? 0} filas`)
+
+      type CantoPub = { titulo: string; cifrado: string; tonalidad: string | null } | null
+      const { data: pubE, error: errPubE } = await anonE.rpc('canto_publico', { p_token: tokenE })
+      const cantoPub = pubE as CantoPub
+      const textoE = JSON.stringify(pubE)
+      comprobar(
+        'sin sesión, el enlace trae el canto con letra y acordes',
+        !errPubE && cantoPub?.titulo === cantoE?.titulo && /\[[^\]]+\]/.test(cantoPub?.cifrado ?? ''),
+        errPubE?.message ?? textoE?.slice(0, 120) ?? 'null'
+      )
+      comprobar(
+        'el enlace del canto no trae ids',
+        !!pubE && ![idCantoE, coroE].some((id) => textoE.includes(id)) && !/"id"/.test(textoE),
+        pubE ? 'sin ids' : 'sin respuesta'
+      )
+      const { data: pubMalE } = await anonE.rpc('canto_publico', { p_token: randomBytes(16).toString('base64url') })
+      comprobar('un token de canto inventado devuelve null', pubMalE === null, JSON.stringify(pubMalE))
+
+      const { data: borraMus } = await musico.from('enlaces_publicos').delete().eq('token', tokenE).select('id')
+      comprobar('musico@ no apaga el enlace', (borraMus?.length ?? 0) === 0, `${borraMus?.length ?? 0} filas`)
+      const { data: borraDir } = await director.from('enlaces_publicos').delete().eq('token', tokenE).select('id')
+      const { data: pubApagado } = await anonE.rpc('canto_publico', { p_token: tokenE })
+      comprobar(
+        'director@ apaga el enlace y deja de servir',
+        (borraDir?.length ?? 0) === 1 && pubApagado === null,
+        `${borraDir?.length ?? 0} filas · ${JSON.stringify(pubApagado)?.slice(0, 40)}`
+      )
+
+      if (!misaE) {
+        console.log('  ! sin una misa del coro: se omiten los casos del enlace de misa')
+      } else {
+        const { error: errMisa } = await director
+          .from('enlaces_publicos').insert({ coro_id: coroE, misa_id: misaE.id, token: tokenM })
+        type MisaPub = { nombre: string; cantos: { titulo: string; cifrado: string | null }[] } | null
+        const { data: pubM } = await anonE.rpc('misa_publica', { p_token: tokenM })
+        const misaPub = pubM as MisaPub
+        const textoM = JSON.stringify(pubM)
+        comprobar(
+          'sin sesión, el enlace de la misa trae su nombre y sus cantos',
+          !errMisa && misaPub?.nombre === misaE.nombre && Array.isArray(misaPub?.cantos),
+          errMisa?.message ?? textoM?.slice(0, 120) ?? 'null'
+        )
+        comprobar(
+          'el enlace de la misa no trae ids',
+          !!pubM && ![misaE.id, coroE].some((id) => textoM.includes(id)) && !/"id"/.test(textoM),
+          pubM ? 'sin ids' : 'sin respuesta'
+        )
+      }
+    } finally {
+      await director.from('enlaces_publicos').delete().eq('token', tokenE)
+      await director.from('enlaces_publicos').delete().eq('token', tokenM)
+    }
+  }
+
   const fallidos = resultados.filter((r) => !r.ok)
   console.log(`\n${resultados.length - fallidos.length}/${resultados.length} comprobaciones en verde`)
   if (fallidos.length > 0) process.exit(1)

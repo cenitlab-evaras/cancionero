@@ -553,3 +553,12 @@ export const IconoGasto = (p: Props) => (
     <path d="M7 16.5v-4M12 16.5V7M17 16.5v-6.5" />
   </Trazo>
 )
+
+/** Compartir (2026-12-27): la caja con la flecha que sale, como el menú del teléfono. */
+export const IconoCompartir = (p: Props) => (
+  <Trazo {...p}>
+    <path d="M12 3.5v11" />
+    <path d="m8 7.5 4-4 4 4" />
+    <path d="M7 11H5.5v9.5h13V11H17" />
+  </Trazo>
+)

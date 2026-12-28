@@ -38,6 +38,8 @@ import {
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { cn } from '@/lib/utils'
 import BloqueLecturas from './lecturas/bloque'
+import BotonCompartir from '@/app/compartido/boton-compartir'
+import { enlaceDe } from '@/lib/datos/enlace-publico'
 import GuardarMisaSinConexion from '@/app/componentes/sin-conexion/guardar-misa'
 import { esMisaParaGuardar } from '@/lib/motores/sin-conexion'
 import { nombreDeTipo } from '@/lib/motores/celebraciones'
@@ -120,7 +122,7 @@ export default async function MisaPage({
   // director). Sin ellas, `resumirCoro` agrupa las voces bajo `null` y la
   // pantalla dice «3 cantan» en vez de desglosar por tesitura — que es la
   // decisión de privacidad de H14 sostenida, no una carencia de este hito.
-  const [inscritos, fichas, pedidos, lecturas, preferencias] =
+  const [inscritos, fichas, pedidos, lecturas, preferencias, enlacePublico] =
     await Promise.all([
       puedeVerQuienVa ? inscritosDeMisa(misa.id) : Promise.resolve([]),
       puede(sesion.sujeto, 'ver_ficha_del_coro') ? fichasDelCoro(misa.coroId) : Promise.resolve([]),
@@ -134,6 +136,8 @@ export default async function MisaPage({
       // tumbar la misa, así que se degradan a «sin lecturas».
       lecturasDeMisa(misa.id).catch(() => []),
       preferenciasDelPerfil(),
+      // 2026-12-27 · El enlace público solo lo ve el director (la RLS lo decide).
+      puede(sesion.sujeto, 'editar_misa') ? enlaceDe('misa', misa.id).catch(() => null) : Promise.resolve(null),
     ])
   const pedidosRankeados = rankear(pedidos)
 
@@ -402,6 +406,14 @@ export default async function MisaPage({
                 <IconoVolver />
               </EnlaceIcono>
             </div>
+            <BotonCompartir
+              tipo="misa"
+              id={misa.id}
+              titulo={misa.nombre}
+              rutaInterna={`/misas/${misa.id}`}
+              puedeEnlacePublico={puede(sesion.sujeto, 'editar_misa')}
+              tokenInicial={enlacePublico}
+            />
             {empezar && (
               <Link
                 href={empezar}

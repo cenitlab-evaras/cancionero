@@ -49,6 +49,10 @@ export default function AperturaCantoral() {
       /* sin almacenamiento: se muestra igual; solo se repite al navegar */
     }
     if (yaAbrio) return
+    // 2026-12-27 · Un enlace compartido (canto, misa o cancionero) se abre
+    // directo en lo que se mandó: quien lo recibe viene a leer, no a conocer
+    // la app. No se marca como vista: si después entra a la app, la ve.
+    if (/^\/(compartido|c)\//.test(window.location.pathname)) return
     reducido.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
     // La bandera se escribe al disparar el temporizador y no antes: en
     // StrictMode (dev) el primer montaje se limpia y el segundo, que todavía

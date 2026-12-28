@@ -4,6 +4,8 @@ import { obtenerSesion } from '@/lib/sesion'
 import { celebracionesDelCanto } from '@/lib/datos/celebraciones'
 import ChipsCelebracion from '@/app/celebraciones/chips-canto'
 import CorazonLectura from '@/app/favoritas/corazon-lectura'
+import BotonCompartir from '@/app/compartido/boton-compartir'
+import { enlaceDe } from '@/lib/datos/enlace-publico'
 import AgregarACancionero from '@/app/cancioneros/agregar-a-cancionero'
 import { misCancionerosParaAgregar } from '@/lib/datos/cancioneros'
 import { esFavorito } from '@/lib/datos/favoritos'
@@ -115,7 +117,7 @@ export default async function CantoPage({
   conservar.set('editar', '1')
   const editarAcordesHref = `/repertorio/${cantoId}?${conservar}`
 
-  const [canto, { transposicion, basico: basicoActivo }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito, misCancioneros] = await Promise.all([
+  const [canto, { transposicion, basico: basicoActivo }, perfil, historial, mias, misas, versiones, partitura, celebraciones, favorito, misCancioneros, enlacePublico] = await Promise.all([
     obtenerCanto(cantoId),
     obtenerPreferenciaLectura(cantoId),
     // H11 y 2026-10-17 · Acordes sí/no y tamaño de letra son de la PERSONA, no
@@ -141,6 +143,8 @@ export default async function CantoPage({
     puede(sesion.sujeto, 'armar_cancionero')
       ? misCancionerosParaAgregar(sesion.usuarioId, coroId, cantoId).catch(() => null)
       : Promise.resolve(null),
+    // 2026-12-27 · El enlace público solo lo ve el director (la RLS lo decide).
+    puede(sesion.sujeto, 'editar_canto') ? enlaceDe('canto', cantoId).catch(() => null) : Promise.resolve(null),
   ])
 
   // Proponer para una misa que ya pasó no tiene sentido; la lista sin fecha sí,
@@ -382,6 +386,14 @@ export default async function CantoPage({
           {misCancioneros && (
             <AgregarACancionero cantoId={canto.id} tituloCanto={canto.titulo} cancioneros={misCancioneros} />
           )}
+          <BotonCompartir
+            tipo="canto"
+            id={canto.id}
+            titulo={canto.titulo}
+            rutaInterna={`/repertorio/${canto.id}`}
+            puedeEnlacePublico={puede(sesion.sujeto, 'editar_canto')}
+            tokenInicial={enlacePublico}
+          />
           <CorazonLectura cantoId={canto.id} anclado={favorito} />
         </div>
 

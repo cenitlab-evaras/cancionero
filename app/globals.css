@@ -604,3 +604,9 @@ body:has(.barra-nav) {
   white-space: nowrap;
   width: max-content;
 }
+
+/* El aviso «Enlace copiado» (2026-12-27): se ve y se va solo. */
+@keyframes desvanecer {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
